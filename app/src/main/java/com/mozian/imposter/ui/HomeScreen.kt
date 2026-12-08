@@ -119,6 +119,9 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
     var seconds by remember { mutableStateOf(300) }
     var password by remember { mutableStateOf("") }
     var isPublic by remember { mutableStateOf(true) }
+    var maxPlayers by remember { mutableStateOf(12) }
+    var customTime by remember { mutableStateOf("") }
+    var locked by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = close) {
         Column(
@@ -139,12 +142,30 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
             Text("وقت الجولة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
             RowSpacer(6)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(300, 600, 900, 1200).forEach { s ->
-                    Choice("${s / 60} د", seconds == s) { seconds = s }
+                listOf(300, 600, 900, 1200).forEach { sec ->
+                    Choice("${sec / 60} د", seconds == sec && customTime.isBlank()) { seconds = sec; customTime = "" }
+                }
+            }
+            RowSpacer(8)
+            Field(customTime, { customTime = it.filter { ch -> ch.isDigit() } }, "أو اكتب الوقت بالدقايق", keyboard = 2)
+            RowSpacer(12)
+            Text("أقصى عدد لاعبين: $maxPlayers", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            RowSpacer(6)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(4, 6, 8, 12, 16, 20).forEach { n ->
+                    Choice("$n", maxPlayers == n) { maxPlayers = n }
                 }
             }
             RowSpacer(12)
-            Field(password, { password = it }, "باسورد الروم (اختياري)", password = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("الروم مقفولة بباسورد", style = MaterialTheme.typography.bodyMedium, color = Palette.Text, modifier = Modifier.weight(1f))
+                Switch(checked = locked, onCheckedChange = { locked = it },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold))
+            }
+            if (locked) {
+                RowSpacer(8)
+                Field(password, { password = it }, "باسورد الروم", password = true)
+            }
             RowSpacer(10)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("تظهر في الرومات المفتوحة", style = MaterialTheme.typography.bodyMedium, color = Palette.Text, modifier = Modifier.weight(1f))
@@ -154,7 +175,8 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
             RowSpacer(14)
             ErrorBanner(app.error)
             PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
-                app.createRoom(roomName, mode, seconds, password.ifBlank { null }, isPublic)
+                val secs = customTime.toIntOrNull()?.let { (it * 60).coerceIn(60, 7200) } ?: seconds
+                app.createRoom(roomName, mode, secs, if (locked) password.ifBlank { null } else null, isPublic, maxPlayers)
                 close()
             }
             RowSpacer(8)

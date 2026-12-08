@@ -43,6 +43,8 @@ fun arabicError(key: String): String = when (key) {
     "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
     "not_your_turn" -> "مش دورك"
+    "already_answered" -> "بعت جملتك خلاص، الدور عدّى"
+    "empty" -> "اكتب جملة الأول"
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"
     "too_long" -> "الطويل أوي، اختصر"
     "not_in_room" -> "أنت مش في الروم"
@@ -179,13 +181,14 @@ class AppState(val api: Api) {
         Parse.publicRooms(api.rpcArray("imp_public_rooms", JSONObject()))
     }, { rooms = it })
 
-    fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean) = run({
+    fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean, maxPlayers: Int = 12) = run({
         api.rpc("imp_create_room", JSONObject()
             .put("p_name", roomName.ifBlank { "روم" })
             .put("p_mode", mode)
             .put("p_round_seconds", seconds)
             .put("p_password", password ?: JSONObject.NULL)
-            .put("p_is_public", isPublic))
+            .put("p_is_public", isPublic)
+            .put("p_max_players", maxPlayers))
     }, {
         val id = it.optString("room_id")
         api.saveRoom(id)

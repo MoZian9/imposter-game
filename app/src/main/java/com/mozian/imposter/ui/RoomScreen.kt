@@ -161,9 +161,10 @@ private fun Lobby(app: AppState, s: RoomState) {
     }
     RowSpacer(18)
     if (s.me.isOwner) {
+        val need = 3 - s.players.size
         PrimaryButton(
-            if (s.players.size < 3) "محتاجين ٣ لاعبين" else "ابدأ الجولة",
-            enabled = s.players.size >= 3, color = Palette.Gold
+            if (need > 0) "محتاجين $need لاعبين كمان" else "ابدأ الجولة (${s.players.size} لاعبين)",
+            enabled = need <= 0, color = Palette.Gold
         ) { app.startRound() }
         RowSpacer(8)
         GhostButton("إلغاء الروم") { app.cancelRoom(); app.leaveRoom() }
@@ -256,8 +257,22 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         }
     }
     RowSpacer(14)
-    if (mine) {
+    val together = s.room.mode == "together"
+    if (mine && together) {
+        Box(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                .background(Palette.Surface).padding(16.dp)
+        ) {
+            Column {
+                Text("قولها بصوت عالي", style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
+                Text("إنت معاهم في نفس المكان، مش لازم تكتب حاجة.",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            }
+        }
+    } else if (mine) {
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
+        Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        RowSpacer(6)
         Field(answer, { answer = it }, "إجابتك")
         RowSpacer(10)
         PrimaryButton("خلصت", enabled = answer.isNotBlank(), color = Palette.Gold) {
