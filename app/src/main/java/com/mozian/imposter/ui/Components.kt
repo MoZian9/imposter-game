@@ -1,0 +1,160 @@
+package com.mozian.imposter.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val AvatarColors = listOf(Palette.Pink, Palette.Cyan, Palette.Lime, Palette.Orange, Palette.Violet, Palette.Yellow)
+
+@Composable
+fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.Pink, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Palette.BgDeep),
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontSize = 18.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun GhostButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Palette.SurfaceHi, RoundedCornerShape(16.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) { Text(text, style = MaterialTheme.typography.titleMedium, color = Palette.Text) }
+}
+
+@Composable
+fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Palette.Pink,
+            unfocusedBorderColor = Palette.SurfaceHi,
+            focusedLabelColor = Palette.Pink,
+            unfocusedLabelColor = Palette.TextDim,
+            focusedTextColor = Palette.Text,
+            unfocusedTextColor = Palette.Text
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+fun Avatar(name: String, index: Int, size: Int = 44, ring: Color? = null) {
+    val color = AvatarColors[Math.floorMod(index, AvatarColors.size)]
+    Box(
+        modifier = Modifier.size(size.dp).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.65f))))
+            .then(if (ring != null) Modifier.border(3.dp, ring, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            name.trim().take(1).ifBlank { "؟" },
+            color = Palette.BgDeep,
+            fontWeight = FontWeight.Black,
+            fontSize = (size / 2.4).sp
+        )
+    }
+}
+
+@Composable
+fun Pill(text: String, color: Color = Palette.Yellow) {
+    Box(
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { Text(text, color = color, style = MaterialTheme.typography.labelMedium) }
+}
+
+@Composable
+fun CardBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Surface)
+            .padding(18.dp)
+    ) { content() }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, color = Palette.Text, modifier = Modifier.padding(vertical = 6.dp))
+}
+
+@Composable
+fun ErrorBanner(message: String?) {
+    if (message != null) {
+        Box(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(Palette.Danger.copy(alpha = 0.16f)).padding(12.dp)
+        ) { Text(message, color = Palette.Danger, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+@Composable
+fun TimerText(millis: Long, big: Boolean = true) {
+    val secs = (millis / 1000).coerceAtLeast(0)
+    val m = secs / 60
+    val s = secs % 60
+    Text(
+        String.format("%d:%02d", m, s),
+        style = if (big) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineMedium,
+        color = if (secs <= 5) Palette.Danger else Palette.Yellow,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+fun RowSpacer(h: Int = 12) { Box(Modifier.height(h.dp)) }
+
+@Composable
+fun ScoreRow(rank: Int, name: String, score: Int, isMe: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(if (isMe) Palette.SurfaceHi else Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("$rank", color = Palette.TextDim, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 10.dp))
+            Avatar(name, rank, 34)
+            Text(name, color = Palette.Text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
+        }
+        Text("$score", color = Palette.Yellow, style = MaterialTheme.typography.titleLarge)
+    }
+}
