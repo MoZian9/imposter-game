@@ -48,7 +48,8 @@ data class RoundResult(
 data class RoundState(
     val id: String, val number: Int, val phase: String,
     val phaseEndsAt: Long, val turnIndex: Int, val turnEndsAt: Long,
-    val myRole: String, val currentTurnUserId: String?, val turnOrder: List<TurnEntry>,
+    val myRole: String, val currentTurnUserId: String?, val nextTurnUserId: String?,
+    val turnOrder: List<TurnEntry>,
     val answers: List<Answer>, val myVote: String?, val votedCount: Int,
     val earlyCount: Int, val earlyNeeded: Int, val iRequestedEarly: Boolean,
     val word: String?, val category: String?, val result: RoundResult?
@@ -142,6 +143,7 @@ object Parse {
             phaseEndsAt = ms(r, "phase_ends_at_ms"), turnIndex = r.optInt("turn_index"),
             turnEndsAt = ms(r, "turn_ends_at_ms"), myRole = r.optString("my_role"),
             currentTurnUserId = r.str("current_turn_user_id"),
+            nextTurnUserId = r.str("next_turn_user_id"),
             turnOrder = order, answers = answers,
             myVote = r.str("my_vote"),
             votedCount = r.optInt("voted_count"), earlyCount = r.optInt("early_count"),

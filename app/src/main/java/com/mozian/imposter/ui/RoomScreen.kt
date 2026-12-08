@@ -117,6 +117,7 @@ fun RoomScreen(app: AppState, roomId: String) {
                 null -> Lobby(app, s)
                 "card" -> CardPhase(app, s, remaining)
                 "turns" -> TurnsPhase(app, s, remaining)
+                "gap" -> GapPhase(app, s)
                 "voting" -> VotingPhase(app, s)
                 "guess" -> GuessPhase(app, s, remaining)
                 "result" -> ResultPhase(app, s)
@@ -217,6 +218,31 @@ private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
     RowSpacer(12)
     Text("ممنوع تصوّر الشاشة دي", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun GapPhase(app: AppState, s: RoomState) {
+    val r = s.round ?: return
+    val next = r.nextTurnUserId
+    val mine = next != null && next == s.me.userId
+    val left = (r.phaseEndsAt - (System.currentTimeMillis() + app.api.clockSkewMs)).coerceAtLeast(0)
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(Palette.SurfaceHi, Palette.Surface)))
+            .padding(22.dp)
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("الدور الجاي", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            RowSpacer(6)
+            Text(if (mine) "أنت" else s.nameOf(next),
+                style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
+            RowSpacer(8)
+            Text(if (mine) "استعد، دورك جاي" else "استنوا لحظة…",
+                style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
+            RowSpacer(10)
+            Text("${((left + 999) / 1000)}", style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+        }
+    }
 }
 
 @Composable
