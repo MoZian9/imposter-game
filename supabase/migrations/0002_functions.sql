@@ -237,7 +237,8 @@ begin
     for p in select user_id from public.imp_players where room_id = rd.room_id and is_active loop
       if p.user_id = rd.imposter_id then
         if coalesce(rd.caught, false) then
-          d := case when coalesce(rd.guess_correct, false) then 20 else -20 end;
+          d := case when coalesce(rd.guess_correct, false)
+                    then public.imp_rule('imposter_correct_guess_points') else -20 end;
         else
           d := 20 * v_wrong;
         end if;
@@ -338,9 +339,20 @@ begin
     return;
   end if;
   if rd.phase = 'voting' then
+    -- Voting is mandatory: the phase does not advance until every active player
+    -- in the round has voted. Only the grace switch below can end it sooner, and
+    -- that is one row in imp_rules, not a code change.
     select count(*) into v_active from public.imp_players where room_id = p_room and is_active;
-    select count(*) into v_votes from public.imp_votes where round_id = rd.id;
-    if now() >= rd.phase_ends_at or v_votes >= v_active then
+    select count(*) into v_votes from public.imp_votes v
+      join public.imp_players pl on pl.room_id = p_room and pl.user_id = v.voter_id and pl.is_active
+      where v.round_id = rd.id;
+    if v_votes >= v_active then
+      perform public.imp_finish_voting(rd.id);
+    elsif public.imp_rule('vote_grace_enabled') = 1
+          and now() >= rd.phase_ends_at + make_interval(secs => public.imp_rule('vote_grace_seconds')) then
+      update public.imp_players pl set score = pl.score + public.imp_rule('no_vote_penalty')
+        where pl.room_id = p_room and pl.is_active
+          and not exists (select 1 from public.imp_votes v where v.round_id = rd.id and v.voter_id = pl.user_id);
       perform public.imp_finish_voting(rd.id);
     end if;
     return;
