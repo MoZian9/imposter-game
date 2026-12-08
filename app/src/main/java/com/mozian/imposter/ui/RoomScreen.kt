@@ -91,7 +91,7 @@ fun RoomScreen(app: AppState, roomId: String) {
             Box(
                 modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
                     .clickable { app.leaveRoom() }, contentAlignment = Alignment.Center
-            ) { Text("✕", color = Palette.TextDim, fontSize = 15.sp) }
+            ) { Text("→", color = Palette.Text, fontSize = 19.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Wordmark(96)
                 Text("${s.room.name} · كود ${s.room.code} · ${s.players.size} لاعبين",

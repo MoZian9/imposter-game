@@ -2,6 +2,7 @@ package com.mozian.imposter
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,16 @@ private fun Root(api: Api) {
                 app.email = api.email ?: ""
             }
         }
+        if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }
         booting = false
+    }
+    // System back always walks the same path the on-screen arrow does; no screen traps the player.
+    BackHandler(enabled = app.screen is Screen.Room || app.screen is Screen.Settings) {
+        when (app.screen) {
+            is Screen.Room -> app.leaveRoom()
+            is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
+            else -> Unit
+        }
     }
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
         when {

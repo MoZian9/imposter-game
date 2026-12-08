@@ -20,6 +20,8 @@ class Api(private val ctx: Context) {
     private val prefs = ctx.getSharedPreferences("imposter", Context.MODE_PRIVATE)
 
     var token: String? = prefs.getString("token", null); private set
+    var refreshToken: String? = prefs.getString("rtoken", null); private set
+    var sessionLost: Boolean = false; private set
     var userId: String? = prefs.getString("uid", null); private set
     var email: String? = prefs.getString("email", null); private set
     var displayName: String? = prefs.getString("name", null); private set
@@ -45,13 +47,45 @@ class Api(private val ctx: Context) {
         return "$local@phone.imposter.app"
     }
 
-    private fun save(tok: String?, uid: String?, mail: String?) {
-        token = tok; userId = uid; email = mail
-        prefs.edit().putString("token", tok).putString("uid", uid).putString("email", mail).apply()
+    private fun save(tok: String?, uid: String?, mail: String?, rt: String? = refreshToken) {
+        token = tok; userId = uid; email = mail; refreshToken = rt
+        prefs.edit().putString("token", tok).putString("uid", uid).putString("email", mail)
+            .putString("rtoken", rt).apply()
+    }
+
+    /** Exchanges the stored refresh token for a fresh access token. Returns true on success. */
+    private fun refreshSession(): Boolean {
+        val rt = refreshToken ?: return false
+        return try {
+            val o = post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", rt))
+            val t = o.optString("access_token")
+            if (t.isBlank()) false
+            else {
+                save(t, o.optJSONObject("user")?.optString("id") ?: userId, email,
+                    o.optString("refresh_token").ifBlank { rt })
+                true
+            }
+        } catch (e: Exception) { false }
+    }
+
+    private fun dropSession() {
+        sessionLost = true
+        save(null, null, null, null)
     }
 
     private fun exec(req: Request): JSONObject {
-        client.newCall(req).execute().use { res ->
+        var call = req
+        var res = client.newCall(call).execute()
+        if (res.code == 401 && refreshToken != null && !call.url.encodedQuery.orEmpty().contains("refresh_token")) {
+            res.close()
+            if (refreshSession()) {
+                call = call.newBuilder().header("Authorization", "Bearer $token").build()
+                res = client.newCall(call).execute()
+            } else {
+                dropSession()
+            }
+        }
+        res.use { res ->
             val body = res.body?.string().orEmpty()
             if (!res.isSuccessful) {
                 val key = try {
@@ -83,7 +117,7 @@ class Api(private val ctx: Context) {
         val tok = o.optString("access_token")
         if (tok.isBlank()) throw ApiException(401, "no_session")
         val user = o.optJSONObject("user")
-        save(tok, user?.optString("id"), user?.optString("email"))
+        save(tok, user?.optString("id"), user?.optString("email"), o.optString("refresh_token"))
     }
 
     fun signIn(mail: String, password: String) {
@@ -110,7 +144,8 @@ class Api(private val ctx: Context) {
     }
 
     fun signOut() {
-        save(null, null, null)
+        sessionLost = false
+        save(null, null, null, null)
         prefs.edit().remove("name").remove("avatar").remove("gender").remove("room").apply()
         displayName = null; avatar = null; gender = null; lastRoom = null
     }
@@ -160,7 +195,14 @@ class Api(private val ctx: Context) {
             .header("Authorization", "Bearer $token")
             .header("Content-Type", "application/json")
             .post(payload.toString().toRequestBody(json)).build()
-        client.newCall(req).execute().use { res ->
+        var call = req
+        var res = client.newCall(call).execute()
+        if (res.code == 401 && refreshToken != null) {
+            res.close()
+            if (refreshSession()) { call = call.newBuilder().header("Authorization", "Bearer $token").build(); res = client.newCall(call).execute() }
+            else dropSession()
+        }
+        res.use { res ->
             val body = res.body?.string().orEmpty()
             if (!res.isSuccessful) {
                 val key = try { JSONObject(body).optString("message") } catch (e: Exception) { "" }

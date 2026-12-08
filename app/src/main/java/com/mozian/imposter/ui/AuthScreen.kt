@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -109,7 +110,15 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(rememberScrollState()).padding(24.dp)
     ) {
-        Text("الإعدادات", style = MaterialTheme.typography.displayMedium, color = Palette.Text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Palette.Surface).clickable { onDone() },
+                contentAlignment = Alignment.Center
+            ) { Text("→", color = Palette.Text, fontSize = 20.sp) }
+            Text("الإعدادات", style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
+                modifier = Modifier.padding(start = 12.dp))
+        }
         RowSpacer(18)
         Text("الاسم", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)

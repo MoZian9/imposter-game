@@ -190,7 +190,11 @@ class AppState(val api: Api) {
                     api.syncClockMs(o.optLong("server_now_ms", 0L))
                     state = s
                 } catch (e: Throwable) {
-                    if (e is ApiException && (e.key == "not_in_room" || e.key == "not_authenticated")) {
+                    if (e is ApiException && e.key == "not_authenticated") {
+                        api.saveRoom(null); state = null; signedIn = false; screen = Screen.Auth
+                        break
+                    }
+                    if (e is ApiException && e.key == "not_in_room") {
                         api.saveRoom(null); state = null; screen = Screen.Home
                         break
                     }
