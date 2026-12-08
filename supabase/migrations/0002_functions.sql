@@ -492,6 +492,8 @@ begin
     v_round := jsonb_build_object(
       'id', rd.id, 'number', rd.number, 'phase', rd.phase,
       'phase_ends_at', rd.phase_ends_at, 'turn_index', rd.turn_index, 'turn_ends_at', rd.turn_ends_at,
+      'phase_ends_at_ms', (extract(epoch from rd.phase_ends_at) * 1000)::bigint,
+      'turn_ends_at_ms', (extract(epoch from rd.turn_ends_at) * 1000)::bigint,
       'my_role', case when rd.imposter_id = v_uid then 'imposter' else 'player' end,
       'current_turn_user_id', case when rd.phase = 'turns' then rd.turn_order[rd.turn_index + 1] else null end,
       'turn_order', (select coalesce(jsonb_agg(jsonb_build_object('user_id', t.u, 'name', coalesce(pr2.display_name,'لاعب'),
@@ -518,6 +520,7 @@ begin
 
   return jsonb_build_object(
     'server_now', now(),
+    'server_now_ms', (extract(epoch from now()) * 1000)::bigint,
     'room', jsonb_build_object('id', r.id, 'code', r.code, 'name', r.name, 'mode', r.mode,
       'round_seconds', r.round_seconds, 'status', r.status, 'owner_id', r.owner_id,
       'is_public', r.is_public, 'has_password', r.password_hash is not null,

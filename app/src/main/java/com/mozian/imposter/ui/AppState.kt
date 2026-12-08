@@ -129,7 +129,7 @@ class AppState(val api: Api) {
     }
 
     fun refreshRooms() = run({
-        Parse.publicRooms(api.rpc("imp_public_rooms", JSONObject()).optJSONArray("value") ?: api.rpc("imp_public_rooms", JSONObject()))
+        Parse.publicRooms(api.rpcArray("imp_public_rooms", JSONObject()))
     }, { rooms = it })
 
     fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean) = run({
@@ -176,7 +176,7 @@ class AppState(val api: Api) {
                 try {
                     val o = api.rpc("imp_sync", JSONObject().put("p_room", roomId))
                     val s = Parse.state(o)
-                    api.syncClock(o.optString("server_now"))
+                    api.syncClockMs(o.optLong("server_now_ms", 0L))
                     state = s
                 } catch (e: Throwable) {
                     if (e is ApiException && (e.key == "not_in_room" || e.key == "not_authenticated")) {

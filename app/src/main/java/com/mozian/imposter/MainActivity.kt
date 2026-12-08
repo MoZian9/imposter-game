@@ -4,33 +4,61 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mozian.imposter.data.Api
+import com.mozian.imposter.ui.AppState
+import com.mozian.imposter.ui.AuthScreen
+import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
+import com.mozian.imposter.ui.RoomScreen
+import com.mozian.imposter.ui.Screen
+import com.mozian.imposter.ui.SettingsScreen
+import com.mozian.imposter.ui.SplashPreview
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ImposterTheme { Splash() } }
+        val api = Api(applicationContext)
+        setContent { ImposterTheme { Root(api) } }
     }
 }
 
 @Composable
-private fun Splash() {
-    Column(
-        modifier = Modifier.fillMaxSize().background(Palette.Bg).padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("مين الكداب؟", style = androidx.compose.material3.MaterialTheme.typography.displayMedium, textAlign = TextAlign.Center)
+private fun Root(api: Api) {
+    val app = remember { AppState(api) }
+    var booting by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        if (api.signedIn && api.configured) {
+            runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
+                app.name = it.optString("display_name")
+                app.avatar = it.optString("avatar").ifBlank { null }
+                app.gender = it.optString("gender").ifBlank { null }
+                app.email = api.email ?: ""
+            }
+        }
+        booting = false
+    }
+    Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
+        when {
+            booting -> SplashPreview()
+            !api.configured -> SplashPreview()
+            else -> when (val s = app.screen) {
+                is Screen.Auth -> AuthScreen(app)
+                is Screen.Home -> HomeScreen(app)
+                is Screen.Settings -> SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
+                is Screen.Room -> RoomScreen(app, s.id)
+            }
+        }
     }
 }

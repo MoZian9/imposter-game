@@ -15,20 +15,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mozian.imposter.R
 
+/**
+ * Colours sampled directly out of the owner's artwork. One theme, one place:
+ * every screen reads these and nothing hardcodes a colour.
+ */
 object Palette {
-    val Bg = Color(0xFF150B2E)
-    val BgDeep = Color(0xFF0D0620)
-    val Surface = Color(0xFF241546)
-    val SurfaceHi = Color(0xFF321C5E)
-    val Pink = Color(0xFFFF2D78)
-    val Yellow = Color(0xFFFFD23F)
-    val Cyan = Color(0xFF22D3EE)
-    val Lime = Color(0xFFA3E635)
-    val Violet = Color(0xFF8B5CF6)
-    val Orange = Color(0xFFFF8A3D)
+    // Sampled out of the owner's artwork (image-c3045470.jpg, the full-square version).
+    val Bg = Color(0xFF310272)        // the artwork's dominant violet ground
+    val BgDeep = Color(0xFF1D0239)    // its shadowed edge
+    val Glow = Color(0xFF32035C)      // the darker violet glow
+    val Surface = Color(0xFF3D0A85)   // panels, lifted off the ground
+    val SurfaceHi = Color(0xFF4E1099) // pressed / selected panels
+    val Gold = Color(0xFFFDD504)      // the title's bright gold
+    val GoldDeep = Color(0xFFDB7F09)  // its shaded gold edge
+    val Magenta = Color(0xFF6D036C)   // the purple-magenta mid tone
+    val Plum = Color(0xFF8E05A0)      // brighter violet accent
+    val Amber = Color(0xFFFDA743)     // the warm gold in the hourglass
+    val Mint = Color(0xFF37D67A)      // the green hood
+    val Sky = Color(0xFF9B4DFF)       // light violet accent
+    val Crimson = Color(0xFFDF070E)   // the red hood, used for danger
     val Text = Color(0xFFFFFFFF)
-    val TextDim = Color(0xFFB6A9D6)
-    val Danger = Color(0xFFFF4D4D)
+    val TextDim = Color(0xFFD6C4F0)
+    val Danger = Crimson
 }
 
 val Cairo = FontFamily(
@@ -48,7 +56,7 @@ private val AppTypography = Typography(
     titleMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
     bodyLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 16.sp),
     bodyMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 14.sp),
-    labelLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+    labelLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 17.sp),
     labelMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
 )
 
@@ -61,11 +69,11 @@ private val AppShapes = Shapes(
 )
 
 private val AppColors = darkColorScheme(
-    primary = Palette.Pink,
-    onPrimary = Color.White,
-    secondary = Palette.Yellow,
-    onSecondary = Palette.BgDeep,
-    tertiary = Palette.Cyan,
+    primary = Palette.Gold,
+    onPrimary = Palette.BgDeep,
+    secondary = Palette.Magenta,
+    onSecondary = Color.White,
+    tertiary = Palette.Sky,
     onTertiary = Palette.BgDeep,
     background = Palette.Bg,
     onBackground = Palette.Text,
@@ -73,7 +81,7 @@ private val AppColors = darkColorScheme(
     onSurface = Palette.Text,
     surfaceVariant = Palette.SurfaceHi,
     onSurfaceVariant = Palette.TextDim,
-    error = Palette.Danger,
+    error = Palette.Crimson,
     onError = Color.White
 )
 

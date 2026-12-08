@@ -1,8 +1,12 @@
 package com.mozian.imposter.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.mozian.imposter.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -39,10 +45,12 @@ fun AuthScreen(app: AppState) {
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text("🎭", fontSize = 56.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            RowSpacer(8)
-            Text("مين الكداب؟", style = MaterialTheme.typography.displayMedium, color = Palette.Text,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Image(
+                painter = painterResource(R.drawable.logo_full),
+                contentDescription = "مين الكداب؟",
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp))
+            )
+            RowSpacer(14)
             Text("كل اللاعبين عارفين الكلمة… إلا واحد", style = MaterialTheme.typography.bodyLarge,
                 color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             RowSpacer(28)
@@ -89,7 +97,7 @@ fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
         ).clickable { onClick() }.padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (selected) Palette.Yellow else Palette.TextDim,
+        Text(text, color = if (selected) Palette.Gold else Palette.TextDim,
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
@@ -119,7 +127,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
                 Box(modifier = Modifier.clickable { avatar = a }) {
                     Avatar(name.ifBlank { "؟" }, avatars.indexOf(a),
                         size = 52,
-                        ring = if (avatar == a) Palette.Yellow else null)
+                        ring = if (avatar == a) Palette.Gold else null)
                 }
             }
         }
@@ -129,7 +137,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("male" to "ولد", "female" to "بنت").forEach { (k, label) ->
                 Box(modifier = Modifier.clickable { gender = k }) {
-                    Pill(label, if (gender == k) Palette.Yellow else Palette.TextDim)
+                    Pill(label, if (gender == k) Palette.Gold else Palette.TextDim)
                 }
             }
         }
@@ -148,7 +156,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
             app.saveProfile(name, gender, avatar) { saved = true; onDone() }
         }
         RowSpacer(10)
-        if (saved) Text("اتحفظ", color = Palette.Lime, style = MaterialTheme.typography.titleMedium)
+        if (saved) Text("اتحفظ", color = Palette.Mint, style = MaterialTheme.typography.titleMedium)
         RowSpacer(10)
         GhostButton("خروج من الحساب") { app.signOut() }
     }

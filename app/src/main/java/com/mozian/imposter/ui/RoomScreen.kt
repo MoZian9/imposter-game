@@ -1,0 +1,399 @@
+package com.mozian.imposter.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mozian.imposter.data.RoomState
+import kotlinx.coroutines.delay
+
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
+    return null
+}
+
+@Composable
+private fun ticker(): Long {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(250) } }
+    return now
+}
+
+@Composable
+fun RoomScreen(app: AppState, roomId: String) {
+    val s = app.state
+    val ctx = LocalContext.current
+    val phase = s?.round?.phase
+    DisposableEffect(phase) {
+        val a = ctx.findActivity()
+        if (phase == "card") a?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else a?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { }
+    }
+    DisposableEffect(Unit) { app.startPolling(roomId); onDispose { app.stopPolling() } }
+
+    if (s == null) {
+        Box(Modifier.fillMaxSize().background(Palette.Bg), contentAlignment = Alignment.Center) {
+            Text("بندخل الروم…", color = Palette.TextDim, style = MaterialTheme.typography.titleMedium)
+        }
+        return
+    }
+
+    val now = ticker()
+    val remaining = (s.round?.phaseEndsAt ?: 0L) - (now + app.api.clockSkewMs)
+
+    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
+                    .clickable { app.leaveRoom() }, contentAlignment = Alignment.Center
+            ) { Text("✕", color = Palette.TextDim, fontSize = 15.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(s.room.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text("كود ${s.room.code} · ${s.players.size} لاعبين", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            }
+            if (s.round != null) Text("جولة ${s.round.number}", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
+        }
+
+        if (s.room.paused) {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(14.dp))
+                    .background(Palette.Crimson.copy(alpha = 0.18f)).padding(12.dp)
+            ) {
+                Text("الجولة واقفة مؤقتاً · ${s.nameOf(s.room.pauseBy)} خرج. بنستناه يرجع (دقيقة واحدة).",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+            }
+        }
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+            ErrorBanner(app.error)
+            RowSpacer(8)
+            when (s.round?.phase) {
+                null -> Lobby(app, s)
+                "card" -> CardPhase(app, s, remaining)
+                "turns" -> TurnsPhase(app, s, remaining)
+                "voting" -> VotingPhase(app, s)
+                "guess" -> GuessPhase(app, s, remaining)
+                "result" -> ResultPhase(app, s)
+                else -> Lobby(app, s)
+            }
+            RowSpacer(20)
+        }
+
+        ChatBar(app, s)
+    }
+}
+
+@Composable
+private fun Lobby(app: AppState, s: RoomState) {
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(Palette.SurfaceHi, Palette.Surface)))
+            .padding(20.dp)
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("كود الروم", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            Text(s.room.code, style = MaterialTheme.typography.displayLarge, color = Palette.Gold)
+            Text("${s.room.roundSeconds / 60} دقايق · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        }
+    }
+    RowSpacer(16)
+    SectionTitle("اللاعبين (${s.players.size})")
+    RowSpacer(8)
+    s.players.forEachIndexed { i, p ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Avatar(p.name, i, size = 38)
+            Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
+                color = Palette.Text, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            if (p.isOwner) Pill("صاحب الروم", Palette.Gold)
+            if (!p.online) Text(" offline", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        }
+    }
+    RowSpacer(18)
+    if (s.me.isOwner) {
+        PrimaryButton(
+            if (s.players.size < 3) "محتاجين ٣ لاعبين" else "ابدأ الجولة",
+            enabled = s.players.size >= 3, color = Palette.Gold
+        ) { app.startRound() }
+    } else {
+        Text("استنى صاحب الروم يبدأ الجولة", style = MaterialTheme.typography.bodyLarge,
+            color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
+    val r = s.round ?: return
+    var revealed by remember { mutableStateOf(false) }
+    TimerText(remaining)
+    RowSpacer(10)
+    Box(
+        modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(28.dp))
+            .background(
+                if (r.isImposter) Brush.verticalGradient(listOf(Palette.Crimson.copy(alpha = 0.55f), Palette.Surface))
+                else Brush.verticalGradient(listOf(Palette.Plum, Palette.Surface))
+            )
+            .pointerInput(r.isImposter) {
+                if (!r.isImposter) detectTapGestures(onPress = {
+                    revealed = true
+                    tryAwaitRelease()
+                    revealed = false
+                })
+            }
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (r.isImposter) {
+                Text("أنت الـ", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+                Text("Imposter", style = MaterialTheme.typography.displayLarge, color = Palette.Gold, fontSize = 52.sp)
+                RowSpacer(10)
+                Text("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.",
+                    style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim, textAlign = TextAlign.Center)
+            } else if (revealed) {
+                Text(r.category ?: "", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+                RowSpacer(6)
+                Text(r.word ?: "…", style = MaterialTheme.typography.displayMedium, color = Palette.Text, textAlign = TextAlign.Center)
+            } else {
+                Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
+                RowSpacer(8)
+                Text("اضغط باستمرار تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
+            }
+        }
+    }
+    RowSpacer(12)
+    Text("ممنوع تصوّر الشاشة دي", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
+    val r = s.round ?: return
+    val mine = r.currentTurnUserId == s.me.userId
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("دور", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            Text(if (mine) "أنت" else s.nameOf(r.currentTurnUserId),
+                style = MaterialTheme.typography.headlineLarge, color = if (mine) Palette.Gold else Palette.Text)
+        }
+        TimerText((r.turnEndsAt - (System.currentTimeMillis() + app.api.clockSkewMs)).coerceAtLeast(0))
+    }
+    RowSpacer(12)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(r.turnOrder) { t ->
+            val isNow = t.userId == r.currentTurnUserId
+            Box(
+                modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                    .background(if (isNow) Palette.Gold else Palette.Surface)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(t.name, style = MaterialTheme.typography.labelMedium,
+                    color = if (isNow) Palette.BgDeep else Palette.TextDim)
+            }
+        }
+    }
+    RowSpacer(14)
+    SectionTitle("الإجابات")
+    RowSpacer(6)
+    r.answers.forEach { a ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+            .background(Palette.Surface).padding(12.dp)) {
+            Text(s.nameOf(a.userId), style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+            Text(a.text, style = MaterialTheme.typography.bodyLarge, color = Palette.Text,
+                modifier = Modifier.weight(1f).padding(start = 10.dp))
+        }
+    }
+    RowSpacer(14)
+    if (mine) {
+        var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
+        Field(answer, { answer = it }, "إجابتك")
+        RowSpacer(10)
+        PrimaryButton("خلصت", enabled = answer.isNotBlank(), color = Palette.Gold) {
+            app.submitAnswer(answer.trim()); answer = ""
+        }
+    }
+    RowSpacer(10)
+    val needed = r.earlyNeeded
+    GhostButton(
+        if (r.iRequestedEarly) "طلبت تصويت بدري · ${r.earlyCount}/$needed"
+        else "صوّت بدري · ${r.earlyCount}/$needed"
+    ) { app.requestEarly() }
+}
+
+@Composable
+private fun VotingPhase(app: AppState, s: RoomState) {
+    val r = s.round ?: return
+    var picked by remember(r.id) { mutableStateOf<String?>(r.myVote) }
+    Text("مين الكداب؟", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
+    Text("${r.votedCount} من ${s.players.count { it.isActive }} صوّتوا · الجولة مش هتخلص غير لما الكل يصوّت",
+        style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+    RowSpacer(14)
+    s.players.filter { it.isActive }.forEachIndexed { i, p ->
+        val sel = picked == p.userId
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp))
+                .background(if (sel) Palette.Gold.copy(alpha = 0.22f) else Palette.Surface)
+                .border(1.dp, if (sel) Palette.Gold else Color.Transparent, RoundedCornerShape(18.dp))
+                .clickable(enabled = r.myVote == null && !p.isMe) { picked = p.userId }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Avatar(p.name, i, size = 36)
+            Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
+                color = Palette.Text, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            if (sel) Text("✓", color = Palette.Gold, fontSize = 18.sp)
+        }
+    }
+    RowSpacer(14)
+    if (r.myVote == null) {
+        PrimaryButton("أكّد التصويت", enabled = picked != null, color = Palette.Gold) {
+            picked?.let { app.vote(it) }
+        }
+    } else {
+        Text("صوتك اتسجل ✓", style = MaterialTheme.typography.titleMedium, color = Palette.Mint,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun GuessPhase(app: AppState, s: RoomState, remaining: Long) {
+    val r = s.round ?: return
+    if (r.isImposter) {
+        var g by remember(r.id) { mutableStateOf("") }
+        Text("اتكشفت! خمّن الكلمة", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
+        Text("صح: +20 · غلط: -20", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(14)
+        Field(g, { g = it }, "تخمينك")
+        RowSpacer(10)
+        PrimaryButton("ابعت التخمين", enabled = g.isNotBlank(), color = Palette.Gold) { app.guess(g.trim()) }
+    } else {
+        Text("${s.nameOf(r.result?.imposterId)} اتكشف وبيحاول يخمّن الكلمة…",
+            style = MaterialTheme.typography.headlineMedium, color = Palette.Text, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 40.dp))
+    }
+    RowSpacer(12)
+    TimerText(remaining)
+}
+
+@Composable
+private fun ResultPhase(app: AppState, s: RoomState) {
+    val r = s.round?.result ?: return
+    val imposter = s.nameOf(r.imposterId)
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(if (r.caught) Palette.Mint.copy(alpha = 0.25f) else Palette.Crimson.copy(alpha = 0.3f), Palette.Surface)))
+            .padding(20.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Text(if (r.caught) "الكداب اتكشف!" else "الكداب فاز!", style = MaterialTheme.typography.headlineLarge,
+                color = if (r.caught) Palette.Mint else Palette.Crimson)
+            RowSpacer(8)
+            Text(imposter, style = MaterialTheme.typography.displayMedium, color = Palette.Gold)
+            RowSpacer(6)
+            Text("الكلمة كانت: ${r.word ?: "—"} · ${r.category ?: ""}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+            if (r.guess != null) {
+                RowSpacer(6)
+                Text(if (r.guessCorrect == true) "خمّن \"${r.guess}\" صح ✓" else "خمّن \"${r.guess}\" وغلط ✕",
+                    style = MaterialTheme.typography.bodyLarge, color = if (r.guessCorrect == true) Palette.Mint else Palette.Crimson)
+            }
+        }
+    }
+    RowSpacer(16)
+    SectionTitle("النقط")
+    RowSpacer(6)
+    s.players.sortedByDescending { it.score }.forEachIndexed { i, p ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            Text(p.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
+                modifier = Modifier.weight(1f).padding(start = 10.dp))
+            val d = r.deltas[p.userId] ?: 0
+            if (d != 0) Text((if (d > 0) "+" else "") + d, color = if (d > 0) Palette.Mint else Palette.Crimson,
+                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
+            Text("${p.score}", style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
+        }
+    }
+    RowSpacer(16)
+    if (s.me.isOwner) {
+        PrimaryButton("جولة جديدة", color = Palette.Gold) { app.startRound() }
+    } else {
+        Text("استنى صاحب الروم يبدأ الجولة الجديدة", style = MaterialTheme.typography.bodyMedium,
+            color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun ChatBar(app: AppState, s: RoomState) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        val last = s.messages.takeLast(2)
+        if (last.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+                last.forEach { m ->
+                    Text("${m.name}: ${m.text}", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                }
+            }
+        }
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(s.phrases) { p ->
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.Surface)
+                        .clickable { app.sendPhrase(p.id) }.padding(horizontal = 14.dp, vertical = 9.dp)
+                ) { Text(p.text, style = MaterialTheme.typography.labelMedium, color = Palette.Text) }
+            }
+        }
+    }
+}

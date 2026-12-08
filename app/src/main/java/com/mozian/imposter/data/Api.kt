@@ -131,6 +131,31 @@ class Api(private val ctx: Context) {
         return post("/rest/v1/rpc/$name", payload, auth = true)
     }
 
+    /** For RPCs that return a jsonb array (PostgREST sends the bare array). */
+    fun rpcArray(name: String, payload: JSONObject): org.json.JSONArray {
+        if (!configured) throw ApiException(0, "not_configured")
+        if (token == null) throw ApiException(401, "not_authenticated")
+        val req = Request.Builder().url("$base/rest/v1/rpc/$name")
+            .header("apikey", anon)
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .post(payload.toString().toRequestBody(json)).build()
+        client.newCall(req).execute().use { res ->
+            val body = res.body?.string().orEmpty()
+            if (!res.isSuccessful) {
+                val key = try { JSONObject(body).optString("message") } catch (e: Exception) { "" }
+                throw ApiException(res.code, key.ifBlank { "http_${res.code}" })
+            }
+            return if (body.isBlank()) org.json.JSONArray() else org.json.JSONArray(body)
+        }
+    }
+
+    fun syncClockMs(serverMs: Long) {
+        if (serverMs <= 0L) return
+        clockSkewMs = serverMs - System.currentTimeMillis()
+        prefs.edit().putLong("skew", clockSkewMs).apply()
+    }
+
     fun syncClock(serverNowIso: String) {
         val server = parseIso(serverNowIso) ?: return
         clockSkewMs = server - System.currentTimeMillis()

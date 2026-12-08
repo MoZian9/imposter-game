@@ -30,10 +30,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val AvatarColors = listOf(Palette.Pink, Palette.Cyan, Palette.Lime, Palette.Orange, Palette.Violet, Palette.Yellow)
+val AvatarColors = listOf(Palette.Magenta, Palette.Sky, Palette.Mint, Palette.Amber, Palette.Plum, Palette.Gold)
 
 @Composable
-fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.Pink, onClick: () -> Unit) {
+fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.Magenta, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -65,9 +65,9 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Palette.Pink,
+            focusedBorderColor = Palette.Magenta,
             unfocusedBorderColor = Palette.SurfaceHi,
-            focusedLabelColor = Palette.Pink,
+            focusedLabelColor = Palette.Magenta,
             unfocusedLabelColor = Palette.TextDim,
             focusedTextColor = Palette.Text,
             unfocusedTextColor = Palette.Text
@@ -95,7 +95,7 @@ fun Avatar(name: String, index: Int, size: Int = 44, ring: Color? = null) {
 }
 
 @Composable
-fun Pill(text: String, color: Color = Palette.Yellow) {
+fun Pill(text: String, color: Color = Palette.Gold) {
     Box(
         modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -133,7 +133,7 @@ fun TimerText(millis: Long, big: Boolean = true) {
     Text(
         String.format("%d:%02d", m, s),
         style = if (big) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineMedium,
-        color = if (secs <= 5) Palette.Danger else Palette.Yellow,
+        color = if (secs <= 5) Palette.Danger else Palette.Gold,
         textAlign = TextAlign.Center
     )
 }
@@ -155,6 +155,6 @@ fun ScoreRow(rank: Int, name: String, score: Int, isMe: Boolean) {
             Avatar(name, rank, 34)
             Text(name, color = Palette.Text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
         }
-        Text("$score", color = Palette.Yellow, style = MaterialTheme.typography.titleLarge)
+        Text("$score", color = Palette.Gold, style = MaterialTheme.typography.titleLarge)
     }
 }

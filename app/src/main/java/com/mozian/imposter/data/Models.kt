@@ -7,9 +7,20 @@ import java.time.Instant
 private fun iso(s: String?): Long {
     if (s.isNullOrBlank()) return 0L
     return try {
-        val c = s.replace(Regex("\\.\\d+"), "")
-        Instant.parse(if (c.endsWith("Z")) c else c + "Z").toEpochMilli()
-    } catch (e: Exception) { 0L }
+        java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli()
+    } catch (e: Exception) {
+        try {
+            val c = s.replace(Regex("\\.\\d+"), "")
+            Instant.parse(if (c.endsWith("Z")) c else c + "Z").toEpochMilli()
+        } catch (e2: Exception) { 0L }
+    }
+}
+
+/** Epoch millis straight from the server's *_ms field, so no string parsing drifts. */
+private fun ms(o: JSONObject?, key: String): Long {
+    if (o == null) return 0L
+    val v = o.optLong(key, 0L)
+    return if (v > 0L) v else iso(o.optString(key.removeSuffix("_ms")))
 }
 
 private fun arr(o: JSONObject?, key: String): JSONArray = o?.optJSONArray(key) ?: JSONArray()
@@ -94,7 +105,7 @@ object Parse {
             messages.add(ChatMessage(m.optString("user_id"), m.optString("name"), m.optString("text"), iso(m.optString("at"))))
         }
         return RoomState(
-            serverNow = iso(o.optString("server_now")),
+            serverNow = ms(o, "server_now_ms"),
             room = RoomInfo(
                 room.optString("id"), room.optString("code"), room.optString("name"), room.optString("mode"),
                 room.optInt("round_seconds"), room.optString("status"), room.optString("owner_id"),
@@ -125,8 +136,8 @@ object Parse {
         val res = r.optJSONObject("result")
         return RoundState(
             id = r.optString("id"), number = r.optInt("number"), phase = r.optString("phase"),
-            phaseEndsAt = iso(r.optString("phase_ends_at")), turnIndex = r.optInt("turn_index"),
-            turnEndsAt = iso(r.optString("turn_ends_at")), myRole = r.optString("my_role"),
+            phaseEndsAt = ms(r, "phase_ends_at_ms"), turnIndex = r.optInt("turn_index"),
+            turnEndsAt = ms(r, "turn_ends_at_ms"), myRole = r.optString("my_role"),
             currentTurnUserId = r.optString("current_turn_user_id").ifBlank { null },
             turnOrder = order, answers = answers,
             myVote = r.optString("my_vote").ifBlank { null },
