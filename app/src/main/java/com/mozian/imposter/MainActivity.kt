@@ -91,7 +91,9 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
                 is Screen.Auth -> AuthScreen(app)
                 is Screen.Home -> HomeScreen(app)
                 is Screen.Settings -> SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
-                is Screen.Reset -> ResetScreen(app) { app.screen = Screen.Auth }
+                is Screen.Reset -> ResetScreen(app) {
+                    app.screen = if (app.signedIn) Screen.Settings else Screen.Auth
+                }
                 is Screen.Room -> RoomScreen(app, s.id)
             }
             }

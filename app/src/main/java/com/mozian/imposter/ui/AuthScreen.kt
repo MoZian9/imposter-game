@@ -39,13 +39,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
 fun AuthScreen(app: AppState) {
-    var byPhone by remember { mutableStateOf(false) }
     var newAccount by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val canSubmit = password.length >= 6 && (if (byPhone) phone.filter { it.isDigit() }.length >= 8 else email.contains("@"))
+    val canSubmit = password.length >= 6 && email.contains("@")
 
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
         Column(
@@ -65,23 +64,20 @@ fun AuthScreen(app: AppState) {
                 TabButton("دخول", !newAccount) { newAccount = false; app.clearError() }
                 TabButton("حساب جديد", newAccount) { newAccount = true; app.clearError() }
             }
-            RowSpacer(12)
-            Row(
-                modifier = Modifier.fillMaxWidth().background(Palette.Surface).padding(4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                TabButton("إيميل", !byPhone) { byPhone = false }
-                TabButton("موبايل", byPhone) { byPhone = true }
-            }
             RowSpacer(18)
 
-            if (byPhone) {
-                Field(phone, { phone = it }, "رقم الموبايل")
-            } else {
-                Field(email, { email = it }, "الإيميل")
-            }
+            Field(email, { email = it }, "الإيميل")
             RowSpacer(12)
             Field(password, { password = it }, "الباسورد")
+            if (app.needsCode) {
+                RowSpacer(12)
+                Field(code, { code = it }, "الكود اللي وصلك على الإيميل")
+                RowSpacer(10)
+                PrimaryButton(if (app.busy) "بنأكد…" else "أكّد الحساب", enabled = code.trim().length >= 4 && !app.busy) {
+                    app.clearError()
+                    app.confirmSignup(email, code) { code = "" }
+                }
+            }
             RowSpacer(18)
             ErrorBanner(app.error)
             RowSpacer(8)
@@ -94,12 +90,7 @@ fun AuthScreen(app: AppState) {
                 enabled = canSubmit && !app.busy
             ) {
                 app.clearError()
-                when {
-                    newAccount && byPhone -> app.signUpPhone(phone, password)
-                    newAccount -> app.signUpEmail(email, password)
-                    byPhone -> app.signInPhone(phone, password)
-                    else -> app.signInEmail(email, password)
-                }
+                if (newAccount) app.signUpEmail(email, password) else app.signInEmail(email, password)
             }
             RowSpacer(14)
             GoogleButton { app.clearError(); app.startGoogleAuth(ctx) }
@@ -183,11 +174,10 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Field(pass, { pass = it }, "")
+        Text("هنبعت كود على إيميلك، وبعدها تكتب الباسورد الجديد.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
-        GhostButton("غيّر الباسورد") {
-            if (pass.length >= 6) app.changePassword(pass) { saved = true; pass = "" }
-        }
+        GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
         RowSpacer(24)
         ErrorBanner(app.error)
         Text(

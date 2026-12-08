@@ -152,6 +152,12 @@ class Api(private val ctx: Context) {
         authSession(r)
     }
 
+    /** Confirms a brand-new address with the code the mail carried. */
+    fun confirmSignup(mail: String, code: String) {
+        authSession(post("/auth/v1/verify", JSONObject()
+            .put("type", "signup").put("email", mail.trim()).put("token", code.trim())))
+    }
+
     /** Sends a six-digit recovery code to a registered address. */
     fun recover(mail: String) {
         post("/auth/v1/recover", JSONObject().put("email", mail.trim()))

@@ -67,6 +67,7 @@ class AppState(val api: Api) {
     var gender by mutableStateOf(api.gender)
     var email by mutableStateOf(api.email ?: "")
     var balance by mutableStateOf(100)
+    var needsCode by mutableStateOf(false)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poll: Job? = null
@@ -116,14 +117,36 @@ class AppState(val api: Api) {
         applyProfile(it)
     })
 
-    fun signUpEmail(mail: String, password: String) = run({
-        api.signUp(mail.trim(), password)
+    /** First-time accounts confirm the address with the code the mail carries. */
+    fun confirmSignup(mail: String, code: String, done: () -> Unit = {}) = run({
+        api.confirmSignup(mail, code)
         api.rpc("imp_profile", JSONObject())
     }, {
+        needsCode = false
         signedIn = true
         email = api.email ?: mail
         applyProfile(it)
+        done()
     })
+
+    fun signUpEmail(mail: String, password: String) {
+        busy = true
+        scope.launch {
+            try {
+                api.signUp(mail.trim(), password)
+                val p = api.rpc("imp_profile", JSONObject())
+                signedIn = true
+                email = api.email ?: mail
+                applyProfile(p)
+            } catch (e: Throwable) {
+                if (e is com.mozian.imposter.data.ApiException && e.key == "sign_in_needed") {
+                    // the server wants the address confirmed first: the mail carries the code
+                    needsCode = true
+                    error = "بعتنالك كود على إيميلك، اكتبه تحت."
+                } else fail(e)
+            } finally { busy = false }
+        }
+    }
 
     fun signUpPhone(phone: String, password: String) = run({
         api.signUp(api.phoneEmail(phone), password)
