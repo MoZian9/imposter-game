@@ -93,8 +93,9 @@ fun RoomScreen(app: AppState, roomId: String) {
                     .clickable { app.leaveRoom() }, contentAlignment = Alignment.Center
             ) { Text("✕", color = Palette.TextDim, fontSize = 15.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(s.room.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-                Text("كود ${s.room.code} · ${s.players.size} لاعبين", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                Wordmark(96)
+                Text("${s.room.name} · كود ${s.room.code} · ${s.players.size} لاعبين",
+                    style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
             }
             if (s.round != null) Text("جولة ${s.round.number}", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
         }

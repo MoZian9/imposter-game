@@ -45,12 +45,8 @@ fun AuthScreen(app: AppState) {
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.logo_full),
-                contentDescription = "مين الكداب؟",
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp))
-            )
-            RowSpacer(14)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Wordmark(210) }
+            RowSpacer(10)
             Text("كل اللاعبين عارفين الكلمة… إلا واحد", style = MaterialTheme.typography.bodyLarge,
                 color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             RowSpacer(28)

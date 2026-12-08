@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +31,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** The owner's wordmark, drawn at its own aspect ratio, never stretched or recoloured. */
+@Composable
+fun Wordmark(widthDp: Int = 120, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(com.mozian.imposter.R.drawable.wordmark),
+        contentDescription = "Imposter",
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier.width(widthDp.dp).aspectRatio(1214f / 661f)
+    )
+}
 
 val AvatarColors = listOf(Palette.Magenta, Palette.Sky, Palette.Mint, Palette.Amber, Palette.Plum, Palette.Gold)
 

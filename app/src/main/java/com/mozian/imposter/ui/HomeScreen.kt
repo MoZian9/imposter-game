@@ -51,14 +51,10 @@ fun HomeScreen(app: AppState) {
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.logo_mask),
-                contentDescription = null,
-                modifier = Modifier.size(46.dp)
-            )
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text("مين الكداب؟", style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
-                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            Wordmark(118)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("أهلاً", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             }
             Box(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
