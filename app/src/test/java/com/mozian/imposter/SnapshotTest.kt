@@ -63,24 +63,30 @@ class SnapshotTest {
 
     @Test
     fun home() = paparazzi.snapshot {
-        ImposterTheme { HomeScreen(remember { app(LocalContext.current) }) }
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { HomeScreen(a) }
     }
 
     @Test
     fun settings() = paparazzi.snapshot {
-        ImposterTheme { SettingsScreen(remember { app(LocalContext.current) }, onDone = {}) }
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}) }
     }
 
     @Test
     fun roomLobby() = paparazzi.snapshot {
-        val a = remember { app(LocalContext.current) }
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
         a.state = roomState(null)
         ImposterTheme { RoomScreen(a, "r1") }
     }
 
     @Test
     fun roomGap() = paparazzi.snapshot {
-        val a = remember { app(LocalContext.current) }
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
         a.state = roomState(round("gap", "u3"))
         ImposterTheme { RoomScreen(a, "r1") }
     }

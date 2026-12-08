@@ -61,7 +61,7 @@ fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.
 @Composable
 fun GoogleButton(onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp))
+        modifier = Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp))
             .background(androidx.compose.ui.graphics.Color.White).clickable { onClick() }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +81,7 @@ fun GoogleButton(onClick: () -> Unit) {
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxWidth().height(52.dp)
+        modifier = Modifier.fillMaxWidth().height(56.dp)
             .clip(RoundedCornerShape(14.dp))
             .border(1.dp, Palette.SurfaceHi, RoundedCornerShape(14.dp))
             .clickable { onClick() },
@@ -117,7 +117,7 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
                 unfocusedTextColor = Palette.Text,
                 cursorColor = Palette.Gold
             ),
-            modifier = Modifier.fillMaxWidth().height(58.dp)
+            modifier = Modifier.fillMaxWidth().height(56.dp)
         )
     }
 }

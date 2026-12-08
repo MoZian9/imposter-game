@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -58,11 +59,12 @@ fun AuthScreen(app: AppState) {
             RowSpacer(28)
 
             Row(
-                modifier = Modifier.fillMaxWidth().background(Palette.Surface).padding(4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(Palette.Surface).padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                TabButton("دخول", !newAccount) { newAccount = false; app.clearError() }
-                TabButton("حساب جديد", newAccount) { newAccount = true; app.clearError() }
+                TabButton("دخول", !newAccount, Modifier.weight(1f)) { newAccount = false; app.clearError() }
+                TabButton("حساب جديد", newAccount, Modifier.weight(1f)) { newAccount = true; app.clearError() }
             }
             RowSpacer(18)
 
@@ -104,15 +106,16 @@ fun AuthScreen(app: AppState) {
 }
 
 @Composable
-fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
+fun TabButton(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxWidth(0.47f).clip(RoundedCornerShape(12.dp))
+        modifier = modifier.height(48.dp).clip(RoundedCornerShape(11.dp))
             .background(if (selected) Palette.Gold else Palette.Surface)
-            .clickable { onClick() }.padding(vertical = 12.dp),
+            .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(text, color = if (selected) Palette.BgDeep else Palette.TextDim,
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false)
     }
 }
 
