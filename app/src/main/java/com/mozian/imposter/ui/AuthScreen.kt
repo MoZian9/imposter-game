@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 @Composable
 fun AuthScreen(app: AppState) {
     var byPhone by remember { mutableStateOf(false) }
+    var newAccount by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -59,6 +61,14 @@ fun AuthScreen(app: AppState) {
                 modifier = Modifier.fillMaxWidth().background(Palette.Surface).padding(4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
+                TabButton("دخول", !newAccount) { newAccount = false; app.clearError() }
+                TabButton("حساب جديد", newAccount) { newAccount = true; app.clearError() }
+            }
+            RowSpacer(12)
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Palette.Surface).padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
                 TabButton("إيميل", !byPhone) { byPhone = false }
                 TabButton("موبايل", byPhone) { byPhone = true }
             }
@@ -74,9 +84,21 @@ fun AuthScreen(app: AppState) {
             RowSpacer(18)
             ErrorBanner(app.error)
             RowSpacer(8)
-            PrimaryButton(if (app.busy) "لحظة…" else "دخول", enabled = canSubmit && !app.busy) {
+            PrimaryButton(
+                when {
+                    app.busy -> "لحظة…"
+                    newAccount -> "اعمل حساب"
+                    else -> "دخول"
+                },
+                enabled = canSubmit && !app.busy
+            ) {
                 app.clearError()
-                if (byPhone) app.signInPhone(phone, password) else app.signInEmail(email, password)
+                when {
+                    newAccount && byPhone -> app.signUpPhone(phone, password)
+                    newAccount -> app.signUpEmail(email, password)
+                    byPhone -> app.signInPhone(phone, password)
+                    else -> app.signInEmail(email, password)
+                }
             }
         }
     }
@@ -102,7 +124,11 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
     var saved by remember { mutableStateOf(false) }
-    val avatars = listOf("a1", "a2", "a3", "a4", "a5", "a6")
+    // every change saves itself; nothing here needs a second tap or a password
+    LaunchedEffect(name, gender, avatar) {
+        kotlinx.coroutines.delay(700)
+        if (name.trim().length >= 2) app.saveProfile(name, gender, avatar) { saved = true }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) app.uploadAvatar(uri) { avatar = it }
     }
@@ -133,16 +159,6 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
         }
-        RowSpacer(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            avatars.forEach { a ->
-                Box(modifier = Modifier.clickable { avatar = a }) {
-                    Avatar(name.ifBlank { "؟" }, avatars.indexOf(a),
-                        size = 52,
-                        ring = if (avatar == a) Palette.Gold else null)
-                }
-            }
-        }
         RowSpacer(18)
         Text("النوع", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(8)
@@ -163,12 +179,17 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         }
         RowSpacer(24)
         ErrorBanner(app.error)
-        PrimaryButton("حفظ", enabled = name.trim().length >= 2 && !app.busy) {
-            app.clearError()
-            app.saveProfile(name, gender, avatar) { saved = true; onDone() }
-        }
+        Text(
+            when {
+                app.busy -> "بنحفظ…"
+                saved -> "اتحفظ ✓"
+                else -> "بيتحفظ لوحده"
+            },
+            color = if (saved) Palette.Mint else Palette.TextDim,
+            style = MaterialTheme.typography.titleMedium
+        )
         RowSpacer(10)
-        if (saved) Text("اتحفظ", color = Palette.Mint, style = MaterialTheme.typography.titleMedium)
+        GhostButton("رجوع") { onDone() }
         RowSpacer(10)
         GhostButton("خروج من الحساب") { app.signOut() }
     }

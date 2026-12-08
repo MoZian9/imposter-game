@@ -471,7 +471,7 @@ create or replace function public.imp_sync(p_room uuid) returns jsonb
 language plpgsql security definer set search_path=public as $$
 declare
   v_uid uuid := auth.uid(); r public.imp_rooms; rd public.imp_rounds;
-  v_players jsonb; v_round jsonb := null; v_active int; v_me record;
+  v_players jsonb; v_round jsonb := null; v_active int; v_me int; v_bal int;
 begin
   if v_uid is null then raise exception 'not_authenticated'; end if;
   if not exists (select 1 from public.imp_players where room_id = p_room and user_id = v_uid) then
@@ -521,6 +521,7 @@ begin
   end if;
 
   select score into v_me from public.imp_players where room_id = p_room and user_id = v_uid;
+  select balance into v_bal from public.imp_profiles where id = v_uid;
 
   return jsonb_build_object(
     'server_now', now(),
@@ -530,7 +531,7 @@ begin
       'is_public', r.is_public, 'has_password', r.password_hash is not null,
       'paused', r.paused_at is not null, 'pause_by', r.paused_by),
     'players', coalesce(v_players, '[]'::jsonb),
-    'me', jsonb_build_object('user_id', v_uid, 'is_owner', r.owner_id = v_uid, 'score', v_me),
+    'me', jsonb_build_object('user_id', v_uid, 'is_owner', r.owner_id = v_uid, 'score', coalesce(v_me,0), 'balance', coalesce(v_bal,100)),
     'round', v_round,
     'phrases', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'text', text) order by id), '[]'::jsonb)
                  from public.imp_phrases

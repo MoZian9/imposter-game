@@ -120,23 +120,36 @@ class Api(private val ctx: Context) {
         save(tok, user?.optString("id"), user?.optString("email"), o.optString("refresh_token"))
     }
 
+    /** Sign-in only. A wrong password is an error; it never creates an account. */
     fun signIn(mail: String, password: String) {
-        authSession(post("/auth/v1/token?grant_type=password",
-            JSONObject().put("email", mail).put("password", password)))
-    }
-
-    fun signUp(mail: String, password: String) {
-        val r = post("/auth/v1/signup", JSONObject().put("email", mail).put("password", password))
-        if (r.optString("access_token").isBlank()) signIn(mail, password) else authSession(r)
-    }
-
-    /** Tries sign-in, then creates the account, so the same button works for both. */
-    fun signInOrSignUp(mail: String, password: String) {
         try {
-            signIn(mail, password)
+            authSession(post("/auth/v1/token?grant_type=password",
+                JSONObject().put("email", mail).put("password", password)))
         } catch (e: ApiException) {
-            if (e.code == 400 || e.code == 422) { signUp(mail, password) } else throw e
+            throw when {
+                e.code == 400 || e.key == "invalid_grant" || e.key == "invalid_credentials" ->
+                    ApiException(400, "wrong_password")
+                else -> e
+            }
         }
+    }
+
+    /** Sign-up only. An existing account is refused and says so; it never signs the person in. */
+    fun signUp(mail: String, password: String) {
+        val r = try {
+            post("/auth/v1/signup", JSONObject().put("email", mail).put("password", password))
+        } catch (e: ApiException) {
+            throw when {
+                e.key == "user_already_exists" || e.key == "email_exists" || e.code == 422 ->
+                    ApiException(409, "account_exists")
+                else -> e
+            }
+        }
+        if (r.optString("access_token").isBlank()) {
+            // no session handed back: the account exists but is not signed in, so sign in properly
+            throw ApiException(401, "sign_in_needed")
+        }
+        authSession(r)
     }
 
     fun changePassword(newPassword: String) {

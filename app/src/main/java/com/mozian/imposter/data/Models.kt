@@ -23,6 +23,9 @@ private fun ms(o: JSONObject?, key: String): Long {
     return if (v > 0L) v else iso(o.optString(key.removeSuffix("_ms")))
 }
 
+/** JSON null and the empty string both mean "no value"; optString would hand back the text "null". */
+fun JSONObject.str(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
 private fun arr(o: JSONObject?, key: String): JSONArray = o?.optJSONArray(key) ?: JSONArray()
 
 data class Player(
@@ -87,7 +90,7 @@ object Parse {
         for (i in 0 until pa.length()) {
             val p = pa.optJSONObject(i) ?: continue
             players.add(Player(
-                p.optString("user_id"), p.optString("name"), p.optString("avatar").ifBlank { null },
+                p.optString("user_id"), p.str("name") ?: "لاعب", p.str("avatar"),
                 p.optInt("score"), p.optBoolean("is_active"), p.optBoolean("is_owner"),
                 p.optBoolean("is_me"), p.optBoolean("online")
             ))
@@ -102,15 +105,15 @@ object Parse {
         val ma = arr(o, "messages")
         for (i in 0 until ma.length()) {
             val m = ma.optJSONObject(i) ?: continue
-            messages.add(ChatMessage(m.optString("user_id"), m.optString("name"), m.optString("text"), iso(m.optString("at"))))
+            messages.add(ChatMessage(m.optString("user_id"), m.str("name") ?: "لاعب", m.optString("text"), iso(m.optString("at"))))
         }
         return RoomState(
             serverNow = ms(o, "server_now_ms"),
             room = RoomInfo(
-                room.optString("id"), room.optString("code"), room.optString("name"), room.optString("mode"),
+                room.optString("id"), room.optString("code"), room.str("name") ?: "روم", room.optString("mode"),
                 room.optInt("round_seconds"), room.optString("status"), room.optString("owner_id"),
                 room.optBoolean("is_public"), room.optBoolean("has_password"),
-                room.optBoolean("paused"), room.optString("pause_by").ifBlank { null }
+                room.optBoolean("paused"), room.str("pause_by")
             ),
             players = players,
             me = Me(me.optString("user_id"), me.optBoolean("is_owner"), me.optInt("score")),
@@ -125,7 +128,7 @@ object Parse {
         val oa = arr(r, "turn_order")
         for (i in 0 until oa.length()) {
             val t = oa.optJSONObject(i) ?: continue
-            order.add(TurnEntry(t.optString("user_id"), t.optString("name"), t.optString("avatar").ifBlank { null }))
+            order.add(TurnEntry(t.optString("user_id"), t.str("name") ?: "لاعب", t.str("avatar")))
         }
         val answers = ArrayList<Answer>()
         val aa = arr(r, "answers")
@@ -138,13 +141,13 @@ object Parse {
             id = r.optString("id"), number = r.optInt("number"), phase = r.optString("phase"),
             phaseEndsAt = ms(r, "phase_ends_at_ms"), turnIndex = r.optInt("turn_index"),
             turnEndsAt = ms(r, "turn_ends_at_ms"), myRole = r.optString("my_role"),
-            currentTurnUserId = r.optString("current_turn_user_id").ifBlank { null },
+            currentTurnUserId = r.str("current_turn_user_id"),
             turnOrder = order, answers = answers,
-            myVote = r.optString("my_vote").ifBlank { null },
+            myVote = r.str("my_vote"),
             votedCount = r.optInt("voted_count"), earlyCount = r.optInt("early_count"),
             earlyNeeded = r.optInt("early_needed"), iRequestedEarly = r.optBoolean("i_requested_early"),
-            word = r.optString("word").ifBlank { null },
-            category = r.optString("category").ifBlank { null },
+            word = r.str("word"),
+            category = r.str("category"),
             result = res?.let { result(it) }
         )
     }

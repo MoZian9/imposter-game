@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mozian.imposter.data.Api
+import com.mozian.imposter.data.str
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.HomeScreen
@@ -42,9 +43,9 @@ private fun Root(api: Api) {
     LaunchedEffect(Unit) {
         if (api.signedIn && api.configured) {
             runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
-                app.name = it.optString("display_name")
-                app.avatar = it.optString("avatar").ifBlank { null }
-                app.gender = it.optString("gender").ifBlank { null }
+                app.name = it.str("display_name") ?: ""
+                app.avatar = it.str("avatar")
+                app.gender = it.str("gender")
                 app.email = api.email ?: ""
                 app.balance = it.optInt("balance", 100)
             }

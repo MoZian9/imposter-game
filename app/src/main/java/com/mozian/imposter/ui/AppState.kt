@@ -8,6 +8,7 @@ import com.mozian.imposter.data.ApiException
 import com.mozian.imposter.data.Parse
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.data.RoomState
+import com.mozian.imposter.data.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,10 +26,11 @@ sealed class Screen {
 
 fun arabicError(key: String): String = when (key) {
     "invalid_credentials", "invalid_grant" -> "الإيميل أو الباسورد غلط"
-    "user_already_exists" -> "الحساب موجود بالفعل، جرّب تدخل"
+    "user_already_exists", "account_exists" -> "فيه حساب بالإيميل ده بالفعل، اختار دخول"
+    "sign_in_needed" -> "الحساب موجود، سجّل دخول"
     "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
     "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
-    "wrong_password" -> "باسورد الروم غلط"
+    "wrong_password" -> "الباسورد غلط"
     "room_not_found" -> "مفيش روم بالكود ده"
     "room_full" -> "الروم مليانة"
     "already_in_game" -> "أنت في جولة شغالة في روم تانية"
@@ -39,7 +41,7 @@ fun arabicError(key: String): String = when (key) {
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"
     "too_long" -> "الطويل أوي، اختصر"
     "not_in_room" -> "أنت مش في الروم"
-    "not_authenticated" -> "لازم تدخل الأول"
+    "not_authenticated", "JWT expired", "invalid_token", "PGRST301", "http_401" -> "خلصت الجلسة، سجّل دخول تاني"
     "not_configured" -> "الإعدادات ناقصة"
     "bad_name" -> "الاسم لازم من ٢ لـ ٢٤ حرف"
     else -> "حصلت مشكلة، جرّب تاني"
@@ -64,7 +66,27 @@ class AppState(val api: Api) {
     fun clearError() { error = null }
 
     private fun fail(e: Throwable) {
-        error = if (e is ApiException) arabicError(e.key) else "النت مش متاح، جرّب تاني"
+        if (e is ApiException) {
+            android.util.Log.e("imposter", "api failed: ${e.code} ${e.key}")
+            error = if (arabicError(e.key) == "حصلت مشكلة، جرّب تاني")
+                "حصلت مشكلة (${e.code} · ${e.key})" else arabicError(e.key)
+        } else {
+            android.util.Log.e("imposter", "call failed", e)
+            error = "النت مش متاح، جرّب تاني"
+        }
+    }
+
+    private fun applyProfile(p: JSONObject) {
+        balance = p.optInt("balance", balance)
+        val n = p.str("display_name")
+        if (n == null) {
+            screen = Screen.Settings
+        } else {
+            name = n
+            avatar = p.str("avatar")
+            gender = p.str("gender")
+            screen = Screen.Home
+        }
     }
 
     private fun <T> run(block: () -> T, after: (T) -> Unit = {}) {
@@ -78,34 +100,39 @@ class AppState(val api: Api) {
     }
 
     fun signInEmail(mail: String, password: String) = run({
-        api.signInOrSignUp(mail.trim(), password)
+        api.signIn(mail.trim(), password)
         api.rpc("imp_profile", JSONObject())
     }, {
-        val p = it
         signedIn = true
         email = api.email ?: mail
-        if (p.optString("display_name").isBlank()) {
-            screen = Screen.Settings
-        } else {
-            name = p.optString("display_name"); avatar = p.optString("avatar").ifBlank { null }
-            gender = p.optString("gender").ifBlank { null }
-            screen = Screen.Home
-        }
+        applyProfile(it)
+    })
+
+    fun signUpEmail(mail: String, password: String) = run({
+        api.signUp(mail.trim(), password)
+        api.rpc("imp_profile", JSONObject())
+    }, {
+        signedIn = true
+        email = api.email ?: mail
+        applyProfile(it)
+    })
+
+    fun signUpPhone(phone: String, password: String) = run({
+        api.signUp(api.phoneEmail(phone), password)
+        api.rpc("imp_profile", JSONObject())
+    }, {
+        signedIn = true
+        email = api.email ?: ""
+        applyProfile(it)
     })
 
     fun signInPhone(phone: String, password: String) = run({
-        api.signInOrSignUp(api.phoneEmail(phone), password)
+        api.signIn(api.phoneEmail(phone), password)
         api.rpc("imp_profile", JSONObject())
     }, {
-        val p = it
         signedIn = true
         email = api.email ?: ""
-        if (p.optString("display_name").isBlank()) screen = Screen.Settings
-        else {
-            name = p.optString("display_name"); avatar = p.optString("avatar").ifBlank { null }
-            gender = p.optString("gender").ifBlank { null }
-            screen = Screen.Home
-        }
+        applyProfile(it)
     })
 
     fun saveProfile(newName: String, newGender: String?, newAvatar: String?, done: () -> Unit = {}) = run({
