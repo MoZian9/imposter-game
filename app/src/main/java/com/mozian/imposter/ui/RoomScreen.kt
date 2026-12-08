@@ -152,7 +152,7 @@ private fun Lobby(app: AppState, s: RoomState) {
                 .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Avatar(p.name, i, size = 38)
+            Avatar(p.name, i, size = 38, url = p.avatar)
             Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
                 color = Palette.Text, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (p.isOwner) Pill("صاحب الروم", Palette.Gold)
@@ -288,7 +288,7 @@ private fun VotingPhase(app: AppState, s: RoomState) {
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Avatar(p.name, i, size = 36)
+            Avatar(p.name, i, size = 36, url = p.avatar)
             Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
                 color = Palette.Text, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (sel) Text("✓", color = Palette.Gold, fontSize = 18.sp)

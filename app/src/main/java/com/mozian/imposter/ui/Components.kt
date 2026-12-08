@@ -90,7 +90,7 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
 }
 
 @Composable
-fun Avatar(name: String, index: Int, size: Int = 44, ring: Color? = null) {
+fun Avatar(name: String, index: Int, size: Int = 44, ring: Color? = null, url: String? = null) {
     val color = AvatarColors[Math.floorMod(index, AvatarColors.size)]
     Box(
         modifier = Modifier.size(size.dp).clip(CircleShape)
@@ -98,6 +98,15 @@ fun Avatar(name: String, index: Int, size: Int = 44, ring: Color? = null) {
             .then(if (ring != null) Modifier.border(3.dp, ring, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
+        if (!url.isNullOrBlank() && url.startsWith("http")) {
+            coil.compose.AsyncImage(
+                model = url,
+                contentDescription = name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.size(size.dp).clip(CircleShape)
+            )
+            return@Box
+        }
         Text(
             name.trim().take(1).ifBlank { "؟" },
             color = Palette.BgDeep,

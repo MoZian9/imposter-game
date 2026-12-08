@@ -122,6 +122,17 @@ class AppState(val api: Api) {
         api.changePassword(newPass)
     }, { done() })
 
+    fun uploadAvatar(uri: android.net.Uri, done: (String) -> Unit = {}) = run({
+        api.uploadAvatar(uri)
+    }, { url ->
+        val n = name.ifBlank { "لاعب" }
+        api.rpc("imp_profile_upsert", JSONObject()
+            .put("p_name", n).put("p_gender", gender ?: JSONObject.NULL).put("p_avatar", url))
+        api.saveProfile(n, gender, url)
+        avatar = url
+        done(url)
+    })
+
     fun signOut() {
         stopPolling()
         api.signOut()

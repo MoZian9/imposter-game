@@ -31,6 +31,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
 fun AuthScreen(app: AppState) {
@@ -99,6 +102,9 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
     var avatar by remember { mutableStateOf(app.avatar) }
     var saved by remember { mutableStateOf(false) }
     val avatars = listOf("a1", "a2", "a3", "a4", "a5", "a6")
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) app.uploadAvatar(uri) { avatar = it }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(rememberScrollState()).padding(24.dp)
@@ -111,6 +117,14 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         RowSpacer(18)
         Text("الصورة", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(8)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(name.ifBlank { "؟" }, 0, size = 56, ring = Palette.Gold, url = avatar)
+            RowSpacer(10)
+            GhostButton(if (app.busy) "بنرفع…" else "اختار صورة من الموبايل") {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        }
+        RowSpacer(10)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             avatars.forEach { a ->
                 Box(modifier = Modifier.clickable { avatar = a }) {

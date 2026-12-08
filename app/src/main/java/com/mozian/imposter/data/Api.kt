@@ -125,6 +125,26 @@ class Api(private val ctx: Context) {
         prefs.edit().putString("room", roomId).apply()
     }
 
+    /** Uploads the picked photo into this user's own folder and returns its public URL. */
+    fun uploadAvatar(uri: android.net.Uri): String {
+        if (!configured) throw ApiException(0, "not_configured")
+        val tok = token ?: throw ApiException(401, "not_authenticated")
+        val uid = userId ?: throw ApiException(401, "not_authenticated")
+        val mime = ctx.contentResolver.getType(uri) ?: "image/jpeg"
+        val ext = if (mime.contains("png")) "png" else "jpg"
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw ApiException(0, "no_image")
+        if (bytes.size > 4_000_000) throw ApiException(0, "image_too_big")
+        val path = "$uid/avatar.$ext"
+        val req = Request.Builder().url("$base/storage/v1/object/avatars/$path")
+            .header("apikey", anon)
+            .header("Authorization", "Bearer $tok")
+            .header("x-upsert", "true")
+            .post(bytes.toRequestBody(mime.toMediaType())).build()
+        exec(req)
+        return "$base/storage/v1/object/public/avatars/$path"
+    }
+
     fun rpc(name: String, payload: JSONObject): JSONObject {
         if (!configured) throw ApiException(0, "not_configured")
         if (token == null) throw ApiException(401, "not_authenticated")
