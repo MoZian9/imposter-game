@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -83,7 +85,7 @@ fun RoomScreen(app: AppState, roomId: String) {
     val now = ticker()
     val remaining = (s.round?.phaseEndsAt ?: 0L) - (now + app.api.clockSkewMs)
 
-    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -126,7 +128,7 @@ fun RoomScreen(app: AppState, roomId: String) {
             RowSpacer(20)
         }
 
-        if (s.round != null) ChatBar(app, s)
+        ChatBar(app, s)
     }
 }
 

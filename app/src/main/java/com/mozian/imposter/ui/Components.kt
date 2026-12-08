@@ -50,7 +50,7 @@ fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Palette.BgDeep),
         modifier = Modifier.fillMaxWidth().height(56.dp)
     ) {
@@ -59,11 +59,31 @@ fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.
 }
 
 @Composable
+fun GoogleButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp))
+            .background(androidx.compose.ui.graphics.Color.White).clickable { onClick() }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.mozian.imposter.R.drawable.ic_google),
+            contentDescription = null,
+            modifier = Modifier.size(22.dp)
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+        Text("الدخول بجوجل", color = androidx.compose.ui.graphics.Color(0xFF1F1F1F),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 fun GhostButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth().height(52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, Palette.SurfaceHi, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, Palette.SurfaceHi, RoundedCornerShape(14.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) { Text(text, style = MaterialTheme.typography.titleMedium, color = Palette.Text) }
@@ -84,16 +104,20 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            shape = RoundedCornerShape(14.dp),
             visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
                                    else androidx.compose.ui.text.input.VisualTransformation.None,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Palette.Magenta,
+                focusedBorderColor = Palette.Gold,
                 unfocusedBorderColor = Palette.SurfaceHi,
+                focusedContainerColor = Palette.Surface,
+                unfocusedContainerColor = Palette.Surface,
                 focusedTextColor = Palette.Text,
-                unfocusedTextColor = Palette.Text
+                unfocusedTextColor = Palette.Text,
+                cursorColor = Palette.Gold
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(58.dp)
         )
     }
 }

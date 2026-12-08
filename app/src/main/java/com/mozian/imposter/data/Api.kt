@@ -152,6 +152,19 @@ class Api(private val ctx: Context) {
         authSession(r)
     }
 
+    /** Sends a six-digit recovery code to a registered address. */
+    fun recover(mail: String) {
+        post("/auth/v1/recover", JSONObject().put("email", mail.trim()))
+    }
+
+    /** Verifies the code, takes the session it hands back, then sets the new password. */
+    fun resetWithCode(mail: String, code: String, newPassword: String) {
+        val r = post("/auth/v1/verify", JSONObject()
+            .put("type", "recovery").put("email", mail.trim()).put("token", code.trim()))
+        authSession(r)
+        changePassword(newPassword)
+    }
+
     fun changePassword(newPassword: String) {
         put("/auth/v1/user", JSONObject().put("password", newPassword))
     }

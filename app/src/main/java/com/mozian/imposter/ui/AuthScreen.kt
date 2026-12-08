@@ -102,9 +102,11 @@ fun AuthScreen(app: AppState) {
                 }
             }
             RowSpacer(14)
-            GhostButton("الدخول بجوجل") {
-                app.clearError()
-                app.startGoogleAuth(ctx)
+            GoogleButton { app.clearError(); app.startGoogleAuth(ctx) }
+            RowSpacer(6)
+            Box(Modifier.fillMaxWidth().clickable { app.screen = Screen.Reset }.padding(10.dp),
+                contentAlignment = Alignment.Center) {
+                Text("نسيت كلمة السر؟", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
             }
         }
     }
@@ -113,12 +115,12 @@ fun AuthScreen(app: AppState) {
 @Composable
 fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.fillMaxWidth(0.48f).background(
-            if (selected) Palette.SurfaceHi else Palette.Surface
-        ).clickable { onClick() }.padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth(0.47f).clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Palette.Gold else Palette.Surface)
+            .clickable { onClick() }.padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (selected) Palette.Gold else Palette.TextDim,
+        Text(text, color = if (selected) Palette.BgDeep else Palette.TextDim,
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }

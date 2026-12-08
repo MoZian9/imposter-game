@@ -25,6 +25,7 @@ import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
+import com.mozian.imposter.ui.ResetScreen
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.Screen
 import com.mozian.imposter.ui.SettingsScreen
@@ -72,8 +73,9 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         booting = false
     }
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
-    BackHandler(enabled = app.screen is Screen.Room || app.screen is Screen.Settings) {
+    BackHandler(enabled = app.screen is Screen.Room || app.screen is Screen.Settings || app.screen is Screen.Reset) {
         when (app.screen) {
+            is Screen.Reset -> app.screen = Screen.Auth
             is Screen.Room -> app.leaveRoom()
             is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
             else -> Unit
@@ -89,6 +91,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
                 is Screen.Auth -> AuthScreen(app)
                 is Screen.Home -> HomeScreen(app)
                 is Screen.Settings -> SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
+                is Screen.Reset -> ResetScreen(app) { app.screen = Screen.Auth }
                 is Screen.Room -> RoomScreen(app, s.id)
             }
             }

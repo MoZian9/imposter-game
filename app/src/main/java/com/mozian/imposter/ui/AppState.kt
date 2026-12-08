@@ -22,6 +22,7 @@ sealed class Screen {
     data object Home : Screen()
     data class Room(val id: String) : Screen()
     data object Settings : Screen()
+    data object Reset : Screen()
 }
 
 fun arabicError(key: String): String = when (key) {
@@ -199,6 +200,22 @@ class AppState(val api: Api) {
             applyProfile(it)
         })
     }
+
+    /** Sends a six-digit code to a registered address; unknown addresses get the same answer. */
+    fun requestReset(mail: String, done: () -> Unit) = run({
+        api.recover(mail)
+    }, { done() })
+
+    /** Trades the code for a session and sets the new password on it. */
+    fun resetPassword(mail: String, code: String, pass: String, done: () -> Unit) = run({
+        api.resetWithCode(mail, code, pass)
+        api.rpc("imp_profile", JSONObject())
+    }, {
+        signedIn = true
+        email = api.email ?: mail
+        applyProfile(it)
+        done()
+    })
 
     fun refreshBalance() {
         scope.launch { try { balance = api.rpc("imp_balance", JSONObject()).optInt("balance", balance) } catch (_: Throwable) {} }

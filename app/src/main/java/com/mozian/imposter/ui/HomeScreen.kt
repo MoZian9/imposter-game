@@ -119,7 +119,7 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
     var seconds by remember { mutableStateOf(300) }
     var password by remember { mutableStateOf("") }
     var isPublic by remember { mutableStateOf(true) }
-    var maxPlayers by remember { mutableStateOf(12) }
+    var maxPlayers by remember { mutableStateOf(20) }
     var customTime by remember { mutableStateOf("") }
     var locked by remember { mutableStateOf(false) }
 
