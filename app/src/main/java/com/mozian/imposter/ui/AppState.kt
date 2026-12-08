@@ -56,6 +56,7 @@ class AppState(val api: Api) {
     var avatar by mutableStateOf(api.avatar)
     var gender by mutableStateOf(api.gender)
     var email by mutableStateOf(api.email ?: "")
+    var balance by mutableStateOf(100)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poll: Job? = null
@@ -121,6 +122,10 @@ class AppState(val api: Api) {
     fun changePassword(newPass: String, done: () -> Unit) = run({
         api.changePassword(newPass)
     }, { done() })
+
+    fun refreshBalance() {
+        scope.launch { try { balance = api.rpc("imp_balance", JSONObject()).optInt("balance", balance) } catch (_: Throwable) {} }
+    }
 
     fun uploadAvatar(uri: android.net.Uri, done: (String) -> Unit = {}) = run({
         api.uploadAvatar(uri)

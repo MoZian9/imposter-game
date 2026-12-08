@@ -46,6 +46,7 @@ private fun Root(api: Api) {
                 app.avatar = it.optString("avatar").ifBlank { null }
                 app.gender = it.optString("gender").ifBlank { null }
                 app.email = api.email ?: ""
+                app.balance = it.optInt("balance", 100)
             }
         }
         if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }

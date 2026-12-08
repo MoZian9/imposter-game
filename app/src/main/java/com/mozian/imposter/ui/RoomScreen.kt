@@ -330,6 +330,7 @@ private fun GuessPhase(app: AppState, s: RoomState, remaining: Long) {
 @Composable
 private fun ResultPhase(app: AppState, s: RoomState) {
     val r = s.round?.result ?: return
+    LaunchedEffect(r.imposterId) { app.refreshBalance() }
     val imposter = s.nameOf(r.imposterId)
     Box(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
@@ -350,6 +351,9 @@ private fun ResultPhase(app: AppState, s: RoomState) {
             }
         }
     }
+    RowSpacer(10)
+    Text("رصيدك: ${app.balance} نقطة", style = MaterialTheme.typography.titleMedium, color = Palette.Gold,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     RowSpacer(16)
     SectionTitle("النقط")
     RowSpacer(6)

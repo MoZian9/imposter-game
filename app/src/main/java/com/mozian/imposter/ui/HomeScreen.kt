@@ -45,7 +45,7 @@ fun HomeScreen(app: AppState) {
     var showCreate by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { app.refreshRooms() }
+    LaunchedEffect(Unit) { app.refreshRooms(); app.refreshBalance() }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(20.dp)
@@ -56,6 +56,7 @@ fun HomeScreen(app: AppState) {
                 Text("أهلاً", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             }
+            Pill("${app.balance} نقطة", Palette.Gold)
             Box(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(Palette.Surface).clickable { app.screen = Screen.Settings },
