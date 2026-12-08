@@ -1,0 +1,173 @@
+package com.mozian.imposter.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+
+private fun iso(s: String?): Long {
+    if (s.isNullOrBlank()) return 0L
+    return try {
+        val c = s.replace(Regex("\\.\\d+"), "")
+        Instant.parse(if (c.endsWith("Z")) c else c + "Z").toEpochMilli()
+    } catch (e: Exception) { 0L }
+}
+
+private fun arr(o: JSONObject?, key: String): JSONArray = o?.optJSONArray(key) ?: JSONArray()
+
+data class Player(
+    val userId: String, val name: String, val avatar: String?, val score: Int,
+    val isActive: Boolean, val isOwner: Boolean, val isMe: Boolean, val online: Boolean
+)
+
+data class TurnEntry(val userId: String, val name: String, val avatar: String?)
+
+data class Answer(val userId: String, val text: String)
+
+data class Vote(val voterId: String, val targetId: String)
+
+data class RoundResult(
+    val imposterId: String, val word: String?, val category: String?,
+    val caught: Boolean, val guess: String?, val guessCorrect: Boolean?,
+    val votes: List<Vote>, val deltas: Map<String, Int>, val cancelled: Boolean, val reason: String
+)
+
+data class RoundState(
+    val id: String, val number: Int, val phase: String,
+    val phaseEndsAt: Long, val turnIndex: Int, val turnEndsAt: Long,
+    val myRole: String, val currentTurnUserId: String?, val turnOrder: List<TurnEntry>,
+    val answers: List<Answer>, val myVote: String?, val votedCount: Int,
+    val earlyCount: Int, val earlyNeeded: Int, val iRequestedEarly: Boolean,
+    val word: String?, val category: String?, val result: RoundResult?
+) {
+    val isImposter: Boolean get() = myRole == "imposter"
+}
+
+data class RoomInfo(
+    val id: String, val code: String, val name: String, val mode: String, val roundSeconds: Int,
+    val status: String, val ownerId: String, val isPublic: Boolean, val hasPassword: Boolean,
+    val paused: Boolean, val pauseBy: String?
+)
+
+data class Me(val userId: String, val isOwner: Boolean, val score: Int)
+
+data class Phrase(val id: Long, val text: String)
+
+data class ChatMessage(val userId: String, val name: String, val text: String, val at: Long)
+
+data class RoomState(
+    val serverNow: Long, val room: RoomInfo, val players: List<Player>, val me: Me,
+    val round: RoundState?, val phrases: List<Phrase>, val messages: List<ChatMessage>
+) {
+    fun player(id: String?): Player? = players.firstOrNull { it.userId == id }
+    fun nameOf(id: String?): String = player(id)?.name ?: "لاعب"
+}
+
+data class PublicRoom(
+    val id: String, val code: String, val name: String, val mode: String, val status: String,
+    val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String
+)
+
+object Parse {
+    fun state(o: JSONObject): RoomState {
+        val room = o.optJSONObject("room") ?: JSONObject()
+        val me = o.optJSONObject("me") ?: JSONObject()
+        val players = ArrayList<Player>()
+        val pa = arr(o, "players")
+        for (i in 0 until pa.length()) {
+            val p = pa.optJSONObject(i) ?: continue
+            players.add(Player(
+                p.optString("user_id"), p.optString("name"), p.optString("avatar").ifBlank { null },
+                p.optInt("score"), p.optBoolean("is_active"), p.optBoolean("is_owner"),
+                p.optBoolean("is_me"), p.optBoolean("online")
+            ))
+        }
+        val phrases = ArrayList<Phrase>()
+        val ph = arr(o, "phrases")
+        for (i in 0 until ph.length()) {
+            val p = ph.optJSONObject(i) ?: continue
+            phrases.add(Phrase(p.optLong("id"), p.optString("text")))
+        }
+        val messages = ArrayList<ChatMessage>()
+        val ma = arr(o, "messages")
+        for (i in 0 until ma.length()) {
+            val m = ma.optJSONObject(i) ?: continue
+            messages.add(ChatMessage(m.optString("user_id"), m.optString("name"), m.optString("text"), iso(m.optString("at"))))
+        }
+        return RoomState(
+            serverNow = iso(o.optString("server_now")),
+            room = RoomInfo(
+                room.optString("id"), room.optString("code"), room.optString("name"), room.optString("mode"),
+                room.optInt("round_seconds"), room.optString("status"), room.optString("owner_id"),
+                room.optBoolean("is_public"), room.optBoolean("has_password"),
+                room.optBoolean("paused"), room.optString("pause_by").ifBlank { null }
+            ),
+            players = players,
+            me = Me(me.optString("user_id"), me.optBoolean("is_owner"), me.optInt("score")),
+            round = o.optJSONObject("round")?.let { round(it) },
+            phrases = phrases,
+            messages = messages
+        )
+    }
+
+    private fun round(r: JSONObject): RoundState {
+        val order = ArrayList<TurnEntry>()
+        val oa = arr(r, "turn_order")
+        for (i in 0 until oa.length()) {
+            val t = oa.optJSONObject(i) ?: continue
+            order.add(TurnEntry(t.optString("user_id"), t.optString("name"), t.optString("avatar").ifBlank { null }))
+        }
+        val answers = ArrayList<Answer>()
+        val aa = arr(r, "answers")
+        for (i in 0 until aa.length()) {
+            val a = aa.optJSONObject(i) ?: continue
+            answers.add(Answer(a.optString("user_id"), a.optString("text")))
+        }
+        val res = r.optJSONObject("result")
+        return RoundState(
+            id = r.optString("id"), number = r.optInt("number"), phase = r.optString("phase"),
+            phaseEndsAt = iso(r.optString("phase_ends_at")), turnIndex = r.optInt("turn_index"),
+            turnEndsAt = iso(r.optString("turn_ends_at")), myRole = r.optString("my_role"),
+            currentTurnUserId = r.optString("current_turn_user_id").ifBlank { null },
+            turnOrder = order, answers = answers,
+            myVote = r.optString("my_vote").ifBlank { null },
+            votedCount = r.optInt("voted_count"), earlyCount = r.optInt("early_count"),
+            earlyNeeded = r.optInt("early_needed"), iRequestedEarly = r.optBoolean("i_requested_early"),
+            word = r.optString("word").ifBlank { null },
+            category = r.optString("category").ifBlank { null },
+            result = res?.let { result(it) }
+        )
+    }
+
+    private fun result(o: JSONObject): RoundResult {
+        val votes = ArrayList<Vote>()
+        val va = arr(o, "votes")
+        for (i in 0 until va.length()) {
+            val v = va.optJSONObject(i) ?: continue
+            votes.add(Vote(v.optString("voter_id"), v.optString("target_id")))
+        }
+        val deltas = HashMap<String, Int>()
+        val da = arr(o, "deltas")
+        for (i in 0 until da.length()) {
+            val d = da.optJSONObject(i) ?: continue
+            deltas[d.optString("user_id")] = d.optInt("delta")
+        }
+        return RoundResult(
+            imposterId = o.optString("imposter_id"), word = o.optString("word").ifBlank { null },
+            category = o.optString("category").ifBlank { null }, caught = o.optBoolean("caught"),
+            guess = o.optString("guess").ifBlank { null },
+            guessCorrect = if (o.has("guess_correct") && !o.isNull("guess_correct")) o.optBoolean("guess_correct") else null,
+            votes = votes, deltas = deltas, cancelled = o.optBoolean("cancelled"), reason = o.optString("reason")
+        )
+    }
+
+    fun publicRooms(a: JSONArray): List<PublicRoom> {
+        val out = ArrayList<PublicRoom>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            out.add(PublicRoom(o.optString("id"), o.optString("code"), o.optString("name"), o.optString("mode"),
+                o.optString("status"), o.optInt("round_seconds"), o.optBoolean("has_password"),
+                o.optInt("players"), o.optString("owner")))
+        }
+        return out
+    }
+}

@@ -1,0 +1,207 @@
+package com.mozian.imposter.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mozian.imposter.data.Api
+import com.mozian.imposter.data.ApiException
+import com.mozian.imposter.data.Parse
+import com.mozian.imposter.data.PublicRoom
+import com.mozian.imposter.data.RoomState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+sealed class Screen {
+    data object Auth : Screen()
+    data object Home : Screen()
+    data class Room(val id: String) : Screen()
+    data object Settings : Screen()
+}
+
+fun arabicError(key: String): String = when (key) {
+    "invalid_credentials", "invalid_grant" -> "الإيميل أو الباسورد غلط"
+    "user_already_exists" -> "الحساب موجود بالفعل، جرّب تدخل"
+    "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
+    "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
+    "wrong_password" -> "باسورد الروم غلط"
+    "room_not_found" -> "مفيش روم بالكود ده"
+    "room_full" -> "الروم مليانة"
+    "already_in_game" -> "أنت في جولة شغالة في روم تانية"
+    "need_three" -> "محتاجين ٣ لاعبين على الأقل"
+    "owner_only" -> "صاحب الروم بس اللي يبدأ"
+    "round_in_progress" -> "فيه جولة شغالة بالفعل"
+    "not_your_turn" -> "مش دورك"
+    "bad_word" -> "الكلمة فيها لفظ مش مسموح"
+    "too_long" -> "الطويل أوي، اختصر"
+    "not_in_room" -> "أنت مش في الروم"
+    "not_authenticated" -> "لازم تدخل الأول"
+    "not_configured" -> "الإعدادات ناقصة"
+    "bad_name" -> "الاسم لازم من ٢ لـ ٢٤ حرف"
+    else -> "حصلت مشكلة، جرّب تاني"
+}
+
+class AppState(val api: Api) {
+    var screen by mutableStateOf<Screen>(if (api.signedIn) Screen.Home else Screen.Auth)
+    var signedIn by mutableStateOf(api.signedIn)
+    var state by mutableStateOf<RoomState?>(null)
+    var rooms by mutableStateOf<List<PublicRoom>>(emptyList())
+    var error by mutableStateOf<String?>(null)
+    var busy by mutableStateOf(false)
+    var name by mutableStateOf(api.displayName ?: "")
+    var avatar by mutableStateOf(api.avatar)
+    var gender by mutableStateOf(api.gender)
+    var email by mutableStateOf(api.email ?: "")
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var poll: Job? = null
+
+    fun clearError() { error = null }
+
+    private fun fail(e: Throwable) {
+        error = if (e is ApiException) arabicError(e.key) else "النت مش متاح، جرّب تاني"
+    }
+
+    private fun <T> run(block: () -> T, after: (T) -> Unit = {}) {
+        busy = true
+        scope.launch {
+            try {
+                val r = block()
+                after(r)
+            } catch (e: Throwable) { fail(e) } finally { busy = false }
+        }
+    }
+
+    fun signInEmail(mail: String, password: String) = run({
+        api.signInOrSignUp(mail.trim(), password)
+        api.rpc("imp_profile", JSONObject())
+    }, {
+        val p = it
+        signedIn = true
+        email = api.email ?: mail
+        if (p.optString("display_name").isBlank()) {
+            screen = Screen.Settings
+        } else {
+            name = p.optString("display_name"); avatar = p.optString("avatar").ifBlank { null }
+            gender = p.optString("gender").ifBlank { null }
+            screen = Screen.Home
+        }
+    })
+
+    fun signInPhone(phone: String, password: String) = run({
+        api.signInOrSignUp(api.phoneEmail(phone), password)
+        api.rpc("imp_profile", JSONObject())
+    }, {
+        val p = it
+        signedIn = true
+        email = api.email ?: ""
+        if (p.optString("display_name").isBlank()) screen = Screen.Settings
+        else {
+            name = p.optString("display_name"); avatar = p.optString("avatar").ifBlank { null }
+            gender = p.optString("gender").ifBlank { null }
+            screen = Screen.Home
+        }
+    })
+
+    fun saveProfile(newName: String, newGender: String?, newAvatar: String?, done: () -> Unit = {}) = run({
+        api.rpc("imp_profile_upsert", JSONObject()
+            .put("p_name", newName.trim())
+            .put("p_gender", newGender ?: JSONObject.NULL)
+            .put("p_avatar", newAvatar ?: JSONObject.NULL))
+    }, {
+        api.saveProfile(newName.trim(), newGender, newAvatar)
+        name = newName.trim(); gender = newGender; avatar = newAvatar
+        done()
+    })
+
+    fun changePassword(newPass: String, done: () -> Unit) = run({
+        api.changePassword(newPass)
+    }, { done() })
+
+    fun signOut() {
+        stopPolling()
+        api.signOut()
+        signedIn = false; state = null; rooms = emptyList(); screen = Screen.Auth
+    }
+
+    fun refreshRooms() = run({
+        Parse.publicRooms(api.rpc("imp_public_rooms", JSONObject()).optJSONArray("value") ?: api.rpc("imp_public_rooms", JSONObject()))
+    }, { rooms = it })
+
+    fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean) = run({
+        api.rpc("imp_create_room", JSONObject()
+            .put("p_name", roomName.ifBlank { "روم" })
+            .put("p_mode", mode)
+            .put("p_round_seconds", seconds)
+            .put("p_password", password ?: JSONObject.NULL)
+            .put("p_is_public", isPublic))
+    }, {
+        val id = it.optString("room_id")
+        api.saveRoom(id)
+        enter(id)
+    })
+
+    fun joinRoom(code: String, password: String?) = run({
+        api.rpc("imp_join_room", JSONObject()
+            .put("p_code", code.trim().uppercase())
+            .put("p_password", password ?: JSONObject.NULL))
+    }, {
+        val id = it.optString("room_id")
+        api.saveRoom(id)
+        enter(id)
+    })
+
+    fun enter(roomId: String) {
+        screen = Screen.Room(roomId)
+        startPolling(roomId)
+    }
+
+    fun leaveRoom() {
+        val id = (screen as? Screen.Room)?.id ?: return
+        stopPolling()
+        scope.launch { try { api.rpc("imp_leave_room", JSONObject().put("p_room", id)) } catch (_: Throwable) {} }
+        api.saveRoom(null)
+        state = null
+        screen = Screen.Home
+    }
+
+    fun startPolling(roomId: String) {
+        if (poll?.isActive == true) return
+        poll = scope.launch {
+            while (true) {
+                try {
+                    val o = api.rpc("imp_sync", JSONObject().put("p_room", roomId))
+                    val s = Parse.state(o)
+                    api.syncClock(o.optString("server_now"))
+                    state = s
+                } catch (e: Throwable) {
+                    if (e is ApiException && (e.key == "not_in_room" || e.key == "not_authenticated")) {
+                        api.saveRoom(null); state = null; screen = Screen.Home
+                        break
+                    }
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    fun stopPolling() { poll?.cancel(); poll = null }
+
+    private fun act(fn: (String) -> JSONObject) {
+        val id = (screen as? Screen.Room)?.id ?: return
+        scope.launch {
+            try { fn(id) } catch (e: Throwable) { fail(e) }
+        }
+    }
+
+    fun startRound() = act { api.rpc("imp_start_round", JSONObject().put("p_room", it)) }
+    fun requestEarly() = act { api.rpc("imp_request_early", JSONObject().put("p_room", it)) }
+    fun submitAnswer(text: String) = act { api.rpc("imp_submit_answer", JSONObject().put("p_room", it).put("p_text", text)) }
+    fun vote(target: String) = act { api.rpc("imp_cast_vote", JSONObject().put("p_room", it).put("p_target", target)) }
+    fun guess(text: String) = act { api.rpc("imp_submit_guess", JSONObject().put("p_room", it).put("p_text", text)) }
+    fun sendPhrase(phraseId: Long) = act { api.rpc("imp_send_phrase", JSONObject().put("p_room", it).put("p_phrase_id", phraseId)) }
+}

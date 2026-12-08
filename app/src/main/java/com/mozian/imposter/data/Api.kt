@@ -1,0 +1,146 @@
+package com.mozian.imposter.data
+
+import android.content.Context
+import com.mozian.imposter.BuildConfig
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+class ApiException(val code: Int, val key: String) : Exception(key)
+
+class Api(private val ctx: Context) {
+    private val json = "application/json; charset=utf-8".toMediaType()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .build()
+    private val prefs = ctx.getSharedPreferences("imposter", Context.MODE_PRIVATE)
+
+    var token: String? = prefs.getString("token", null); private set
+    var userId: String? = prefs.getString("uid", null); private set
+    var email: String? = prefs.getString("email", null); private set
+    var displayName: String? = prefs.getString("name", null); private set
+    var avatar: String? = prefs.getString("avatar", null); private set
+    var gender: String? = prefs.getString("gender", null); private set
+    var lastRoom: String? = prefs.getString("room", null); private set
+    var clockSkewMs: Long = prefs.getLong("skew", 0L); private set
+
+    private val base = BuildConfig.SUPABASE_URL.trimEnd('/')
+    private val anon = BuildConfig.SUPABASE_ANON_KEY
+
+    val configured: Boolean get() = base.isNotBlank() && anon.isNotBlank()
+    val signedIn: Boolean get() = !token.isNullOrBlank()
+
+    fun phoneEmail(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        val local = when {
+            digits.startsWith("0020") -> digits.removePrefix("00")
+            digits.startsWith("20") -> digits
+            digits.startsWith("0") -> "20" + digits.substring(1)
+            else -> digits
+        }
+        return "$local@phone.imposter.app"
+    }
+
+    private fun save(tok: String?, uid: String?, mail: String?) {
+        token = tok; userId = uid; email = mail
+        prefs.edit().putString("token", tok).putString("uid", uid).putString("email", mail).apply()
+    }
+
+    private fun exec(req: Request): JSONObject {
+        client.newCall(req).execute().use { res ->
+            val body = res.body?.string().orEmpty()
+            if (!res.isSuccessful) {
+                val key = try {
+                    JSONObject(body).optString("error_code").ifBlank { JSONObject(body).optString("message") }
+                } catch (e: Exception) { "" }
+                throw ApiException(res.code, key.ifBlank { "http_${res.code}" })
+            }
+            return if (body.isBlank()) JSONObject() else JSONObject(body)
+        }
+    }
+
+    private fun post(path: String, payload: JSONObject, auth: Boolean = false): JSONObject {
+        val b = Request.Builder().url("$base$path")
+            .header("apikey", anon)
+            .header("Content-Type", "application/json")
+        if (auth && token != null) b.header("Authorization", "Bearer $token")
+        return exec(b.post(payload.toString().toRequestBody(json)).build())
+    }
+
+    private fun put(path: String, payload: JSONObject): JSONObject {
+        val b = Request.Builder().url("$base$path")
+            .header("apikey", anon)
+            .header("Content-Type", "application/json")
+        if (token != null) b.header("Authorization", "Bearer $token")
+        return exec(b.put(payload.toString().toRequestBody(json)).build())
+    }
+
+    private fun authSession(o: JSONObject) {
+        val tok = o.optString("access_token")
+        if (tok.isBlank()) throw ApiException(401, "no_session")
+        val user = o.optJSONObject("user")
+        save(tok, user?.optString("id"), user?.optString("email"))
+    }
+
+    fun signIn(mail: String, password: String) {
+        authSession(post("/auth/v1/token?grant_type=password",
+            JSONObject().put("email", mail).put("password", password)))
+    }
+
+    fun signUp(mail: String, password: String) {
+        val r = post("/auth/v1/signup", JSONObject().put("email", mail).put("password", password))
+        if (r.optString("access_token").isBlank()) signIn(mail, password) else authSession(r)
+    }
+
+    /** Tries sign-in, then creates the account, so the same button works for both. */
+    fun signInOrSignUp(mail: String, password: String) {
+        try {
+            signIn(mail, password)
+        } catch (e: ApiException) {
+            if (e.code == 400 || e.code == 422) { signUp(mail, password) } else throw e
+        }
+    }
+
+    fun changePassword(newPassword: String) {
+        put("/auth/v1/user", JSONObject().put("password", newPassword))
+    }
+
+    fun signOut() {
+        save(null, null, null)
+        prefs.edit().remove("name").remove("avatar").remove("gender").remove("room").apply()
+        displayName = null; avatar = null; gender = null; lastRoom = null
+    }
+
+    fun saveProfile(name: String, gender: String?, avatar: String?) {
+        displayName = name; this.gender = gender; this.avatar = avatar
+        prefs.edit().putString("name", name).putString("gender", gender).putString("avatar", avatar).apply()
+    }
+
+    fun saveRoom(roomId: String?) {
+        lastRoom = roomId
+        prefs.edit().putString("room", roomId).apply()
+    }
+
+    fun rpc(name: String, payload: JSONObject): JSONObject {
+        if (!configured) throw ApiException(0, "not_configured")
+        if (token == null) throw ApiException(401, "not_authenticated")
+        return post("/rest/v1/rpc/$name", payload, auth = true)
+    }
+
+    fun syncClock(serverNowIso: String) {
+        val server = parseIso(serverNowIso) ?: return
+        clockSkewMs = server - System.currentTimeMillis()
+        prefs.edit().putLong("skew", clockSkewMs).apply()
+    }
+
+    fun now(): Long = System.currentTimeMillis() + clockSkewMs
+
+    private fun parseIso(s: String): Long? = try {
+        val cleaned = s.replace(Regex("\\.\\d+"), "")
+        java.time.Instant.parse(if (cleaned.endsWith("Z")) cleaned else cleaned + "Z").toEpochMilli()
+    } catch (e: Exception) { null }
+}
