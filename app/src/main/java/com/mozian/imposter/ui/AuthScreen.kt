@@ -67,9 +67,6 @@ fun AuthScreen(app: AppState) {
             }
             RowSpacer(12)
             Field(password, { password = it }, "الباسورد")
-            RowSpacer(8)
-            Text("لو الحساب جديد هيتعمل لوحده، من غير كود تأكيد ولا إيميل.", style = MaterialTheme.typography.bodyMedium,
-                color = Palette.TextDim)
             RowSpacer(18)
             ErrorBanner(app.error)
             RowSpacer(8)
@@ -77,10 +74,6 @@ fun AuthScreen(app: AppState) {
                 app.clearError()
                 if (byPhone) app.signInPhone(phone, password) else app.signInEmail(email, password)
             }
-            RowSpacer(10)
-            Text("بالدخول أنت موافق إن اسمك وصورتك يظهروا لأعضاء الروم.",
-                style = MaterialTheme.typography.labelMedium, color = Palette.TextDim, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth())
         }
     }
 }
