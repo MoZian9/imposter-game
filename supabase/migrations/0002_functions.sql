@@ -91,6 +91,10 @@ begin
     where code = upper(trim(coalesce(p_code,''))) and status <> 'ended'
     order by created_at desc limit 1;
   if v_room.id is null then raise exception 'room_not_found'; end if;
+  if v_room.status = 'lobby' and coalesce(public.imp_room_last_active(v_room.id) < now() - interval '15 minutes', true) then
+    update public.imp_rooms set status = 'ended' where id = v_room.id;
+    raise exception 'room_expired';
+  end if;
   if v_room.password_hash is not null then
     if p_password is null or crypt(p_password, v_room.password_hash) <> v_room.password_hash then
       raise exception 'wrong_password';

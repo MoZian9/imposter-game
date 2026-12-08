@@ -33,6 +33,8 @@ fun arabicError(key: String): String = when (key) {
     "wrong_password" -> "الباسورد غلط"
     "room_not_found" -> "مفيش روم بالكود ده"
     "room_full" -> "الروم مليانة"
+    "room_expired" -> "الروم دي قفلت، اعمل روم جديدة"
+    "name_taken" -> "الاسم ده متاخد، اختار اسم تاني"
     "already_in_game" -> "أنت في جولة شغالة في روم تانية"
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
     "owner_only" -> "صاحب الروم بس"

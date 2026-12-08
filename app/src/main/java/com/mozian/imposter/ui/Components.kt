@@ -71,22 +71,31 @@ fun GhostButton(text: String, onClick: () -> Unit) {
 
 @Composable
 fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Palette.Magenta,
-            unfocusedBorderColor = Palette.SurfaceHi,
-            focusedLabelColor = Palette.Magenta,
-            unfocusedLabelColor = Palette.TextDim,
-            focusedTextColor = Palette.Text,
-            unfocusedTextColor = Palette.Text
-        ),
-        modifier = Modifier.fillMaxWidth()
-    )
+    Column(Modifier.fillMaxWidth()) {
+        if (label.isNotBlank()) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = Palette.TextDim,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+            )
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+                                   else androidx.compose.ui.text.input.VisualTransformation.None,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Palette.Magenta,
+                unfocusedBorderColor = Palette.SurfaceHi,
+                focusedTextColor = Palette.Text,
+                unfocusedTextColor = Palette.Text
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @Composable

@@ -142,13 +142,16 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
                     .background(Palette.Surface).clickable { onDone() },
                 contentAlignment = Alignment.Center
             ) { Text("→", color = Palette.Text, fontSize = 20.sp) }
-            Text("الإعدادات", style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
-                modifier = Modifier.padding(start = 12.dp))
+            Text(
+                if (app.name.isBlank()) "اسمك في اللعب" else "الإعدادات",
+                style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
+                modifier = Modifier.padding(start = 12.dp)
+            )
         }
         RowSpacer(18)
         Text("الاسم", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Field(name, { name = it }, "اسمك في اللعب")
+        Field(name, { name = it }, "")
         RowSpacer(18)
         Text("الصورة", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(8)
@@ -172,7 +175,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Field(pass, { pass = it }, "باسورد جديد (٦ حروف على الأقل)")
+        Field(pass, { pass = it }, "")
         RowSpacer(8)
         GhostButton("غيّر الباسورد") {
             if (pass.length >= 6) app.changePassword(pass) { saved = true; pass = "" }
