@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.Screen
 import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.SplashPreview
+import com.mozian.imposter.ui.UpdateGate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +65,8 @@ private fun Root(api: Api) {
         }
     }
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
+        Column(Modifier.fillMaxSize()) {
+            if (!booting) UpdateGate(api)
         when {
             booting -> SplashPreview()
             !api.configured -> SplashPreview()
@@ -70,6 +75,7 @@ private fun Root(api: Api) {
                 is Screen.Home -> HomeScreen(app)
                 is Screen.Settings -> SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
                 is Screen.Room -> RoomScreen(app, s.id)
+            }
             }
         }
     }
