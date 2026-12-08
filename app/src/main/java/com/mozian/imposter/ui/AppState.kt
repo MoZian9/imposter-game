@@ -86,7 +86,7 @@ class AppState(val api: Api) {
     private fun applyProfile(p: JSONObject) {
         balance = p.optInt("balance", balance)
         val n = p.str("display_name")
-        if (n == null) {
+        if (n.isNullOrBlank()) {
             screen = Screen.Settings
         } else {
             name = n
@@ -156,6 +156,39 @@ class AppState(val api: Api) {
     fun changePassword(newPass: String, done: () -> Unit) = run({
         api.changePassword(newPass)
     }, { done() })
+
+    /** Opens Google in the browser; the answer comes back on imposter://auth/callback. */
+    fun startGoogleAuth(ctx: android.content.Context) {
+        clearError()
+        try {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(api.googleAuthUrl()))
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
+        } catch (e: Throwable) {
+            error = "مفيش متصفح على الموبايل يفتح جوجل"
+        }
+    }
+
+    /** The deep link back from Google: either a session, or a real reason it did not work. */
+    fun handleAuthUri(uri: android.net.Uri) {
+        clearError()
+        val raw = uri.fragment.orEmpty()
+        val q = if (raw.isNotBlank()) android.net.Uri.parse("imposter://x?$raw") else uri
+        val failure = q.getQueryParameter("error_description") ?: q.getQueryParameter("error")
+        if (!failure.isNullOrBlank()) { error = "جوجل ما وافقش على الدخول، جرّب تاني"; return }
+        val access = q.getQueryParameter("access_token")
+        if (access.isNullOrBlank()) { error = "الدخول بجوجل ما رجعش كامل، جرّب تاني"; return }
+        val refresh = q.getQueryParameter("refresh_token")
+        run({
+            api.adoptSession(access, refresh)
+            api.rpc("imp_profile", JSONObject())
+        }, {
+            signedIn = true
+            email = api.email ?: ""
+            applyProfile(it)
+        })
+    }
 
     fun refreshBalance() {
         scope.launch { try { balance = api.rpc("imp_balance", JSONObject()).optInt("balance", balance) } catch (_: Throwable) {} }

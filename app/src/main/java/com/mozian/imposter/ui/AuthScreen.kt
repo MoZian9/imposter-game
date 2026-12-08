@@ -44,6 +44,7 @@ fun AuthScreen(app: AppState) {
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val canSubmit = password.length >= 6 && (if (byPhone) phone.filter { it.isDigit() }.length >= 8 else email.contains("@"))
 
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
@@ -99,6 +100,11 @@ fun AuthScreen(app: AppState) {
                     byPhone -> app.signInPhone(phone, password)
                     else -> app.signInEmail(email, password)
                 }
+            }
+            RowSpacer(14)
+            GhostButton("الدخول بجوجل") {
+                app.clearError()
+                app.startGoogleAuth(ctx)
             }
         }
     }

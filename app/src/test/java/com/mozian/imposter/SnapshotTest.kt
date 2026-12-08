@@ -1,16 +1,87 @@
 package com.mozian.imposter
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.mozian.imposter.data.Answer
+import com.mozian.imposter.data.Api
+import com.mozian.imposter.data.ChatMessage
+import com.mozian.imposter.data.Me
+import com.mozian.imposter.data.Phrase
+import com.mozian.imposter.data.Player
+import com.mozian.imposter.data.PublicRoom
+import com.mozian.imposter.data.RoomInfo
+import com.mozian.imposter.data.RoomState
+import com.mozian.imposter.data.RoundState
+import com.mozian.imposter.data.TurnEntry
+import com.mozian.imposter.ui.AppState
+import com.mozian.imposter.ui.HomeScreen
+import com.mozian.imposter.ui.ImposterTheme
+import com.mozian.imposter.ui.RoomScreen
+import com.mozian.imposter.ui.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
 
+/** Real renders of the three screens at phone width, no device involved. */
 class SnapshotTest {
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6)
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false))
+
+    private fun app(ctx: android.content.Context): AppState = AppState(Api(ctx)).apply {
+        signedIn = true
+        name = "محمد"
+        balance = 120
+        rooms = listOf(
+            PublicRoom("r1", "CTNB", "روم التجربة", "remote", "lobby", 600, false, 3, "محمد"),
+            PublicRoom("r2", "KLMN", "أصحاب الشغل", "together", "lobby", 900, true, 6, "سارة")
+        )
+    }
+
+    private val players = listOf(
+        Player("u1", "محمد", null, 100, true, true, true, true),
+        Player("u2", "سارة", null, 80, true, false, false, true),
+        Player("u3", "أحمد", null, 60, true, false, false, true)
+    )
+
+    private fun roomState(round: RoundState?) = RoomState(
+        serverNow = 0L,
+        room = RoomInfo("r1", "CTNB", "روم التجربة", "remote", 600, "playing", "u1", false, false, false, null),
+        players = players, me = Me("u1", true, 100), round = round,
+        phrases = listOf(Phrase(1, "استنوا هجيب صاحبي"), Phrase(2, "يلا ابدأ")),
+        messages = listOf(ChatMessage("u2", "سارة", "مستنيين مين؟", 0L))
+    )
+
+    private fun round(phase: String, next: String?) = RoundState(
+        id = "rd1", number = 2, phase = phase, phaseEndsAt = System.currentTimeMillis() + 4000,
+        turnIndex = 1, turnEndsAt = System.currentTimeMillis() + 18000, myRole = "player",
+        currentTurnUserId = "u2", nextTurnUserId = next, turnOrder = players.map { TurnEntry(it.userId, it.name, null) },
+        answers = listOf(Answer("u1", "حاجة بنشوفها كل يوم")), myVote = null, votedCount = 0,
+        earlyCount = 0, earlyNeeded = 2, iRequestedEarly = false, word = "سلك كهربا",
+        category = "حاجات البيت", result = null
+    )
 
     @Test
-    fun splash() {
-        paparazzi.snapshot { com.mozian.imposter.ui.ImposterTheme { com.mozian.imposter.ui.SplashPreview() } }
+    fun home() = paparazzi.snapshot {
+        ImposterTheme { HomeScreen(remember { app(LocalContext.current) }) }
+    }
+
+    @Test
+    fun settings() = paparazzi.snapshot {
+        ImposterTheme { SettingsScreen(remember { app(LocalContext.current) }, onDone = {}) }
+    }
+
+    @Test
+    fun roomLobby() = paparazzi.snapshot {
+        val a = remember { app(LocalContext.current) }
+        a.state = roomState(null)
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    @Test
+    fun roomGap() = paparazzi.snapshot {
+        val a = remember { app(LocalContext.current) }
+        a.state = roomState(round("gap", "u3"))
+        ImposterTheme { RoomScreen(a, "r1") }
     }
 }

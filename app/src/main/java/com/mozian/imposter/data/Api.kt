@@ -156,6 +156,24 @@ class Api(private val ctx: Context) {
         put("/auth/v1/user", JSONObject().put("password", newPassword))
     }
 
+    /** The browser round trip to Google, landing back on this app's own scheme. */
+    fun googleAuthUrl(): String =
+        "$base/auth/v1/authorize?provider=google&redirect_to=" +
+            java.net.URLEncoder.encode("imposter://auth/callback", "UTF-8")
+
+    /** Takes the session the deep link carried and stores it exactly like a password sign-in. */
+    fun adoptSession(access: String, refresh: String?) {
+        var sub: String? = null
+        var mail: String? = null
+        try {
+            val body = String(android.util.Base64.decode(access.split(".")[1], android.util.Base64.URL_SAFE))
+            val o = JSONObject(body)
+            sub = o.optString("sub").ifBlank { null }
+            mail = o.optString("email").ifBlank { null }
+        } catch (e: Exception) { }
+        save(access, sub, mail, refresh)
+    }
+
     fun signOut() {
         sessionLost = false
         save(null, null, null, null)

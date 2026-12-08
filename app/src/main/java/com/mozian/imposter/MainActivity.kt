@@ -32,17 +32,32 @@ import com.mozian.imposter.ui.SplashPreview
 import com.mozian.imposter.ui.UpdateGate
 
 class MainActivity : ComponentActivity() {
+    // The answer from Google arrives as a deep link, on a cold start or into the running app.
+    private val authUri = mutableStateOf<android.net.Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        authUri.value = intent?.data
         val api = Api(applicationContext)
-        setContent { ImposterTheme { Root(api) } }
+        setContent { ImposterTheme { Root(api, authUri) } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        authUri.value = intent.data
     }
 }
 
 @Composable
-private fun Root(api: Api) {
+private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<android.net.Uri?>) {
     val app = remember { AppState(api) }
     var booting by remember { mutableStateOf(true) }
+    LaunchedEffect(authUri.value) {
+        val u = authUri.value ?: return@LaunchedEffect
+        authUri.value = null
+        if (u.scheme == "imposter") app.handleAuthUri(u)
+    }
     LaunchedEffect(Unit) {
         if (api.signedIn && api.configured) {
             runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
