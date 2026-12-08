@@ -1,0 +1,155 @@
+package com.mozian.imposter.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun AuthScreen(app: AppState) {
+    var byPhone by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val canSubmit = password.length >= 6 && (if (byPhone) phone.filter { it.isDigit() }.length >= 8 else email.contains("@"))
+
+    Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("🎭", fontSize = 56.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            RowSpacer(8)
+            Text("مين الكداب؟", style = MaterialTheme.typography.displayMedium, color = Palette.Text,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("كل اللاعبين عارفين الكلمة… إلا واحد", style = MaterialTheme.typography.bodyLarge,
+                color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            RowSpacer(28)
+
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Palette.Surface).padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                TabButton("إيميل", !byPhone) { byPhone = false }
+                TabButton("موبايل", byPhone) { byPhone = true }
+            }
+            RowSpacer(18)
+
+            if (byPhone) {
+                Field(phone, { phone = it }, "رقم الموبايل")
+            } else {
+                Field(email, { email = it }, "الإيميل")
+            }
+            RowSpacer(12)
+            Field(password, { password = it }, "الباسورد")
+            RowSpacer(8)
+            Text("لو الحساب جديد هيتعمل لوحده، من غير كود تأكيد ولا إيميل.", style = MaterialTheme.typography.bodyMedium,
+                color = Palette.TextDim)
+            RowSpacer(18)
+            ErrorBanner(app.error)
+            RowSpacer(8)
+            PrimaryButton(if (app.busy) "لحظة…" else "دخول", enabled = canSubmit && !app.busy) {
+                app.clearError()
+                if (byPhone) app.signInPhone(phone, password) else app.signInEmail(email, password)
+            }
+            RowSpacer(10)
+            Text("بالدخول أنت موافق إن اسمك وصورتك يظهروا لأعضاء الروم.",
+                style = MaterialTheme.typography.labelMedium, color = Palette.TextDim, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth(0.48f).background(
+            if (selected) Palette.SurfaceHi else Palette.Surface
+        ).clickable { onClick() }.padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = if (selected) Palette.Yellow else Palette.TextDim,
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun SettingsScreen(app: AppState, onDone: () -> Unit) {
+    var name by remember { mutableStateOf(app.name) }
+    var pass by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf(app.gender) }
+    var avatar by remember { mutableStateOf(app.avatar) }
+    var saved by remember { mutableStateOf(false) }
+    val avatars = listOf("a1", "a2", "a3", "a4", "a5", "a6")
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(rememberScrollState()).padding(24.dp)
+    ) {
+        Text("الإعدادات", style = MaterialTheme.typography.displayMedium, color = Palette.Text)
+        RowSpacer(18)
+        Text("الاسم", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Field(name, { name = it }, "اسمك في اللعب")
+        RowSpacer(18)
+        Text("الصورة", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            avatars.forEach { a ->
+                Box(modifier = Modifier.clickable { avatar = a }) {
+                    Avatar(name.ifBlank { "؟" }, avatars.indexOf(a),
+                        size = 52,
+                        ring = if (avatar == a) Palette.Yellow else null)
+                }
+            }
+        }
+        RowSpacer(18)
+        Text("النوع", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("male" to "ولد", "female" to "بنت").forEach { (k, label) ->
+                Box(modifier = Modifier.clickable { gender = k }) {
+                    Pill(label, if (gender == k) Palette.Yellow else Palette.TextDim)
+                }
+            }
+        }
+        RowSpacer(24)
+        Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Field(pass, { pass = it }, "باسورد جديد (٦ حروف على الأقل)")
+        RowSpacer(8)
+        GhostButton("غيّر الباسورد") {
+            if (pass.length >= 6) app.changePassword(pass) { saved = true; pass = "" }
+        }
+        RowSpacer(24)
+        ErrorBanner(app.error)
+        PrimaryButton("حفظ", enabled = name.trim().length >= 2 && !app.busy) {
+            app.clearError()
+            app.saveProfile(name, gender, avatar) { saved = true; onDone() }
+        }
+        RowSpacer(10)
+        if (saved) Text("اتحفظ", color = Palette.Lime, style = MaterialTheme.typography.titleMedium)
+        RowSpacer(10)
+        GhostButton("خروج من الحساب") { app.signOut() }
+    }
+}
