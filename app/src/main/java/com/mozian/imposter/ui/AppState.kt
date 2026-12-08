@@ -68,6 +68,8 @@ class AppState(val api: Api) {
     var email by mutableStateOf(api.email ?: "")
     var balance by mutableStateOf(100)
     var needsCode by mutableStateOf(false)
+    // A taken name stops the player here: nothing else works until it changes.
+    var nameBlocked by mutableStateOf(false)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poll: Job? = null
@@ -148,34 +150,37 @@ class AppState(val api: Api) {
         }
     }
 
-    fun signUpPhone(phone: String, password: String) = run({
-        api.signUp(api.phoneEmail(phone), password)
-        api.rpc("imp_profile", JSONObject())
-    }, {
-        signedIn = true
-        email = api.email ?: ""
-        applyProfile(it)
-    })
 
-    fun signInPhone(phone: String, password: String) = run({
-        api.signIn(api.phoneEmail(phone), password)
-        api.rpc("imp_profile", JSONObject())
+    /** Takes the picture off the profile; the name and everything else stay. */
+    fun removeAvatar(done: () -> Unit = {}) = run({
+        api.rpc("imp_avatar_set", JSONObject().put("p_avatar", JSONObject.NULL))
+        api.saveProfile(name, gender, null)
     }, {
-        signedIn = true
-        email = api.email ?: ""
-        applyProfile(it)
-    })
-
-    fun saveProfile(newName: String, newGender: String?, newAvatar: String?, done: () -> Unit = {}) = run({
-        api.rpc("imp_profile_upsert", JSONObject()
-            .put("p_name", newName.trim())
-            .put("p_gender", newGender ?: JSONObject.NULL)
-            .put("p_avatar", newAvatar ?: JSONObject.NULL))
-    }, {
-        api.saveProfile(newName.trim(), newGender, newAvatar)
-        name = newName.trim(); gender = newGender; avatar = newAvatar
+        avatar = null
         done()
     })
+
+    /** A taken name stops the player here: nothing else works until it changes. */
+    fun saveProfile(newName: String, newGender: String?, newAvatar: String?, done: () -> Unit = {}) {
+        busy = true
+        scope.launch {
+            try {
+                api.rpc("imp_profile_upsert", JSONObject()
+                    .put("p_name", newName.trim())
+                    .put("p_gender", newGender ?: JSONObject.NULL)
+                    .put("p_avatar", newAvatar ?: JSONObject.NULL))
+                api.saveProfile(newName.trim(), newGender, newAvatar)
+                name = newName.trim(); gender = newGender; avatar = newAvatar
+                nameBlocked = false
+                done()
+            } catch (e: Throwable) {
+                if (e is com.mozian.imposter.data.ApiException && e.key == "name_taken") {
+                    nameBlocked = true
+                    error = "الاسم ده متاخد. اختار اسم تاني عشان تكمل."
+                } else fail(e)
+            } finally { busy = false }
+        }
+    }
 
     fun changePassword(newPass: String, done: () -> Unit) = run({
         api.changePassword(newPass)

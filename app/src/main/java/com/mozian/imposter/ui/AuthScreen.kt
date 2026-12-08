@@ -141,9 +141,10 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface).clickable { onDone() },
+                    .background(Palette.Surface)
+                    .clickable(enabled = !app.nameBlocked) { onDone() },
                 contentAlignment = Alignment.Center
-            ) { Text("→", color = Palette.Text, fontSize = 20.sp) }
+            ) { Text("→", color = if (app.nameBlocked) Palette.TextDim else Palette.Text, fontSize = 20.sp) }
             Text(
                 if (app.name.isBlank()) "اسمك في اللعب" else "الإعدادات",
                 style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
@@ -162,6 +163,10 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
             RowSpacer(10)
             GhostButton(if (app.busy) "بنرفع…" else "اختار صورة من الموبايل") {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            if (avatar != null) {
+                RowSpacer(8)
+                GhostButton("شيل الصورة") { app.removeAvatar { avatar = null } }
             }
         }
         RowSpacer(18)
@@ -193,8 +198,10 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
             style = MaterialTheme.typography.titleMedium
         )
         RowSpacer(10)
-        GhostButton("رجوع") { onDone() }
-        RowSpacer(10)
-        GhostButton("خروج من الحساب") { app.signOut() }
+        if (!app.nameBlocked) {
+            GhostButton("رجوع") { onDone() }
+            RowSpacer(10)
+            GhostButton("خروج من الحساب") { app.signOut() }
+        }
     }
 }

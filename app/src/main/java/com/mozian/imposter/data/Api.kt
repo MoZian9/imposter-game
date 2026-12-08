@@ -36,16 +36,6 @@ class Api(private val ctx: Context) {
     val configured: Boolean get() = base.isNotBlank() && anon.isNotBlank()
     val signedIn: Boolean get() = !token.isNullOrBlank()
 
-    fun phoneEmail(raw: String): String {
-        val digits = raw.filter { it.isDigit() }
-        val local = when {
-            digits.startsWith("0020") -> digits.removePrefix("00")
-            digits.startsWith("20") -> digits
-            digits.startsWith("0") -> "20" + digits.substring(1)
-            else -> digits
-        }
-        return "$local@phone.imposter.app"
-    }
 
     private fun save(tok: String?, uid: String?, mail: String?, rt: String? = refreshToken) {
         token = tok; userId = uid; email = mail; refreshToken = rt

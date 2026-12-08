@@ -73,7 +73,8 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         booting = false
     }
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
-    BackHandler(enabled = app.screen is Screen.Room || app.screen is Screen.Settings || app.screen is Screen.Reset) {
+    BackHandler(enabled = app.screen is Screen.Room ||
+        (app.screen is Screen.Settings && !app.nameBlocked) || app.screen is Screen.Reset) {
         when (app.screen) {
             is Screen.Reset -> app.screen = Screen.Auth
             is Screen.Room -> app.leaveRoom()
