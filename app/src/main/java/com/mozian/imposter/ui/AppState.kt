@@ -35,6 +35,9 @@ fun arabicError(key: String): String = when (key) {
     "room_full" -> "الروم مليانة"
     "room_expired" -> "الروم دي قفلت، اعمل روم جديدة"
     "name_taken" -> "الاسم ده متاخد، اختار اسم تاني"
+    "bad_avatar" -> "الصورة مش مظبوطة، جرّب صورة تانية"
+    "image_too_big" -> "الصورة كبيرة أوي، اختار صورة أصغر"
+    "no_image" -> "مقدرناش نقرا الصورة، جرّب تانية"
     "already_in_game" -> "أنت في جولة شغالة في روم تانية"
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
     "owner_only" -> "صاحب الروم بس"
@@ -159,10 +162,9 @@ class AppState(val api: Api) {
     fun uploadAvatar(uri: android.net.Uri, done: (String) -> Unit = {}) = run({
         api.uploadAvatar(uri)
     }, { url ->
-        val n = name.ifBlank { "لاعب" }
-        api.rpc("imp_profile_upsert", JSONObject()
-            .put("p_name", n).put("p_gender", gender ?: JSONObject.NULL).put("p_avatar", url))
-        api.saveProfile(n, gender, url)
+        // the photo is saved on its own, so a blank name can never block it
+        api.rpc("imp_avatar_set", JSONObject().put("p_avatar", url))
+        api.saveProfile(name, gender, url)
         avatar = url
         done(url)
     })
