@@ -452,13 +452,17 @@ end $$;
 
 create or replace function public.imp_send_phrase(p_room uuid, p_phrase_id bigint) returns jsonb
 language plpgsql security definer set search_path=public as $$
-declare v_uid uuid := auth.uid(); v_text text;
+declare v_uid uuid := auth.uid(); v_text text; v_moment text; v_phase text;
 begin
   if not exists (select 1 from public.imp_players where room_id = p_room and user_id = v_uid) then
     raise exception 'not_in_room';
   end if;
-  select text into v_text from public.imp_phrases where id = p_phrase_id;
+  select p.text, p.moment into v_text, v_moment from public.imp_phrases p where p.id = p_phrase_id;
   if v_text is null then raise exception 'bad_phrase'; end if;
+  select coalesce(r.phase, '') into v_phase from public.imp_rounds r
+   where r.room_id = p_room and r.phase <> 'result' order by r.number desc limit 1;
+  -- the client can only send a line that belongs to the moment the room is actually in
+  if v_moment <> public.imp_moment_of(coalesce(v_phase, '')) then raise exception 'bad_phrase'; end if;
   insert into public.imp_messages(room_id, user_id, text) values (p_room, v_uid, v_text);
   return jsonb_build_object('ok', true);
 end $$;
@@ -528,7 +532,9 @@ begin
     'players', coalesce(v_players, '[]'::jsonb),
     'me', jsonb_build_object('user_id', v_uid, 'is_owner', r.owner_id = v_uid, 'score', v_me),
     'round', v_round,
-    'phrases', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'text', text) order by id), '[]'::jsonb) from public.imp_phrases),
+    'phrases', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'text', text) order by id), '[]'::jsonb)
+                 from public.imp_phrases
+                 where moment = public.imp_moment_of(coalesce(v_round->>'phase', ''))),
     'messages', (select coalesce(jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(pr3.display_name,'لاعب'),
                    'text', m.text, 'at', m.created_at) order by m.id), '[]'::jsonb)
                  from (select * from public.imp_messages where room_id = p_room order by id desc limit 30) m
