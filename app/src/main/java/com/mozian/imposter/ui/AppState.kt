@@ -70,6 +70,16 @@ class AppState(val api: Api) {
     var needsCode by mutableStateOf(false)
     // A taken name stops the player here: nothing else works until it changes.
     var nameBlocked by mutableStateOf(false)
+    // The update check, visible to the player: what this build is and what the server has.
+    var latestVersion by mutableStateOf(0)
+    var latestName by mutableStateOf("")
+    var updateChecked by mutableStateOf(false)
+    var checkRequested by mutableStateOf(0)
+
+    fun requestUpdateCheck() {
+        updateChecked = false
+        checkRequested++
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poll: Job? = null

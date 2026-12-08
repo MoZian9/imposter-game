@@ -84,7 +84,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
     }
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
         Column(Modifier.fillMaxSize()) {
-            if (!booting) UpdateGate(api)
+            if (!booting) UpdateGate(app)
         when {
             booting -> SplashPreview()
             !api.configured -> SplashPreview()

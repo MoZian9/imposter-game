@@ -120,7 +120,7 @@ fun TabButton(text: String, selected: Boolean, modifier: Modifier = Modifier, on
 }
 
 @Composable
-fun SettingsScreen(app: AppState, onDone: () -> Unit) {
+fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var pass by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(app.gender) }
@@ -131,7 +131,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
         kotlinx.coroutines.delay(700)
         if (name.trim().length >= 2) app.saveProfile(name, gender, avatar) { saved = true }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val picker = if (preview) null else rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) app.uploadAvatar(uri) { avatar = it }
     }
 
@@ -162,7 +162,7 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
             Avatar(name.ifBlank { "؟" }, 0, size = 56, ring = Palette.Gold, url = avatar)
             RowSpacer(10)
             GhostButton(if (app.busy) "بنرفع…" else "اختار صورة من الموبايل") {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                picker?.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
             if (avatar != null) {
                 RowSpacer(8)
@@ -179,6 +179,26 @@ fun SettingsScreen(app: AppState, onDone: () -> Unit) {
                 }
             }
         }
+        RowSpacer(24)
+        Text("التحديثات", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME} (${com.mozian.imposter.BuildConfig.VERSION_CODE})",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+        RowSpacer(8)
+        GhostButton(if (!app.updateChecked) "اتأكد من التحديثات" else "اتأكد تاني") {
+            app.clearError(); app.requestUpdateCheck()
+        }
+        RowSpacer(6)
+        Text(
+            when {
+                !app.updateChecked -> "بندور على أحدث نسخة…"
+                app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
+                    "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
+                else -> "إنت على أحدث نسخة."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (app.updateChecked && app.latestVersion <= com.mozian.imposter.BuildConfig.VERSION_CODE) Palette.Mint else Palette.Gold
+        )
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)

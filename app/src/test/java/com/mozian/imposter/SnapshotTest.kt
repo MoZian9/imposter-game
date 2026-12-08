@@ -72,7 +72,7 @@ class SnapshotTest {
     fun settings() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true) }
     }
 
     @Test

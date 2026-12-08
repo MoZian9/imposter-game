@@ -32,7 +32,8 @@ import kotlinx.coroutines.withContext
  * hands it to the system installer. Nothing here opens a browser or a web page.
  */
 @Composable
-fun UpdateGate(api: Api) {
+fun UpdateGate(app: AppState) {
+    val api = app.api
     val ctx = LocalContext.current
     val updater = remember { Updater(ctx, api) }
     var release by remember { mutableStateOf<Updater.Release?>(null) }
@@ -43,13 +44,16 @@ fun UpdateGate(api: Api) {
 
     val prefs = remember { ctx.getSharedPreferences("imposter", Context.MODE_PRIVATE) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(app.checkRequested) {
         val asked = prefs.getInt("asked_version", 0)
         if (asked > 0 && BuildConfig.VERSION_CODE >= asked) {
             justUpdated = true
             prefs.edit().remove("asked_version").apply()
         }
         release = runCatching { updater.check() }.getOrNull()
+        app.latestVersion = release?.versionCode ?: BuildConfig.VERSION_CODE
+        app.latestName = release?.versionName ?: BuildConfig.VERSION_NAME
+        app.updateChecked = true
     }
 
     if (justUpdated) {
