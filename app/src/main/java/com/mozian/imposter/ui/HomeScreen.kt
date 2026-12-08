@@ -60,7 +60,7 @@ fun HomeScreen(app: AppState) {
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(Palette.Surface).clickable { app.screen = Screen.Settings },
                 contentAlignment = Alignment.Center
-            ) { Text("⚙", fontSize = 20.sp) }
+            ) { Text("⚙", fontSize = 20.sp, color = Palette.Text) }
         }
 
         RowSpacer(18)

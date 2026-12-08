@@ -125,7 +125,7 @@ fun RoomScreen(app: AppState, roomId: String) {
             RowSpacer(20)
         }
 
-        ChatBar(app, s)
+        if (s.round != null) ChatBar(app, s)
     }
 }
 
@@ -165,6 +165,8 @@ private fun Lobby(app: AppState, s: RoomState) {
             if (s.players.size < 3) "محتاجين ٣ لاعبين" else "ابدأ الجولة",
             enabled = s.players.size >= 3, color = Palette.Gold
         ) { app.startRound() }
+        RowSpacer(8)
+        GhostButton("إلغاء الروم") { app.cancelRoom(); app.leaveRoom() }
     } else {
         Text("استنى صاحب الروم يبدأ الجولة", style = MaterialTheme.typography.bodyLarge,
             color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -274,7 +276,7 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
 private fun VotingPhase(app: AppState, s: RoomState) {
     val r = s.round ?: return
     var picked by remember(r.id) { mutableStateOf<String?>(r.myVote) }
-    Text("مين الكداب؟", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
+    Text("مين الـ Imposter؟", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
     Text("${r.votedCount} من ${s.players.count { it.isActive }} صوّتوا · الجولة مش هتخلص غير لما الكل يصوّت",
         style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
     RowSpacer(14)

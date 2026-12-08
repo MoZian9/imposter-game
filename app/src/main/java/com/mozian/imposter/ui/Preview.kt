@@ -32,7 +32,6 @@ fun SplashPreview() {
             contentDescription = null,
             modifier = Modifier.fillMaxWidth(0.8f).aspectRatio(1f).clip(RoundedCornerShape(28.dp))
         )
-        Text("مين الكداب؟", style = MaterialTheme.typography.displayMedium, color = Palette.Gold,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
+        
     }
 }

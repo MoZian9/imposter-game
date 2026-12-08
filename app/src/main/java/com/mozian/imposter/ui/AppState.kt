@@ -33,7 +33,7 @@ fun arabicError(key: String): String = when (key) {
     "room_full" -> "الروم مليانة"
     "already_in_game" -> "أنت في جولة شغالة في روم تانية"
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
-    "owner_only" -> "صاحب الروم بس اللي يبدأ"
+    "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
     "not_your_turn" -> "مش دورك"
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"
@@ -209,6 +209,7 @@ class AppState(val api: Api) {
         }
     }
 
+    fun cancelRoom() = act { api.rpc("imp_cancel_room", JSONObject().put("p_room", it)) }
     fun startRound() = act { api.rpc("imp_start_round", JSONObject().put("p_room", it)) }
     fun requestEarly() = act { api.rpc("imp_request_early", JSONObject().put("p_room", it)) }
     fun submitAnswer(text: String) = act { api.rpc("imp_submit_answer", JSONObject().put("p_room", it).put("p_text", text)) }
