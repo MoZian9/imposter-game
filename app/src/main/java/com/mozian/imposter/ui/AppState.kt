@@ -161,12 +161,22 @@ class AppState(val api: Api) {
     fun startGoogleAuth(ctx: android.content.Context) {
         clearError()
         try {
-            val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse(api.googleAuthUrl()))
-            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            ctx.startActivity(i)
+            // A sheet inside the app, not a trip to the browser: it closes itself when
+            // Google sends us back on imposter://auth/callback.
+            val tab = androidx.browser.customtabs.CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+            tab.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            tab.launchUrl(ctx, android.net.Uri.parse(api.googleAuthUrl()))
         } catch (e: Throwable) {
-            error = "مفيش متصفح على الموبايل يفتح جوجل"
+            try {
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(api.googleAuthUrl()))
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(i)
+            } catch (e2: Throwable) {
+                error = "مفيش متصفح على الموبايل يفتح جوجل"
+            }
         }
     }
 
