@@ -35,7 +35,11 @@ data class Player(
 )
 
 /** The owner asked for an early vote; the room opens it when a majority agrees. */
-data class VoteRequest(val by: String?, val needed: Int, val yes: Int, val no: Int, val myConsent: Boolean?)
+data class Consent(val userId: String, val yes: Boolean)
+
+data class VoteRequest(val by: String?, val needed: Int, val yes: Int, val no: Int, val myConsent: Boolean?,
+                       /** Every player who has answered, and how. */
+                       val consents: List<Consent> = emptyList())
 
 data class TurnEntry(val userId: String, val name: String, val avatar: String?)
 
@@ -178,7 +182,11 @@ object Parse {
             earlyNeeded = r.optInt("early_needed"), iRequestedEarly = r.optBoolean("i_requested_early"),
             voteRequest = r.optJSONObject("vote_request")?.let {
                 VoteRequest(it.str("by"), it.optInt("needed", 1), it.optInt("yes", 0), it.optInt("no", 0),
-                    if (it.has("my_consent") && !it.isNull("my_consent")) it.optBoolean("my_consent") else null)
+                    if (it.has("my_consent") && !it.isNull("my_consent")) it.optBoolean("my_consent") else null,
+                    (0 until (it.optJSONArray("consents")?.length() ?: 0)).map { i ->
+                        val c = it.optJSONArray("consents")!!.optJSONObject(i)
+                        Consent(c.optString("user_id"), c.optBoolean("yes"))
+                    })
             },
             word = r.str("word"),
             category = r.str("category"),

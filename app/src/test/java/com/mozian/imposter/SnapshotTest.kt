@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -259,6 +261,29 @@ class SnapshotTest {
             }
         }
     }
+
+    /** The sheet inside the space a phone leaves above the keyboard, at 2, 3 and 20 typed players:
+     *  the pinned button must land in the same place in all three, with the hint slot reserved. */
+    private fun createSheetInKeyboardSpace(players: Int) = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                Box(Modifier.fillMaxWidth().height(560.dp).padding(14.dp), contentAlignment = Alignment.TopCenter) {
+                    com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialMaxPlayers = players)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun createRoomTyped2() = createSheetInKeyboardSpace(2)
+
+    @Test
+    fun createRoomTyped3() = createSheetInKeyboardSpace(3)
+
+    @Test
+    fun createRoomTyped20() = createSheetInKeyboardSpace(20)
 
     @Test
     fun createRoomChoices() = paparazzi.snapshot {

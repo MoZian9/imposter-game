@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -119,10 +120,27 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
     }
 }
 
+/** A fixed slot for a line under a field: the space is taken whether the line shows or not. */
+@Composable
+private fun NoteSpace(text: String?, color: androidx.compose.ui.graphics.Color) {
+    Box(Modifier.fillMaxWidth().height(40.dp).padding(top = 4.dp)) {
+        if (text != null) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+        }
+    }
+}
+
 @Composable
 private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
-    Dialog(onDismissRequest = close) {
-        CreateRoomSheet(app, close)
+    Dialog(
+        onDismissRequest = close,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false, decorFitsSystemWindows = false
+        )
+    ) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).imePadding()) {
+            CreateRoomSheet(app, close)
+        }
     }
 }
 
@@ -186,13 +204,12 @@ fun CreateRoomSheet(
                 }
             }
             RowSpacer(8)
-            Field(customTime, { customTime = it.filter { ch -> ch.isDigit() }.take(3) },
+            Field(customTime, { latinDigits(it).filter { ch -> ch.isDigit() }.take(3) },
                 "أو اكتب الوقت بالدقايق", keyboard = 2)
-            if (customTime.isNotBlank() && (minutes < 1 || minutes > 120)) {
-                RowSpacer(4)
-                Text("الوقت من دقيقة لـ ١٢٠ دقيقة.", style = MaterialTheme.typography.bodyMedium,
-                    color = Palette.Crimson)
-            }
+            // Every line under a field keeps its space whether or not it has something to say,
+            // so the sheet never changes height while he types.
+            NoteSpace(if (customTime.isNotBlank() && (minutes < 1 || minutes > 120))
+                "الوقت من دقيقة لـ ١٢٠ دقيقة." else null, Palette.Crimson)
             RowSpacer(8)
 
             // Any headcount he wants, typed: he may have exactly five friends.
@@ -202,12 +219,10 @@ fun CreateRoomSheet(
                 val n = playersText.trim().toIntOrNull() ?: 0
                 if (n >= 1 && impCount > imposterLimitFor(n)) impCount = imposterLimitFor(n)
             }, "أقصى عدد لاعبين", keyboard = 2)
-            if (playersText.isNotBlank() && maxPlayers < 3) {
-                // No room at all below three players: he cannot create it until the number changes.
-                RowSpacer(4)
-                Text("الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر عشان تعمل الروم.",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
-            }
+            // No room at all below three players: he cannot create it until the number changes.
+            NoteSpace(if (playersText.isNotBlank() && maxPlayers < 3)
+                "الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر عشان تعمل الروم." else null,
+                Palette.Crimson)
             RowSpacer(8)
 
             Label(if (impLimit <= 1) "المحتال: واحد" else "عدد المحتالين (لحد ${arabicNum(impLimit)})")

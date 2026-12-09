@@ -50,7 +50,6 @@ fun arabicError(key: String): String = when (key) {
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
     "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
-    "one_word" -> "كلمة واحدة بس، من غير مسافات"
     "not_your_turn" -> "مش دورك"
     "already_answered" -> "بعت جملتك خلاص، الدور عدّى"
     "empty" -> "اكتب جملة الأول"

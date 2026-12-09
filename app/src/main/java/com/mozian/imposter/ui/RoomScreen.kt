@@ -282,9 +282,15 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
                 if (r.isImposter) Brush.verticalGradient(listOf(Palette.Crimson.copy(alpha = 0.55f), Palette.Surface))
                 else Brush.verticalGradient(listOf(Palette.Plum, Palette.Surface))
             )
-            // One tap shows the card and one tap hides it, for the imposter exactly as for a player:
-            // sitting side by side, the imposter can tap it like anyone else.
-            .clickable { revealed = !revealed }
+            // Hold to show, release to hide, for the imposter exactly as for a player. tryAwaitRelease
+            // also returns when the finger slides off the card, so the hide never depends on where
+            // the finger ends up.
+            .pointerInput(r.id, r.isImposter) {
+                detectTapGestures(onPress = {
+                    revealed = true
+                    try { tryAwaitRelease() } finally { revealed = false }
+                })
+            }
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -295,10 +301,6 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
                 RowSpacer(10)
                 Text("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.",
                     style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim, textAlign = TextAlign.Center)
-            } else if (r.isImposter) {
-                Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
-                RowSpacer(8)
-                Text("دوس تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
             } else if (revealed) {
                 Text(r.category ?: "", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
                 RowSpacer(6)
@@ -306,7 +308,7 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
             } else {
                 Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
                 RowSpacer(8)
-                Text("دوس تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
+                Text("اضغط باستمرار تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
             }
         }
     }
@@ -396,9 +398,9 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         RowSpacer(4)
         Text("دوس لو خلصت كلمتك، الدور بيروح للي بعدك.",
             style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-    } else if (mine) {
+    } else if (mine && r.answers.none { it.userId == s.me.userId }) {
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
-        Text("اكتب كلمة واحدة قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         RowSpacer(6)
         Field(answer, { answer = it }, "إجابتك")
         RowSpacer(10)
@@ -562,6 +564,24 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
             RowSpacer(4)
             Text("${arabicNum(req.yes)} موافق · ${arabicNum(req.no)} رافض · محتاجين ${arabicNum(req.needed)}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            RowSpacer(8)
+            // Every player in the room, with the answer he gave, so nobody is left guessing.
+            s.players.filter { it.isActive }.forEach { p ->
+                val c = req.consents.firstOrNull { it.userId == p.userId }
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(p.name, style = MaterialTheme.typography.bodyMedium, color = Palette.Text,
+                        modifier = Modifier.weight(1f))
+                    Text(
+                        when (c?.yes) {
+                            true -> "موافق ✓"
+                            false -> "رافض ✕"
+                            null -> "لسه ما ردش"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = when (c?.yes) { true -> Palette.Mint; false -> Palette.Crimson; null -> Palette.TextDim }
+                    )
+                }
+            }
             RowSpacer(10)
             when (req.myConsent) {
                 true -> Text("وافقت ✓", style = MaterialTheme.typography.titleMedium, color = Palette.Mint)
