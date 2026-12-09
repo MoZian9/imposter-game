@@ -119,7 +119,10 @@ fun FriendsScreen(app: AppState) {
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             } else {
-                app.searchResults.take(6).forEach { hit ->
+                // the owner's register shows everyone; an ordinary search keeps its short list
+                val shown = if (app.searchResults.any { it.admin }) app.searchResults
+                            else app.searchResults.take(6)
+                shown.forEach { hit ->
                     SearchRow(hit, app.busy) { app.addFriendById(hit.id) }
                     RowSpacer(6)
                 }

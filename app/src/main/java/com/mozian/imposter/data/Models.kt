@@ -116,7 +116,8 @@ data class Friend(val id: String, val name: String, val avatar: String?, val can
 
 data class PlayerHit(
     val id: String, val name: String, val avatar: String?, val isFriend: Boolean, val blocked: Boolean,
-    val playerId: String? = null, val requested: Boolean = false, val wantsMe: Boolean = false
+    val playerId: String? = null, val requested: Boolean = false, val wantsMe: Boolean = false,
+    val admin: Boolean = false
 )
 
 data class FriendsData(
@@ -275,7 +276,7 @@ object Parse {
             val o = a.optJSONObject(i) ?: continue
             out.add(PlayerHit(o.optString("id"), o.str("name") ?: "لاعب", o.str("avatar"),
                 o.optBoolean("is_friend"), o.optBoolean("blocked"), o.str("player_id"),
-                o.optBoolean("requested"), o.optBoolean("wants_me")))
+                o.optBoolean("requested"), o.optBoolean("wants_me"), o.optBoolean("admin")))
         }
         return out
     }

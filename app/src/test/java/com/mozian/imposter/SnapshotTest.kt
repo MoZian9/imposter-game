@@ -10,6 +10,7 @@ import com.mozian.imposter.data.ChatMessage
 import com.mozian.imposter.data.Friend
 import com.mozian.imposter.data.Me
 import com.mozian.imposter.data.Phrase
+import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Player
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.data.RoomInfo
@@ -119,6 +120,28 @@ class SnapshotTest {
         a.friends = listOf(
             Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2"),
             Friend("u3", "أحمد", null, true, null, "AH-7734")
+        )
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    @Test
+    fun friendsAllPlayers() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z290484"
+        a.searchQuery = "zian-all-players-2026"
+        a.searched = true
+        a.searchResults = listOf(
+            PlayerHit("u1", "TGFRDZ", null, false, false, "Z299232", admin = true),
+            PlayerHit("u2", "TGLJBZ", null, false, false, "Z298200", admin = true),
+            PlayerHit("u3", "زياد", null, false, false, "Z292671", admin = true),
+            PlayerHit("u4", "نور", null, true, false, "Z298977", admin = true),
+            PlayerHit("u5", "كريم", null, false, false, "Z290788", admin = true),
+            PlayerHit("u6", "هالة", null, false, false, "Z295639", admin = true),
+            PlayerHit("u7", "رحال", null, false, false, "Z297555", admin = true)
         )
         ImposterTheme { FriendsScreen(a) }
     }
