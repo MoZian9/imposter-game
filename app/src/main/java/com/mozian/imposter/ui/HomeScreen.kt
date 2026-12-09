@@ -48,6 +48,7 @@ import com.mozian.imposter.data.PublicRoom
 fun HomeScreen(app: AppState) {
     var showCreate by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
+    var askPassword by remember { mutableStateOf<PublicRoom?>(null) }
 
     LaunchedEffect(Unit) { app.refreshRooms(); app.refreshBalance() }
 
@@ -95,13 +96,20 @@ fun HomeScreen(app: AppState) {
                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp))
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(app.rooms) { r -> RoomRow(r) { app.joinRoom(r.code, null) } }
+                items(app.rooms) { r ->
+                    RoomRow(r) {
+                        // a locked room asks for its password first; an open one goes straight in
+                        if (r.hasPassword) { app.clearError(); askPassword = r }
+                        else app.joinRoom(r.code, null)
+                    }
+                }
             }
         }
     }
 
     if (showCreate) CreateRoomDialog(app) { showCreate = false }
     if (showJoin) JoinRoomDialog(app) { showJoin = false }
+    askPassword?.let { room -> RoomPasswordDialog(app, room) { askPassword = null } }
 }
 
 @Composable
@@ -118,6 +126,36 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
         }
         if (r.hasPassword) Text("🔒", fontSize = 16.sp)
         Text(r.code, style = MaterialTheme.typography.titleLarge, color = Palette.Gold, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+/**
+ * Tapping a locked room in the list asks for its password before anything else happens. A wrong one
+ * keeps this open with the server's answer under the field; the right one walks straight in.
+ */
+@Composable
+fun RoomPasswordDialog(app: AppState, room: PublicRoom, close: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    Dialog(onDismissRequest = close) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                .background(Palette.Surface).padding(20.dp)
+        ) {
+            Text("الروم مقفول", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
+            RowSpacer(6)
+            Text("${room.name} · ${room.code}",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            RowSpacer(14)
+            Field(password, { password = it }, "باسورد الروم", password = true)
+            RowSpacer(10)
+            ErrorBanner(app.error) { app.clearError() }
+            PrimaryButton(if (app.busy) "لحظة…" else "دخول",
+                enabled = password.isNotBlank() && !app.busy, color = Palette.Gold) {
+                app.joinRoom(room.code, password)
+            }
+            RowSpacer(8)
+            GhostButton("إلغاء") { app.clearError(); close() }
+        }
     }
 }
 
@@ -189,6 +227,14 @@ fun CreateRoomSheet(
             Text("روم جديدة", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
             RowSpacer(8)
             Field(roomName, { roomName = it }, "اسم الروم")
+            RowSpacer(6)
+            // Right under the name, where it is visible without scrolling: lock the room, and the
+            // password box appears only when the lock is on.
+            SwitchRow("الروم مقفولة بباسورد", locked) { locked = it }
+            if (locked) {
+                RowSpacer(8)
+                Field(password, { password = it }, "باسورد الروم", password = true)
+            }
             RowSpacer(8)
 
             Label("طريقة اللعب")
@@ -254,12 +300,6 @@ fun CreateRoomSheet(
             }
             RowSpacer(8)
 
-            SwitchRow("الروم مقفولة بباسورد", locked) { locked = it }
-            if (locked) {
-                RowSpacer(8)
-                Field(password, { password = it }, "باسورد الروم", password = true)
-            }
-            RowSpacer(6)
             SwitchRow("تظهر في الرومات المفتوحة", isPublic) { isPublic = it }
         }
 

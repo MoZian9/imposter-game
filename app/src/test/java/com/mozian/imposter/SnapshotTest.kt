@@ -478,4 +478,44 @@ class SnapshotTest {
             }
         }
     }
+
+    /** A locked room tapped in the rooms list: the password is asked for before anything else. */
+    @Test
+    fun roomPasswordAsk() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.error = null
+        val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
+            }
+        }
+    }
+
+    /** A wrong password: the dialog stays, with the server's answer under the field. */
+    @Test
+    fun roomPasswordWrong() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.error = "الباسورد غلط"
+        val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
+            }
+        }
+    }
+
+    /** Making a room: the lock is a switch, and the password field appears only when it is on. */
+    @Test
+    fun createRoomLocked() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(12.dp)) {
+                com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialLocked = true)
+            }
+        }
+    }
 }
