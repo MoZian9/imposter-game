@@ -81,9 +81,16 @@ fun UpdateGate(app: AppState) {
             justUpdated = true
             prefs.edit().remove("asked_version").apply()
         }
-        val found = runCatching { updater.check() }.getOrNull()
+        // A failed check must never read as "you are up to date": that is the one wrong answer
+        // that leaves a player stuck on an old build without ever knowing.
+        val result = runCatching { updater.check() }
+        val found = result.getOrNull()
         release = found
-        app.latestVersion = found?.versionCode ?: BuildConfig.VERSION_CODE
+        app.updateCheckFailed = result.isFailure
+        if (result.isFailure) {
+            android.util.Log.e("imposter", "update check failed", result.exceptionOrNull())
+        }
+        app.latestVersion = if (result.isFailure) 0 else (found?.versionCode ?: BuildConfig.VERSION_CODE)
         app.latestName = found?.versionName ?: BuildConfig.VERSION_NAME
         app.updateChecked = true
 

@@ -17,13 +17,19 @@ class Updater(private val ctx: Context, private val api: Api) {
 
     data class Release(val versionCode: Int, val versionName: String, val url: String, val sha256: String, val notes: String)
 
-    /** Null when this build is already the newest one. */
+    /**
+     * Null means one thing only: this build is already the newest one. Anything that stops us
+     * from knowing the answer is thrown, so the screen can say "could not check" instead of
+     * telling a player on an old build that they are up to date.
+     */
     fun check(): Release? {
-        if (!api.configured || !api.signedIn) return null
+        if (!api.configured) throw ApiException(0, "not_configured")
+        if (!api.signedIn) throw ApiException(401, "not_authenticated")
         val o = api.rpc("imp_latest_release", JSONObject())
         val vc = o.optInt("version_code", 0)
         val url = o.optString("apk_url")
-        if (vc <= BuildConfig.VERSION_CODE || url.isBlank()) return null
+        if (vc <= 0 || url.isBlank()) throw ApiException(0, "bad_release_row")
+        if (vc <= BuildConfig.VERSION_CODE) return null
         return Release(vc, o.optString("version_name"), url, o.optString("sha256"), o.optString("notes"))
     }
 

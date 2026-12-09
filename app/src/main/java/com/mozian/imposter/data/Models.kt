@@ -85,6 +85,10 @@ data class PublicRoom(
 
 data class Friend(val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?)
 
+data class PlayerHit(
+    val id: String, val name: String, val avatar: String?, val isFriend: Boolean, val blocked: Boolean
+)
+
 data class FriendsData(
     val myName: String, val balance: Int, val sendAmount: Int, val dailyAmount: Int,
     val dailyAvailable: Boolean, val friends: List<Friend>, val blocked: List<Friend>
@@ -203,6 +207,16 @@ object Parse {
             dailyAvailable = o.optBoolean("daily_available", false),
             friends = list("friends"), blocked = list("blocked")
         )
+    }
+
+    fun playerHits(a: JSONArray): List<PlayerHit> {
+        val out = ArrayList<PlayerHit>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            out.add(PlayerHit(o.optString("id"), o.str("name") ?: "لاعب", o.str("avatar"),
+                o.optBoolean("is_friend"), o.optBoolean("blocked")))
+        }
+        return out
     }
 
     fun publicRooms(a: JSONArray): List<PublicRoom> {

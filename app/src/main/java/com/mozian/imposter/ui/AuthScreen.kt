@@ -202,12 +202,17 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         Text(
             when {
                 !app.updateChecked -> "بندور على أحدث نسخة…"
+                app.updateCheckFailed -> "معرفناش نتأكد من التحديث. اتأكد من النت ودوس \"اتأكد تاني\"."
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
                     "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
                 else -> "إنت على أحدث نسخة."
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = if (app.updateChecked && app.latestVersion <= com.mozian.imposter.BuildConfig.VERSION_CODE) Palette.Mint else Palette.Gold
+            color = when {
+                app.updateCheckFailed -> Palette.Danger
+                app.updateChecked && app.latestVersion <= com.mozian.imposter.BuildConfig.VERSION_CODE -> Palette.Mint
+                else -> Palette.Gold
+            }
         )
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)

@@ -7,6 +7,7 @@ import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.ApiException
 import com.mozian.imposter.data.Friend
 import com.mozian.imposter.data.FriendsData
+import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Parse
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.data.RoomState
@@ -85,6 +86,8 @@ class AppState(val api: Api) {
     var latestVersion by mutableStateOf(0)
     var latestName by mutableStateOf("")
     var updateChecked by mutableStateOf(false)
+    // A check that failed is not the same answer as "you are up to date".
+    var updateCheckFailed by mutableStateOf(false)
     var checkRequested by mutableStateOf(0)
 
     // Friends and Coins, as the server reports them: nothing here is computed in the app.
@@ -96,6 +99,10 @@ class AppState(val api: Api) {
     var friendsLoaded by mutableStateOf(false)
     var selectedFriends by mutableStateOf<Set<String>>(emptySet())
     var friendNote by mutableStateOf<String?>(null)
+    // Search first, then add from the result: the row already is the person.
+    var searchResults by mutableStateOf<List<PlayerHit>>(emptyList())
+    var searchQuery by mutableStateOf("")
+    var searched by mutableStateOf(false)
 
     fun requestUpdateCheck() {
         updateChecked = false
@@ -413,6 +420,30 @@ class AppState(val api: Api) {
     fun loadFriends() = run({
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, { applyFriends(it) })
+
+    /** Looks players up by name as he types; two letters is the shortest useful search. */
+    fun searchPlayers(q: String) {
+        searchQuery = q
+        val query = q.trim()
+        if (query.length < 2) { searchResults = emptyList(); searched = false; return }
+        scope.launch {
+            try {
+                searchResults = Parse.playerHits(api.rpcArray("imp_player_search", JSONObject().put("p_q", query)))
+                searched = true
+            } catch (e: Throwable) {
+                searchResults = emptyList(); searched = true
+            }
+        }
+    }
+
+    fun addFriendById(id: String) = run({
+        api.rpc("imp_friend_add_by_id", JSONObject().put("p_user", id))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, {
+        applyFriends(it)
+        searchResults = searchResults.map { h -> if (h.id == id) h.copy(isFriend = true) else h }
+        friendNote = "بقى في قايمة أصدقائك"
+    })
 
     fun addFriend(username: String, done: () -> Unit = {}) = run({
         api.rpc("imp_friend_add", JSONObject().put("p_name", username.trim()))

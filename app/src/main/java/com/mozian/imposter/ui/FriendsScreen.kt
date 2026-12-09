@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mozian.imposter.data.Friend
+import com.mozian.imposter.data.PlayerHit
 import kotlinx.coroutines.delay
 
 /**
@@ -44,7 +45,6 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun FriendsScreen(app: AppState) {
-    var username by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
     LaunchedEffect(app.friendNote) {
@@ -89,22 +89,21 @@ fun FriendsScreen(app: AppState) {
 
         RowSpacer(12)
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Field(username, { username = it }, "ضيف صاحبك باليوزر")
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier.height(56.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (username.trim().length >= 2 && !app.busy) Palette.Gold else Palette.Surface)
-                    .clickable(enabled = username.trim().length >= 2 && !app.busy) {
-                        app.addFriend(username) { username = "" }
-                    }
-                    .padding(horizontal = 18.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("أضف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black,
-                    color = if (username.trim().length >= 2 && !app.busy) Palette.BgDeep else Palette.TextDim)
+        // Search first: results come back as people, with their picture and an add button.
+        Field(app.searchQuery, { app.searchPlayers(it) }, "ابحث عن صاحبك بالاسم")
+        if (app.searchQuery.trim().length >= 2) {
+            RowSpacer(8)
+            if (app.searchResults.isEmpty()) {
+                Text(
+                    if (app.searched) "مفيش حد بالاسم ده." else "بندور…",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            } else {
+                app.searchResults.take(6).forEach { hit ->
+                    SearchRow(hit, app.busy) { app.addFriendById(hit.id) }
+                    RowSpacer(6)
+                }
             }
         }
 
@@ -255,5 +254,32 @@ private fun FriendRow(
                 .background(Palette.Danger.copy(alpha = 0.16f))
                 .clickable(enabled = !busy) { onBlock() }.padding(horizontal = 8.dp, vertical = 7.dp)
         ) { Text("بلوك", color = Palette.Danger, style = MaterialTheme.typography.labelMedium) }
+    }
+}
+
+/** One search result: who they are, and where you already stand with them. */
+@Composable
+private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(hit.name, hit.name.length, 38, url = hit.avatar)
+        Spacer(Modifier.width(10.dp))
+        Text(hit.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
+            modifier = Modifier.weight(1f))
+        val (label, tint) = when {
+            hit.blocked -> "محجوب" to Palette.Danger
+            hit.isFriend -> "صديق ✓" to Palette.Mint
+            else -> "أضف" to Palette.Gold
+        }
+        Box(
+            modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                .background(tint.copy(alpha = 0.16f))
+                .clickable(enabled = !busy && !hit.blocked && !hit.isFriend) { onAdd() }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black) }
     }
 }
