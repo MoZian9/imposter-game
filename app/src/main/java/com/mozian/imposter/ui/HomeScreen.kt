@@ -157,7 +157,7 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
             Text("أقصى عدد لاعبين: $maxPlayers", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
             RowSpacer(6)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(4, 6, 8, 12, 16, 20).forEach { n ->
+                listOf(3, 4, 6, 8, 12, 16, 20).forEach { n ->
                     Choice("$n", maxPlayers == n) { maxPlayers = n }
                 }
             }
