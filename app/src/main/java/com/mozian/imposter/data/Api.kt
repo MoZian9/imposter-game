@@ -29,6 +29,8 @@ class Api(private val ctx: Context) {
     var gender: String? = prefs.getString("gender", null); private set
     var lastRoom: String? = prefs.getString("room", null); private set
     var clockSkewMs: Long = prefs.getLong("skew", 0L); private set
+    // The in-room sounds, on until he turns them off in the room's settings.
+    var soundsOn: Boolean = prefs.getBoolean("sounds", true); private set
 
     private val base = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val anon = BuildConfig.SUPABASE_ANON_KEY
@@ -193,6 +195,11 @@ class Api(private val ctx: Context) {
     fun saveProfile(name: String, gender: String?, avatar: String?) {
         displayName = name; this.gender = gender; this.avatar = avatar
         prefs.edit().putString("name", name).putString("gender", gender).putString("avatar", avatar).apply()
+    }
+
+    fun saveSounds(on: Boolean) {
+        soundsOn = on
+        prefs.edit().putBoolean("sounds", on).apply()
     }
 
     fun saveRoom(roomId: String?) {

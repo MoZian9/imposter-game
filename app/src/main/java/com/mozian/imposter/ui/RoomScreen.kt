@@ -30,6 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,7 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.mozian.imposter.R
 import com.mozian.imposter.data.RoomState
+import com.mozian.imposter.data.Sounds
 import kotlinx.coroutines.delay
 
 private fun Context.findActivity(): Activity? {
@@ -87,8 +92,37 @@ fun RoomScreen(app: AppState, roomId: String) {
 
     val now = ticker()
     val remaining = (s.round?.phaseEndsAt ?: 0L) - (now + app.api.clockSkewMs)
+    var showSettings by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    // The room's own sounds: a new round, the end of it, and the turn moving to the next player.
+    // Opening a room mid-round is not a start, so the first look only records where the room is.
+    var lastRoundId by remember { mutableStateOf<String?>(null) }
+    var lastTurnId by remember { mutableStateOf<String?>(null) }
+    var endedRoundId by remember { mutableStateOf<String?>(null) }
+    val roundId = s.round?.id
+    val turnNow = s.round?.currentTurnUserId
+    LaunchedEffect(roundId, s.round?.phase, turnNow) {
+        val r = s.round ?: return@LaunchedEffect
+        if (lastRoundId == null) {
+            lastRoundId = r.id
+            lastTurnId = r.currentTurnUserId
+        } else if (lastRoundId != r.id) {
+            lastRoundId = r.id
+            lastTurnId = r.currentTurnUserId
+            Sounds.play(R.raw.s_start)
+        }
+        if (r.phase == "result" && endedRoundId != r.id) {
+            endedRoundId = r.id
+            Sounds.play(R.raw.s_end)
+        }
+        if (r.phase == "turns" && r.currentTurnUserId != null && r.currentTurnUserId != lastTurnId) {
+            lastTurnId = r.currentTurnUserId
+            Sounds.play(R.raw.s_turn)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -116,6 +150,11 @@ fun RoomScreen(app: AppState, roomId: String) {
                     style = MaterialTheme.typography.titleMedium, color = Palette.Gold
                 )
             }
+            Box(
+                modifier = Modifier.padding(start = 8.dp).size(38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Palette.Surface).clickable { showSettings = true },
+                contentAlignment = Alignment.Center
+            ) { Text("⚙", fontSize = 18.sp, color = Palette.Text) }
         }
 
         if (s.room.paused) {
@@ -136,7 +175,7 @@ fun RoomScreen(app: AppState, roomId: String) {
                 "card" -> CardPhase(app, s, remaining)
                 "turns" -> TurnsPhase(app, s, remaining)
                 "gap" -> GapPhase(app, s)
-                "voting" -> VotingPhase(app, s)
+                "voting" -> VotingPhase(app, s, remaining)
                 "guess" -> GuessPhase(app, s, remaining)
                 "result" -> ResultPhase(app, s)
                 else -> Lobby(app, s)
@@ -149,6 +188,8 @@ fun RoomScreen(app: AppState, roomId: String) {
         }
 
         ChatBar(app, s)
+    }
+    if (showSettings) RoomSettingsSheet(app, s, close = { showSettings = false })
     }
 }
 
@@ -349,6 +390,12 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
         }
+        RowSpacer(10)
+        // He said the word out loud, so the turn moves on his tap instead of the clock.
+        GhostButton("عدّي الدور", fontSize = 16.sp) { app.passTurn() }
+        RowSpacer(4)
+        Text("دوس لو خلصت كلمتك، الدور بيروح للي بعدك.",
+            style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
     } else if (mine) {
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
         Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
@@ -356,21 +403,29 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         Field(answer, { answer = it }, "إجابتك")
         RowSpacer(10)
         PrimaryButton("خلصت", enabled = answer.isNotBlank(), color = Palette.Gold) {
-            app.submitAnswer(answer.trim()); answer = ""
+            app.submitAnswer(answer.trim()); answer = ""; Sounds.play(R.raw.s_msg)
         }
     }
 }
 
 @Composable
-private fun VotingPhase(app: AppState, s: RoomState) {
+private fun VotingPhase(app: AppState, s: RoomState, remaining: Long) {
     val r = s.round ?: return
     var picked by remember(r.id) { mutableStateOf<String?>(r.myVote) }
-    Text("مين الـ Imposter؟", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
-    Text("ده آخر الروم. كل واحد يصوّت مرة، ولازم الكل يصوّت.",
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("مين الـ Imposter؟", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold,
+            modifier = Modifier.weight(1f))
+        TimerText(remaining.coerceAtLeast(0))
+    }
+    Text("ده آخر الروم. التصويت مفتوح ٣٠ ثانية، وكل واحد يصوّت مرة.",
         style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
     RowSpacer(4)
-    Text("${arabicNum(r.votedCount)} من ${arabicNum(s.players.count { it.isActive })} صوّتوا",
-        style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+    Text(
+        if (remaining > 0) "${arabicNum(r.votedCount)} من ${arabicNum(s.players.count { it.isActive })} صوّتوا"
+        else "الوقت خلص · مستنيين اللي لسه ما صوّتش، وبعدها النتيجة تظهر للكل",
+        style = MaterialTheme.typography.labelMedium,
+        color = if (remaining > 0) Palette.Gold else Palette.Crimson
+    )
     RowSpacer(14)
     s.players.filter { it.isActive }.forEachIndexed { i, p ->
         val sel = picked == p.userId
@@ -532,12 +587,45 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
 @Composable
 private fun ChatBar(app: AppState, s: RoomState) {
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        val last = s.messages.takeLast(2)
+        val last = s.messages.takeLast(3)
         if (last.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 last.forEach { m ->
-                    Text("${m.name}: ${m.text}", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    if (m.system) {
+                        // The room speaking, not a player: a player walking out, and who decides now.
+                        Text(m.text, style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
+                    } else {
+                        Text("${m.name}: ${m.text}", style = MaterialTheme.typography.labelMedium,
+                            color = Palette.TextDim,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                    }
+                }
+            }
+        }
+        // The together room talks out loud, and this is its written surface: type anything.
+        if (s.room.mode == "together") {
+            var text by remember { mutableStateOf("") }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Box(Modifier.weight(1f)) { Field(text, { text = it }, "اكتب رسالة") }
+                Spacer(Modifier.width(8.dp))
+                // A compact send mark next to the field, not the full width button.
+                Box(
+                    Modifier.padding(bottom = 6.dp).height(56.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (text.isNotBlank()) Palette.Gold else Palette.SurfaceHi)
+                        .clickable(enabled = text.isNotBlank()) {
+                            app.sendChat(text.trim())
+                            text = ""
+                            Sounds.play(R.raw.s_msg)
+                        }
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("ابعت", style = MaterialTheme.typography.labelLarge, fontSize = 16.sp,
+                        color = if (text.isNotBlank()) Palette.BgDeep else Palette.TextDim)
                 }
             }
         }
@@ -548,9 +636,71 @@ private fun ChatBar(app: AppState, s: RoomState) {
             items(s.phrases) { p ->
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.Surface)
-                        .clickable { app.sendPhrase(p.id) }.padding(horizontal = 14.dp, vertical = 9.dp)
+                        .clickable { app.sendPhrase(p.id); Sounds.play(R.raw.s_phrase) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
                 ) { Text(p.text, style = MaterialTheme.typography.labelMedium, color = Palette.Text) }
             }
+        }
+    }
+}
+
+/**
+ * The room's own settings: what the room is, the sound switch, and leaving with the price of it
+ * said out loud before he confirms. Nothing is deducted until he taps the confirm.
+ */
+@Composable
+internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, startConfirm: Boolean = false) {
+    var confirmLeave by remember { mutableStateOf(startConfirm) }
+    var sounds by remember { mutableStateOf(Sounds.enabled) }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)).clickable { close() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp).clip(RoundedCornerShape(26.dp))
+                .background(Palette.Surface).clickable { }.padding(20.dp)
+        ) {
+            Text("إعدادات الروم", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
+            RowSpacer(10)
+            Text("${s.room.name} · كود ${s.room.code}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+            RowSpacer(2)
+            Text(
+                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${arabicNum(s.room.roundSeconds / 60)} دقايق · ${arabicNum(s.players.size)} لاعبين",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
+            )
+            RowSpacer(14)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("الأصوات", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                    Text("صوت بداية الروم، نهايتها، تغيير الدور، وكل رسالة",
+                        style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                }
+                Switch(
+                    checked = sounds,
+                    onCheckedChange = { sounds = it; app.setSounds(it) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold)
+                )
+            }
+            RowSpacer(16)
+            if (!confirmLeave) {
+                GhostButton("اخرج من الروم", fontSize = 16.sp) { confirmLeave = true }
+            } else {
+                Text(
+                    "الخروج هيكلفك ${arabicNum(s.room.leavePenalty)} من نقاطك، وتتخصم مرة واحدة بس لو أكدت.",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson
+                )
+                RowSpacer(10)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        PrimaryButton("أكد الخروج", color = Palette.Crimson) { close(); app.leaveRoom() }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        GhostButton("رجعني") { confirmLeave = false }
+                    }
+                }
+            }
+            RowSpacer(12)
+            GhostButton("قفل") { close() }
         }
     }
 }

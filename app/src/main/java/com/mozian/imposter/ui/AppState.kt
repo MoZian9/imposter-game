@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mozian.imposter.data.Api
+import com.mozian.imposter.data.Sounds
 import com.mozian.imposter.data.ApiException
 import com.mozian.imposter.data.Friend
 import com.mozian.imposter.data.FriendsData
@@ -132,6 +133,8 @@ class AppState(val api: Api) {
         updateChecked = false
         checkRequested++
     }
+
+    init { Sounds.enabled = api.soundsOn }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poll: Job? = null
@@ -621,4 +624,13 @@ class AppState(val api: Api) {
     fun vote(target: String) = act { api.rpc("imp_cast_vote", JSONObject().put("p_room", it).put("p_target", target)) }
     fun guess(text: String) = act { api.rpc("imp_submit_guess", JSONObject().put("p_room", it).put("p_text", text)) }
     fun sendPhrase(phraseId: Long) = act { api.rpc("imp_send_phrase", JSONObject().put("p_room", it).put("p_phrase_id", phraseId)) }
+
+    /** The written chat of the together room: he says the word out loud, and types whatever else. */
+    fun sendChat(text: String) = act { api.rpc("imp_send_message", JSONObject().put("p_room", it).put("p_text", text)) }
+
+    /** Hand the turn to the next player without writing: together rooms only, and only on his turn. */
+    fun passTurn() = act { api.rpc("imp_pass_turn", JSONObject().put("p_room", it)) }
+
+    /** The in-room switch: all five sounds off, or back on. */
+    fun setSounds(on: Boolean) { api.saveSounds(on); Sounds.enabled = on }
 }

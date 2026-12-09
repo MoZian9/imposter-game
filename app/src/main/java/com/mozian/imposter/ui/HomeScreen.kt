@@ -136,7 +136,7 @@ fun CreateRoomSheet(
     app: AppState,
     close: () -> Unit,
     initialMode: String = "together",
-    initialMaxPlayers: Int = 20,
+    initialMaxPlayers: Int = 3,
     initialImposters: Int = 1,
     initialCustomTime: String = "",
     initialLocked: Boolean = false
@@ -197,18 +197,16 @@ fun CreateRoomSheet(
 
             // Any headcount he wants, typed: he may have exactly five friends.
             Field(playersText, { v ->
-                playersText = v.filter { it.isDigit() }.take(3)
+                // Arabic-Indic digits are the same number as Latin ones here.
+                playersText = latinDigits(v).filter { it.isDigit() }.take(3)
                 val n = playersText.trim().toIntOrNull() ?: 0
                 if (n >= 1 && impCount > imposterLimitFor(n)) impCount = imposterLimitFor(n)
             }, "أقصى عدد لاعبين", keyboard = 2)
-            if (playersText.isNotBlank() && !playersOk) {
+            if (playersText.isNotBlank() && maxPlayers < 3) {
+                // No room at all below three players: he cannot create it until the number changes.
                 RowSpacer(4)
-                Text("اكتب عدد لاعبين أكبر من صفر.", style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
-            } else if (maxPlayers in 1..2) {
-                // A hint, not a block: he can still make the room, it just cannot open yet.
-                RowSpacer(4)
-                Text("الروم محتاجة ٣ لاعبين على الأقل تفتح.", style = MaterialTheme.typography.bodyMedium,
-                    color = Palette.TextDim)
+                Text("الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر عشان تعمل الروم.",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
             }
             RowSpacer(8)
 
@@ -237,8 +235,8 @@ fun CreateRoomSheet(
             }
             PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
                 // The minutes he types are the minutes the room runs: nothing rounds them.
-                if (!playersOk) {
-                    localError = "اكتب عدد لاعبين أكبر من صفر."
+                if (maxPlayers < 3) {
+                    localError = "الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر."
                 } else if (minutes < 1 || minutes > 120) {
                     localError = "الوقت من دقيقة لـ ١٢٠ دقيقة."
                 } else {
@@ -317,4 +315,10 @@ private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifie
             maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             color = if (selected) Palette.BgDeep else Palette.Text, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Arabic-Indic digits typed on an Arabic keyboard are the same number as Latin ones. */
+fun latinDigits(s: String): String {
+    val ar = "٠١٢٣٤٥٦٧٨٩"
+    return s.map { ch -> if (ch in ar) ('0' + ar.indexOf(ch)) else ch }.joinToString("")
 }

@@ -68,14 +68,18 @@ data class RoomInfo(
     val paused: Boolean, val pauseBy: String?,
     val imposterCount: Int = 1, val imposterLimit: Int = 1,
     /** The game clock: when this room's chosen time runs out. Null before a game starts. */
-    val endsAtMs: Long? = null
+    val endsAtMs: Long? = null,
+    /** What leaving this room costs him, from the one setting on the server. */
+    val leavePenalty: Int = 20
 )
 
 data class Me(val userId: String, val isOwner: Boolean, val score: Int)
 
 data class Phrase(val id: Long, val text: String)
 
-data class ChatMessage(val userId: String, val name: String, val text: String, val at: Long)
+data class ChatMessage(val userId: String, val name: String, val text: String, val at: Long,
+                       /** A line the room itself wrote, like a player walking out. */
+                       val system: Boolean = false)
 
 data class RoomState(
     val serverNow: Long, val room: RoomInfo, val players: List<Player>, val me: Me,
@@ -127,7 +131,7 @@ object Parse {
         val ma = arr(o, "messages")
         for (i in 0 until ma.length()) {
             val m = ma.optJSONObject(i) ?: continue
-            messages.add(ChatMessage(m.optString("user_id"), m.str("name") ?: "لاعب", m.optString("text"), iso(m.optString("at"))))
+            messages.add(ChatMessage(m.optString("user_id"), m.str("name") ?: "لاعب", m.optString("text"), iso(m.optString("at")), m.optBoolean("is_system")))
         }
         return RoomState(
             serverNow = ms(o, "server_now_ms"),
@@ -137,7 +141,8 @@ object Parse {
                 room.optBoolean("is_public"), room.optBoolean("has_password"),
                 room.optBoolean("paused"), room.str("pause_by"),
                 room.optInt("imposter_count", 1), room.optInt("imposter_limit", 1),
-                room.optLong("ends_at_ms").takeIf { it > 0 }
+                room.optLong("ends_at_ms").takeIf { it > 0 },
+                room.optInt("leave_penalty", 20)
             ),
             players = players,
             me = Me(me.optString("user_id"), me.optBoolean("is_owner"), me.optInt("score")),

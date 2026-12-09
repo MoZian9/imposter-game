@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         authUri.value = intent?.data
         val api = Api(applicationContext)
+        com.mozian.imposter.data.Sounds.init(applicationContext)
         setContent { ImposterTheme { Root(api, authUri) } }
     }
 

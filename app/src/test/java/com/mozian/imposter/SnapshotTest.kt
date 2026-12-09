@@ -106,6 +106,53 @@ class SnapshotTest {
     }
 
     @Test
+    fun roomVoting() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val r = round("voting", null).copy(phaseEndsAt = System.currentTimeMillis() + 21000, votedCount = 1)
+        a.state = roomState(r)
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    /** The together room on my turn: the pass button and the written chat surface. */
+    @Test
+    fun roomTogetherTurn() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null).copy(currentTurnUserId = "u2"))
+        a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u2", false, 80))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    /** The in-room settings: the sound switch and the price of leaving before he confirms it. */
+    @Test
+    fun roomSettings() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null))
+        a.state = st
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.RoomSettingsSheet(a, st, close = {})
+            }
+        }
+    }
+
+    /** The same sheet after he taps leave: the price is on screen before anything is deducted. */
+    @Test
+    fun roomSettingsLeave() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null))
+        a.state = st
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.RoomSettingsSheet(a, st, close = {}, startConfirm = true)
+            }
+        }
+    }
+
+    @Test
     fun roomGap() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
