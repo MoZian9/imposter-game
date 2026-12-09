@@ -65,8 +65,16 @@ fun arabicError(key: String): String = when (key) {
     "not_enough_coins" -> "الـ Coins مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
     "wait" -> "بعتهوله من أقل من ٢٤ ساعة"
-    else -> "حصلت مشكلة، جرّب تاني"
+    "over_email_send_rate_limit" -> "لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية"
+    "over_request_rate_limit", "rate_limit_exceeded" -> "طلبات كتير في وقت قصير، استنى شوية"
+    "email_not_confirmed" -> "الإيميل مش متأكد، اكتب الكود اللي وصلك"
+    "otp_expired" -> "الكود خلص وقته، اطلب كود جديد"
+    "email_provider_disabled" -> "الإيميل مش متاح دلوقتي"
+    else -> GENERIC_ERROR
 }
+
+/** The one sentence that used to hide every cause; a failed call now carries a token after it. */
+const val GENERIC_ERROR = "حصلت مشكلة، جرّب تاني"
 
 class AppState(val api: Api) {
     var screen by mutableStateOf<Screen>(if (api.signedIn) Screen.Home else Screen.Auth)
@@ -89,6 +97,8 @@ class AppState(val api: Api) {
     var updateChecked by mutableStateOf(false)
     // A check that failed is not the same answer as "you are up to date".
     var updateCheckFailed by mutableStateOf(false)
+    // The short Latin token naming why the last check failed, shown next to the Arabic line.
+    var updateFailToken by mutableStateOf("")
     var checkRequested by mutableStateOf(0)
 
     // Friends and Coins, as the server reports them: nothing here is computed in the app.
@@ -118,12 +128,15 @@ class AppState(val api: Api) {
     fun clearError() { error = null }
 
     private fun fail(e: Throwable) {
+        val token = failureToken(e)
         if (e is ApiException) {
             android.util.Log.e("imposter", "api failed: ${e.code} ${e.key}")
-            error = arabicError(e.key)
+            val mapped = arabicError(e.key)
+            // a known cause reads as a sentence; an unknown one keeps its token so it names itself
+            error = if (mapped == GENERIC_ERROR) "$mapped ($token)" else mapped
         } else {
             android.util.Log.e("imposter", "call failed", e)
-            error = "النت مش متاح، جرّب تاني"
+            error = "النت مش متاح، جرّب تاني ($token)"
         }
     }
 
@@ -451,12 +464,19 @@ class AppState(val api: Api) {
         }
     }
 
+    /** Re-runs the search that is on screen, so a block or an unblock shows in the row at once. */
+    fun refreshSearch() {
+        val q = searchQuery
+        if (q.trim().length >= 2) searchPlayers(q)
+    }
+
     fun addFriendById(id: String) = run({
         api.rpc("imp_friend_add_by_id", JSONObject().put("p_user", id))
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, {
         applyFriends(it)
         searchResults = searchResults.map { h -> if (h.id == id) h.copy(isFriend = true) else h }
+        refreshSearch()
         friendNote = "بقى في قايمة أصدقائك"
     })
 
@@ -475,6 +495,7 @@ class AppState(val api: Api) {
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, {
         applyFriends(it)
+        refreshSearch()
         friendNote = "شلناه من قايمتك، لسه تقدروا تلعبوا مع بعض"
     })
 
@@ -484,13 +505,14 @@ class AppState(val api: Api) {
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, {
         applyFriends(it)
+        refreshSearch()
         friendNote = "اتعمل بلوك، مش هتشوفوا بعض تاني"
     })
 
     fun unblockFriend(id: String) = run({
         api.rpc("imp_friend_unblock", JSONObject().put("p_user", id))
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
-    }, { applyFriends(it); friendNote = "اتفك البلوك" })
+    }, { applyFriends(it); refreshSearch(); friendNote = "اتفك البلوك" })
 
     fun toggleFriend(id: String) {
         selectedFriends = if (id in selectedFriends) selectedFriends - id else selectedFriends + id

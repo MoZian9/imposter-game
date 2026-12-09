@@ -202,7 +202,9 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         Text(
             when {
                 !app.updateChecked -> "بندور على أحدث نسخة…"
-                app.updateCheckFailed -> "معرفناش نتأكد من التحديث. اتأكد من النت ودوس \"اتأكد تاني\"."
+                app.updateCheckFailed ->
+                    "معرفناش نتأكد من التحديث. اتأكد من النت ودوس \"اتأكد تاني\"." +
+                        (if (app.updateFailToken.isNotBlank()) " (${app.updateFailToken})" else "")
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
                     "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
                 else -> "إنت على أحدث نسخة."

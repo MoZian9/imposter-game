@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.mozian.imposter.BuildConfig
+import com.mozian.imposter.data.ApiException
 import com.mozian.imposter.data.UpdateRun
 import com.mozian.imposter.data.UpdateService
 import com.mozian.imposter.data.Updater
@@ -83,10 +84,16 @@ fun UpdateGate(app: AppState) {
         }
         // A failed check must never read as "you are up to date": that is the one wrong answer
         // that leaves a player stuck on an old build without ever knowing.
-        val result = runCatching { updater.check() }
+        // Android refuses a network call on the main thread, and a Compose LaunchedEffect runs on
+        // it: this check used to throw before a single byte left the phone, so the app never asked
+        // the server at all. It runs on a background dispatcher now, like every other call.
+        val result = runCatching {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { updater.check() }
+        }
         val found = result.getOrNull()
         release = found
         app.updateCheckFailed = result.isFailure
+        app.updateFailToken = if (result.isFailure) failureToken(result.exceptionOrNull()) else ""
         if (result.isFailure) {
             android.util.Log.e("imposter", "update check failed", result.exceptionOrNull())
         }
@@ -237,6 +244,22 @@ fun UpdateCard(
             }
         }
     }
+}
+
+/**
+ * One short Latin token naming the real cause of a failed check, so a failure reports itself
+ * instead of leaving us to guess between a 401 and a timeout.
+ */
+internal fun failureToken(e: Throwable?): String = when (e) {
+    null -> ""
+    is android.os.NetworkOnMainThreadException -> "main_thread"
+    is ApiException -> if (e.key.isNotBlank()) e.key else "http_${e.code}"
+    is java.net.SocketTimeoutException -> "timeout"
+    is java.net.UnknownHostException -> "dns"
+    is java.net.ConnectException -> "connect"
+    is java.io.IOException -> "network"
+    is org.json.JSONException -> "json"
+    else -> e.javaClass.simpleName
 }
 
 internal fun human(bytes: Long): String {
