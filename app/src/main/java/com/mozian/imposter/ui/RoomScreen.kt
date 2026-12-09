@@ -273,7 +273,7 @@ private fun Lobby(app: AppState, s: RoomState) {
 @Composable
 private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
     val r = s.round ?: return
-    var revealed by remember { mutableStateOf(false) }
+    var revealed by remember(r.id) { mutableStateOf(false) }
     TimerText(remaining)
     RowSpacer(10)
     Box(
@@ -282,23 +282,23 @@ private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
                 if (r.isImposter) Brush.verticalGradient(listOf(Palette.Crimson.copy(alpha = 0.55f), Palette.Surface))
                 else Brush.verticalGradient(listOf(Palette.Plum, Palette.Surface))
             )
-            .pointerInput(r.isImposter) {
-                if (!r.isImposter) detectTapGestures(onPress = {
-                    revealed = true
-                    tryAwaitRelease()
-                    revealed = false
-                })
-            }
+            // One tap shows the card and one tap hides it, for the imposter exactly as for a player:
+            // sitting side by side, the imposter can tap it like anyone else.
+            .clickable { revealed = !revealed }
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (r.isImposter) {
+            if (r.isImposter && revealed) {
                 Text("أنت الـ", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
                 Text("Imposter", style = MaterialTheme.typography.displayLarge, color = Palette.Gold, fontSize = 52.sp)
                 RowSpacer(10)
                 Text("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.",
                     style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim, textAlign = TextAlign.Center)
+            } else if (r.isImposter) {
+                Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
+                RowSpacer(8)
+                Text("دوس تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
             } else if (revealed) {
                 Text(r.category ?: "", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
                 RowSpacer(6)
@@ -306,7 +306,7 @@ private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
             } else {
                 Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
                 RowSpacer(8)
-                Text("اضغط باستمرار تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
+                Text("دوس تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
             }
         }
     }
@@ -398,7 +398,7 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
             style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
     } else if (mine) {
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
-        Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        Text("اكتب كلمة واحدة قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         RowSpacer(6)
         Field(answer, { answer = it }, "إجابتك")
         RowSpacer(10)
