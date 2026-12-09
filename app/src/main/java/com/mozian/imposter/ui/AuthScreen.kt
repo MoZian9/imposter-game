@@ -132,6 +132,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
     var saved by remember { mutableStateOf(false) }
+    var showContact by remember { mutableStateOf(false) }
     LaunchedEffect(saved) {
         if (saved) { kotlinx.coroutines.delay(5000); saved = false }
     }
@@ -220,6 +221,13 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
             }
         )
         RowSpacer(24)
+        Text("اتصل بالمطور", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Text("لو عندك مشكلة أو اقتراح، ابعت رسالة لصاحب اللعبة.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        GhostButton("ابعت رسالة") { app.clearContact(); showContact = true }
+        RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
         GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
@@ -245,5 +253,11 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         }
         RowSpacer(18)
         CreditLine()
+    }
+    if (showContact) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showContact = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            ContactSheet(app, close = { showContact = false })
+        }
     }
 }

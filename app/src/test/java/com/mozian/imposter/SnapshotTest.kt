@@ -452,4 +452,30 @@ class SnapshotTest {
         a.state = st
         ImposterTheme { com.mozian.imposter.ui.ChatHistorySheet(st, close = {}) }
     }
+
+    /** The message form: name, mobile, and the big box he writes in. */
+    @Test
+    fun contactForm() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.contactSent = false
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.ContactSheet(a, close = {})
+            }
+        }
+    }
+
+    /** What the sender sees once the server says it went. */
+    @Test
+    fun contactSent() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.contactSent = true
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.ContactSheet(a, close = {})
+            }
+        }
+    }
 }

@@ -139,6 +139,43 @@ class AppState(val api: Api) {
     var searchQuery by mutableStateOf("")
     var searched by mutableStateOf(false)
 
+    // Contact the developer: the message is stored first, then sent. Nothing claims it arrived
+    // unless the server says it did.
+    var contactSending by mutableStateOf(false)
+    var contactSent by mutableStateOf(false)
+    var contactError by mutableStateOf<String?>(null)
+
+    fun clearContact() { contactError = null; contactSent = false }
+
+    fun sendContact(name: String, phone: String, body: String) {
+        if (contactSending) return
+        contactSending = true; contactError = null
+        scope.launch {
+            try {
+                api.function("contact", JSONObject().put("name", name).put("phone", phone).put("body", body))
+                contactSent = true
+            } catch (e: Throwable) {
+                contactError = when {
+                    e is com.mozian.imposter.data.ApiException && e.key.contains("too_many") ->
+                        "بعتها كتير. استنى شوية وجرّب تاني."
+                    e is com.mozian.imposter.data.ApiException && e.key.contains("name_short") ->
+                        "اكتب اسمك."
+                    e is com.mozian.imposter.data.ApiException && e.key.contains("phone_bad") ->
+                        "رقم الموبايل مش مظبوط."
+                    e is com.mozian.imposter.data.ApiException && e.key.contains("body_short") ->
+                        "اكتب رسالتك."
+                    e is com.mozian.imposter.data.ApiException && e.key.contains("body_long") ->
+                        "الرسالة طويلة أوي."
+                    e is com.mozian.imposter.data.ApiException && (e.code == 502 || e.code == 503) ->
+                        "الرسالة اتسجلت بس مش اتبعتت دلوقتي. جرّب تاني بعد شوية."
+                    else -> "معرفناش نبعت الرسالة. جرّب تاني."
+                }
+            } finally {
+                contactSending = false
+            }
+        }
+    }
+
     fun requestUpdateCheck() {
         updateChecked = false
         checkRequested++

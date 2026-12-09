@@ -233,6 +233,13 @@ class Api(private val ctx: Context) {
         return post("/rest/v1/rpc/$name", payload, auth = true)
     }
 
+    /** A server-side function, called with the player's own token. */
+    fun function(name: String, payload: JSONObject): JSONObject {
+        if (!configured) throw ApiException(0, "not_configured")
+        if (token == null) throw ApiException(401, "not_authenticated")
+        return post("/functions/v1/$name", payload, auth = true)
+    }
+
     /** For RPCs that return a jsonb array (PostgREST sends the bare array). */
     fun rpcArray(name: String, payload: JSONObject): org.json.JSONArray {
         if (!configured) throw ApiException(0, "not_configured")
