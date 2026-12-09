@@ -112,8 +112,10 @@ fun FriendsScreen(app: AppState) {
 
         RowSpacer(10)
         Text(
-            if (app.dailyAvailable) "معاك ${app.friendDailyAmount} Coin النهاردة، بتتاخد أول ما تفتح اللعبة"
-            else "خدت ${app.friendDailyAmount} Coin النهاردة. الباقي بعد ١٢ بالليل بتوقيت القاهرة.",
+            if (app.dailyAvailable)
+                "معاك ${arabicNum(app.friendDailyAmount)} كوين النهاردة، وبتتاخد أول ما تفتح اللعبة"
+            else
+                "خدت ${arabicNum(app.friendDailyAmount)} كوين النهاردة، والباقي بعد نص الليل بتوقيت القاهرة.",
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
         )
 
@@ -128,9 +130,37 @@ fun FriendsScreen(app: AppState) {
 
         RowSpacer(14)
 
+        if (app.friendRequests.isNotEmpty()) {
+            RowSpacer(14)
+            SectionTitle("طلبات صداقة (${arabicNum(app.friendRequests.size)})")
+            app.friendRequests.forEach { r ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Avatar(r.name, r.name.length, 34, url = r.avatar)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                        if (!r.playerId.isNullOrBlank()) {
+                            Text(r.playerId, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                        }
+                    }
+                    Text("أضفه", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.clickable(enabled = !app.busy) { app.addFriendById(r.id) }.padding(6.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("تجاهل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                        modifier = Modifier.clickable(enabled = !app.busy) { app.ignoreFriend(r.id) }.padding(6.dp))
+                }
+                RowSpacer(6)
+            }
+        }
+
         // Send to one friend, or select all and send to everyone in one go.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("أصدقاؤك (${app.friends.size})", style = MaterialTheme.typography.titleMedium,
+            Text("أصدقاؤك (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
                 color = Palette.Text, modifier = Modifier.weight(1f))
             Text(
                 if (app.selectedFriends.isEmpty()) "اختار الكل" else "إلغاء التحديد",
@@ -143,7 +173,7 @@ fun FriendsScreen(app: AppState) {
         RowSpacer(6)
         if (app.selectedFriends.isNotEmpty()) {
             PrimaryButton(
-                "ابعت ${app.friendSendAmount} Coin لـ ${app.selectedFriends.size}",
+                "ابعت ${arabicNum(app.friendSendAmount)} كوين لـ ${arabicNum(app.selectedFriends.size)}",
                 enabled = !app.busy,
                 color = Palette.Gold
             ) { app.sendCoins() }
@@ -226,7 +256,7 @@ private fun FriendRow(
         Column(Modifier.weight(1f)) {
             Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             Text(
-                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ٢٠ Coin" else "بعتهوله من أقل من ٢٤ ساعة")
+                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ${arabicNum(20)} كوين" else "بعتهوله من أقل من ٢٤ ساعة")
                     .joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
@@ -280,12 +310,13 @@ private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
         val (label, tint) = when {
             hit.blocked -> "محجوب" to Palette.Danger
             hit.isFriend -> "صديق ✓" to Palette.Mint
+            hit.requested -> "طلب مرسل" to Palette.TextDim
             else -> "أضف" to Palette.Gold
         }
         Box(
             modifier = Modifier.clip(RoundedCornerShape(12.dp))
                 .background(tint.copy(alpha = 0.16f))
-                .clickable(enabled = !busy && !hit.blocked && !hit.isFriend) { onAdd() }
+                .clickable(enabled = !busy && !hit.blocked && !hit.isFriend && !hit.requested) { onAdd() }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) { Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black) }

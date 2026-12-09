@@ -62,7 +62,7 @@ fun arabicError(key: String): String = when (key) {
     "no_such_player" -> "مفيش لاعب باليوزر ده"
     "self_friend" -> "ده اليوزر بتاعك"
     "not_friend" -> "ده مش من أصدقائك"
-    "not_enough_coins" -> "الـ Coins مش كفاية"
+    "not_enough_coins" -> "الكوينز مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
     "wait" -> "بعتهوله من أقل من ٢٤ ساعة"
     "over_email_send_rate_limit" -> "لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية"
@@ -75,6 +75,15 @@ fun arabicError(key: String): String = when (key) {
 
 /** The one sentence that used to hide every cause; a failed call now carries a token after it. */
 const val GENERIC_ERROR = "حصلت مشكلة، جرّب تاني"
+
+/**
+ * Numbers inside an Arabic sentence, in Arabic-Indic digits. Latin digits and Latin words inside
+ * Arabic are what turned the daily line into "١٢ بالليل بتوقيت النهاردة. الباقي بعد Coin حدت 100".
+ */
+fun arabicNum(n: Int): String {
+    val digits = "٠١٢٣٤٥٦٧٨٩"
+    return n.toString().map { if (it in '0'..'9') digits[it - '0'] else it }.joinToString("")
+}
 
 class AppState(val api: Api) {
     var screen by mutableStateOf<Screen>(if (api.signedIn) Screen.Home else Screen.Auth)
@@ -104,6 +113,8 @@ class AppState(val api: Api) {
     // Friends and Coins, as the server reports them: nothing here is computed in the app.
     var friends by mutableStateOf<List<Friend>>(emptyList())
     var blockedFriends by mutableStateOf<List<Friend>>(emptyList())
+    // People who asked to be his friend: he answers with add back or ignore.
+    var friendRequests by mutableStateOf<List<Friend>>(emptyList())
     var friendSendAmount by mutableStateOf(20)
     var friendDailyAmount by mutableStateOf(100)
     var dailyAvailable by mutableStateOf(false)
@@ -434,6 +445,7 @@ class AppState(val api: Api) {
     private fun applyFriends(d: FriendsData) {
         friends = d.friends
         blockedFriends = d.blocked
+        friendRequests = d.requests
         friendSendAmount = d.sendAmount
         friendDailyAmount = d.dailyAmount
         dailyAvailable = d.dailyAvailable
@@ -470,22 +482,41 @@ class AppState(val api: Api) {
         if (q.trim().length >= 2) searchPlayers(q)
     }
 
+    /** Adding is a request until the other side answers: "friends" only when he adds back. */
     fun addFriendById(id: String) = run({
-        api.rpc("imp_friend_add_by_id", JSONObject().put("p_user", id))
+        val r = api.rpc("imp_friend_add_by_id", JSONObject().put("p_user", id))
+        r.optString("status") to Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, { pair ->
+        applyFriends(pair.second)
+        refreshSearch()
+        friendNote = when (pair.first) {
+            "friends" -> "بقى في قايمة أصدقائك"
+            "already" -> "ده صاحبك من قبل"
+            else -> "اتبعتله طلب صداقة، أول ما يرد هتبقوا أصحاب"
+        }
+    })
+
+    /** The other answer to a request: it disappears and nothing becomes a friendship. */
+    fun ignoreFriend(id: String) = run({
+        api.rpc("imp_friend_ignore", JSONObject().put("p_user", id))
         Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, {
         applyFriends(it)
-        searchResults = searchResults.map { h -> if (h.id == id) h.copy(isFriend = true) else h }
         refreshSearch()
-        friendNote = "بقى في قايمة أصدقائك"
+        friendNote = "اتجاهل"
     })
 
     fun addFriend(username: String, done: () -> Unit = {}) = run({
-        api.rpc("imp_friend_add", JSONObject().put("p_name", username.trim()))
-        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
-    }, {
-        applyFriends(it)
-        friendNote = "بقى في قايمة أصدقائك"
+        val r = api.rpc("imp_friend_add", JSONObject().put("p_name", username.trim()))
+        r.optString("status") to Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, { pair ->
+        applyFriends(pair.second)
+        refreshSearch()
+        friendNote = when (pair.first) {
+            "friends" -> "بقى في قايمة أصدقائك"
+            "already" -> "ده صاحبك من قبل"
+            else -> "اتبعتله طلب صداقة، أول ما يرد هتبقوا أصحاب"
+        }
         done()
     })
 
@@ -541,8 +572,8 @@ class AppState(val api: Api) {
         applyFriends(pair.second)
         val sent = r.optInt("sent")
         val skipped = r.optJSONArray("skipped")?.length() ?: 0
-        friendNote = if (skipped > 0) "اتبعت لـ $sent، و$skipped لسه في الـ ٢٤ ساعة"
-                     else "اتبعت $sent × ${r.optInt("amount", 20)} Coin"
+        friendNote = if (skipped > 0) "اتبعت لـ ${arabicNum(sent)}، و${arabicNum(skipped)} لسه في الـ ٢٤ ساعة"
+                     else "اتبعت ${arabicNum(r.optInt("amount", 20))} كوين لـ ${arabicNum(sent)}"
         selectedFriends = emptySet()
     })
 
