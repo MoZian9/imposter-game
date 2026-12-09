@@ -49,18 +49,33 @@ fun UpdateGate(app: AppState) {
     var justUpdated by remember { mutableStateOf(false) }
     var canInstall by remember { mutableStateOf(updater.canInstall()) }
     var partial by remember { mutableStateOf(0L) }
+    // A player who leaves the app open still hears about a new build: on coming back to the
+    // foreground, and every 15 minutes while it is open, never more often than that.
+    var recheck by remember { mutableStateOf(0) }
+    var lastCheckAt by remember { mutableStateOf(0L) }
 
     // Coming back from the "allow this app to install" screen has to be noticed.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME) canInstall = updater.canInstall()
+            if (e == Lifecycle.Event.ON_RESUME) {
+                canInstall = updater.canInstall()
+                if (System.currentTimeMillis() - lastCheckAt > 15 * 60 * 1000L) recheck++
+            }
         }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
-    LaunchedEffect(app.checkRequested) {
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(15 * 60 * 1000L)
+            recheck++
+        }
+    }
+
+    LaunchedEffect(app.checkRequested, recheck) {
+        lastCheckAt = System.currentTimeMillis()
         val asked = prefs.getInt("asked_version", 0)
         if (asked > 0 && BuildConfig.VERSION_CODE >= asked) {
             justUpdated = true

@@ -13,7 +13,7 @@ One command, in this order:
 """
 import argparse
 import hashlib
-import json
+import json, time
 import os
 import subprocess
 import sys
@@ -113,7 +113,10 @@ def verify(expected_code=None):
     if not url:
         print("  FAIL: no apk_url")
         return False
-    status, data = http(url, headers={"User-Agent": "imposter-publish"})
+    # GitHub serves a replaced asset from a CDN that keeps the old bytes for a while, so the
+    # check has to ask for the current copy; without this the check reads the previous build.
+    sep = "&" if "?" in url else "?"
+    status, data = http(f"{url}{sep}cb={int(time.time())}", headers={"User-Agent": "imposter-publish"})
     got = hashlib.sha256(data).hexdigest()
     ok = got == row.get("sha256")
     print(f"  downloaded {len(data)} bytes from the URL it handed out: sha256 {got[:16]}... "

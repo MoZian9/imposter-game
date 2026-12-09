@@ -14,7 +14,7 @@ It does not touch mailer_autoconfirm. That flips to false only after a real mail
 has been received and its code used.
 """
 import argparse
-import json
+import json, os
 import sys
 import urllib.request
 
@@ -23,20 +23,10 @@ TOKEN_FILE = "/home/sandbox/.vault/supabase-access-token-mozian9-182a80/password
 SENDER = "mozian29@gmail.com"
 
 CONFIRM_SUBJECT = "كود تأكيد حسابك في إمبوستر"
-CONFIRM_BODY = """<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px">
-<h2>أهلاً بيك في إمبوستر</h2>
-<p>كود تأكيد الحساب بتاعك:</p>
-<p style="font-size:30px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
-<p>الكود صالح لمدة ساعة. لو مش انت اللي طلبت ده، اتجاهل الرسالة.</p>
-</div>"""
-
-RECOVERY_SUBJECT = "كود تغيير الباسورد في إمبوستر"
-RECOVERY_BODY = """<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px">
-<h2>تغيير الباسورد</h2>
-<p>كود تغيير الباسورد بتاعك:</p>
-<p style="font-size:30px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
-<p>الكود صالح لمدة ساعة. لو مش انت اللي طلبته، اتجاهل الرسالة والباسورد مش هيتغير.</p>
-</div>"""
+# The bodies live in docs/email so the design can be read and edited on its own.
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONFIRM_BODY = open(os.path.join(HERE, "..", "docs", "email", "confirm.html")).read()
+RECOVERY_BODY = open(os.path.join(HERE, "..", "docs", "email", "recovery.html")).read()
 
 
 def token():

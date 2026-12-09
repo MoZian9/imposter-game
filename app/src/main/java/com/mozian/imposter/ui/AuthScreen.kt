@@ -160,7 +160,11 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         RowSpacer(18)
         Text("الاسم", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Field(name, { name = it }, "")
+        Field(name, { v ->
+            name = v
+            // the notice goes the moment he types something else, not after another action
+            if (app.nameBlocked || app.error != null) { app.nameBlocked = false; app.clearError() }
+        }, "")
         RowSpacer(18)
         Text("الصورة", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(8)
