@@ -56,7 +56,8 @@ fun AuthScreen(app: AppState) {
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Wordmark(210) }
             RowSpacer(10)
-            Text("كل اللاعبين عارفين الكلمة… إلا واحد", style = MaterialTheme.typography.bodyLarge,
+            // His own line, character for character as he wrote it
+            Text("Who Is The Imposter? \uD83D\uDD75\uD83C\uDFFB\u200D\u2642", style = MaterialTheme.typography.bodyLarge,
                 color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             RowSpacer(28)
 
