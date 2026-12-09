@@ -692,15 +692,14 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
                 RowSpacer(10)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
-                        PrimaryButton("أكد الخروج", color = Palette.Crimson) { close(); app.leaveRoom() }
+                        PrimaryButton("تأكيد الخروج", color = Palette.Crimson) { close(); app.leaveRoom() }
                     }
                     Box(Modifier.weight(1f)) {
                         GhostButton("رجعني") { confirmLeave = false }
                     }
                 }
             }
-            RowSpacer(12)
-            GhostButton("قفل") { close() }
+            // Two answers only, and no third button: the sheet is dismissed by tapping outside it.
         }
     }
 }
