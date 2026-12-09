@@ -115,6 +115,7 @@ class SnapshotTest {
         a.friendsLoaded = true
         a.friendDailyAmount = 100
         a.dailyAvailable = true
+        a.myPlayerId = "Z292929"
         a.friends = listOf(
             Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2"),
             Friend("u3", "أحمد", null, true, null, "AH-7734")
@@ -215,6 +216,7 @@ class SnapshotTest {
 
     private fun friendsApp(ctx: android.content.Context) = app(ctx).apply {
         friendsLoaded = true
+        myPlayerId = "Z292929"
         friends = listOf(
             Friend("u1", "محمد", null, true, null, "MZ-4821"),
             Friend("u2", "سارة", null, true, null, "SR-1190"),
