@@ -342,4 +342,38 @@ class SnapshotTest {
             }
         }
     }
+
+    /**
+     * The final result screen with a mix in it: one voter who was right, one who was wrong,
+     * an imposter who guessed the word, and one player who never voted.
+     */
+    @Test
+    fun resultBreakdown() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val four = listOf(
+            Player("u1", "محمد", null, 120, true, true, true, true),
+            Player("u2", "سارة", null, 60, true, false, false, true),
+            Player("u3", "أحمد", null, 140, true, false, false, true),
+            Player("u4", "هالة", null, 80, true, false, false, true)
+        )
+        val rd = round("result", null).copy(
+            result = com.mozian.imposter.data.RoundResult(
+                imposterId = "u3", word = "سلك كهربا", category = "حاجات كهربائية",
+                caught = true, guess = "سلك كهرباء", guessCorrect = true,
+                votes = listOf(com.mozian.imposter.data.Vote("u1", "u3"), com.mozian.imposter.data.Vote("u2", "u1")),
+                deltas = mapOf("u1" to 20, "u2" to -20, "u3" to 20, "u4" to -20),
+                cancelled = false, reason = "guess",
+                imposterIds = listOf("u3"),
+                guesses = listOf(com.mozian.imposter.data.Guess("u3", "سلك كهرباء", true))
+            )
+        )
+        a.state = RoomState(
+            serverNow = 0L,
+            room = RoomInfo("r1", "MEWQ", "روم التجربة", "together", 600, "ended", "u1", false, false, false, null),
+            players = four, me = Me("u1", true, 120), round = rd,
+            phrases = listOf(Phrase(1, "يلا ابدأ")), messages = emptyList()
+        )
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
 }

@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -187,7 +188,8 @@ fun RoomScreen(app: AppState, roomId: String) {
             RowSpacer(20)
         }
 
-        ChatBar(app, s)
+        // once the room is over the chat has nothing left to carry, and the breakdown needs the space
+        if (s.room.status != "ended") ChatBar(app, s)
     }
     if (showSettings) RoomSettingsSheet(app, s, close = { showSettings = false })
     }
@@ -476,6 +478,30 @@ private fun GuessPhase(app: AppState, s: RoomState, remaining: Long) {
     TimerText(remaining)
 }
 
+/**
+ * One line per player on the result screen: what he did this round and what it earned him.
+ * It is built from the round itself, so nobody is left out of the breakdown.
+ */
+private fun outcomeOf(r: com.mozian.imposter.data.RoundResult, userId: String): Pair<String, androidx.compose.ui.graphics.Color> {
+    if (r.isImposter(userId)) {
+        val g = r.guessOf(userId)
+        val base = when {
+            g == null -> "ما خمّنش الكلمة"
+            g.correct -> "خمّن الكلمة صح"
+            else -> "خمّن غلط"
+        }
+        val tail = if (r.caught) "" else " · محدش كشفه"
+        val tone = if (g?.correct == true) Palette.Mint else Palette.TextDim
+        return (base + tail) to tone
+    }
+    val v = r.voteOf(userId)
+    return when {
+        v == null -> "ما صوّتش" to Palette.Crimson
+        r.isImposter(v.targetId) -> "صوّت صح" to Palette.Mint
+        else -> "صوّت غلط" to Palette.Crimson
+    }
+}
+
 @Composable
 private fun ResultPhase(app: AppState, s: RoomState) {
     val r = s.round?.result ?: return
@@ -490,13 +516,25 @@ private fun ResultPhase(app: AppState, s: RoomState) {
             Text(if (r.caught) "الكداب اتكشف!" else "الكداب فاز!", style = MaterialTheme.typography.headlineLarge,
                 color = if (r.caught) Palette.Mint else Palette.Crimson)
             RowSpacer(8)
-            Text(imposter, style = MaterialTheme.typography.displayMedium, color = Palette.Gold)
+            val many = r.imposters.size > 1
+            if (many) Text("الكدابين", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            r.imposters.forEach { id ->
+                Text(s.nameOf(id), style = if (many) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium,
+                    color = Palette.Gold)
+            }
             RowSpacer(6)
             Text("الكلمة كانت: ${r.word ?: "—"} · ${r.category ?: ""}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-            if (r.guess != null) {
-                RowSpacer(6)
-                Text(if (r.guessCorrect == true) "خمّن \"${r.guess}\" صح ✓" else "خمّن \"${r.guess}\" وغلط ✕",
-                    style = MaterialTheme.typography.bodyLarge, color = if (r.guessCorrect == true) Palette.Mint else Palette.Crimson)
+            RowSpacer(6)
+            r.imposters.forEach { id ->
+                val g = r.guessOf(id)
+                val line = when {
+                    g == null -> "ما خمّنش الكلمة"
+                    g.correct -> "خمّن \"${g.text}\" صح ✓"
+                    else -> "خمّن \"${g.text}\" وغلط"
+                }
+                Text(line, style = MaterialTheme.typography.bodyLarge,
+                    color = if (g?.correct == true) Palette.Mint else Palette.TextDim,
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp), textAlign = TextAlign.Center)
             }
         }
     }
@@ -508,15 +546,22 @@ private fun ResultPhase(app: AppState, s: RoomState) {
     SectionTitle("Coins")
     RowSpacer(6)
     s.players.sortedByDescending { it.score }.forEachIndexed { i, p ->
+        val d = r.deltas[p.userId] ?: 0
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(12.dp),
+            .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            Text(p.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
-                modifier = Modifier.weight(1f).padding(start = 10.dp))
-            val d = r.deltas[p.userId] ?: 0
-            if (d != 0) Text((if (d > 0) "+" else "") + d, color = if (d > 0) Palette.Mint else Palette.Crimson,
-                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 8.dp))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(p.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                // Every player in the room says what he did and what it cost or paid him.
+                val (line, tone) = outcomeOf(r, p.userId)
+                Text(line, style = MaterialTheme.typography.labelMedium, color = tone,
+                    modifier = Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                if (d > 0) "+$d" else if (d < 0) "$d" else "٠",
+                color = if (d > 0) Palette.Mint else if (d < 0) Palette.Crimson else Palette.TextDim,
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
             Text("${p.score}", style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
         }
     }

@@ -47,11 +47,20 @@ data class Answer(val userId: String, val text: String)
 
 data class Vote(val voterId: String, val targetId: String)
 
+/** What one imposter wrote when the round was over, and whether it counted. */
+data class Guess(val userId: String, val text: String, val correct: Boolean)
+
 data class RoundResult(
     val imposterId: String, val word: String?, val category: String?,
     val caught: Boolean, val guess: String?, val guessCorrect: Boolean?,
-    val votes: List<Vote>, val deltas: Map<String, Int>, val cancelled: Boolean, val reason: String
-)
+    val votes: List<Vote>, val deltas: Map<String, Int>, val cancelled: Boolean, val reason: String,
+    val imposterIds: List<String> = emptyList(), val guesses: List<Guess> = emptyList()
+) {
+    val imposters: List<String> get() = if (imposterIds.isNotEmpty()) imposterIds else listOf(imposterId)
+    fun isImposter(userId: String): Boolean = imposters.contains(userId)
+    fun guessOf(userId: String): Guess? = guesses.firstOrNull { it.userId == userId }
+    fun voteOf(userId: String): Vote? = votes.firstOrNull { it.voterId == userId }
+}
 
 data class RoundState(
     val id: String, val number: Int, val phase: String,
@@ -207,12 +216,22 @@ object Parse {
             val d = da.optJSONObject(i) ?: continue
             deltas[d.optString("user_id")] = d.optInt("delta")
         }
+        val imposterIds = ArrayList<String>()
+        val ia = arr(o, "imposter_ids")
+        for (i in 0 until ia.length()) imposterIds.add(ia.optString(i))
+        val guesses = ArrayList<Guess>()
+        val ga = arr(o, "guesses")
+        for (i in 0 until ga.length()) {
+            val g = ga.optJSONObject(i) ?: continue
+            guesses.add(Guess(g.optString("user_id"), g.optString("text"), g.optBoolean("correct")))
+        }
         return RoundResult(
             imposterId = o.optString("imposter_id"), word = o.optString("word").ifBlank { null },
             category = o.optString("category").ifBlank { null }, caught = o.optBoolean("caught"),
             guess = o.optString("guess").ifBlank { null },
             guessCorrect = if (o.has("guess_correct") && !o.isNull("guess_correct")) o.optBoolean("guess_correct") else null,
-            votes = votes, deltas = deltas, cancelled = o.optBoolean("cancelled"), reason = o.optString("reason")
+            votes = votes, deltas = deltas, cancelled = o.optBoolean("cancelled"), reason = o.optString("reason"),
+            imposterIds = imposterIds, guesses = guesses
         )
     }
 
