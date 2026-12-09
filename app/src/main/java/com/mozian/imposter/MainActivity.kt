@@ -83,7 +83,9 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         app.screen is Screen.Friends || app.screen is Screen.Profile) {
         when (app.screen) {
             is Screen.Reset -> app.screen = Screen.Auth
-            is Screen.Room -> app.leaveRoom()
+            // Leaving the room screen is not leaving the room: the phone's back button does what
+            // the arrow does. Otherwise the room loses its last player and drops out of search.
+            is Screen.Room -> app.backToHome()
             is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
             is Screen.Friends -> app.backToHome()
             is Screen.Profile -> app.backToHome()

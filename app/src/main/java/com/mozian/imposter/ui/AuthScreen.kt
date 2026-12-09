@@ -75,7 +75,7 @@ fun AuthScreen(app: AppState) {
             Field(password, { password = it }, "الباسورد")
             if (app.needsCode) {
                 RowSpacer(12)
-                Field(code, { code = it }, "الكود اللي وصلك على الإيميل")
+                Field(code, { code = it }, "الكود اللي وصلك على الإيميل", paste = true)
                 RowSpacer(10)
                 PrimaryButton(if (app.busy) "بنأكد…" else "أكّد الحساب", enabled = code.trim().length >= 4 && !app.busy, color = Palette.Gold) {
                     app.clearError()
@@ -192,7 +192,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         RowSpacer(24)
         Text("التحديثات", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME} (${com.mozian.imposter.BuildConfig.VERSION_CODE})",
+        Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
         RowSpacer(8)
         GhostButton(if (!app.updateChecked) "اتأكد من التحديثات" else "اتأكد تاني") {
@@ -203,8 +203,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
             when {
                 !app.updateChecked -> "بندور على أحدث نسخة…"
                 app.updateCheckFailed ->
-                    "معرفناش نتأكد من التحديث. اتأكد من النت ودوس \"اتأكد تاني\"." +
-                        (if (app.updateFailToken.isNotBlank()) " (${app.updateFailToken})" else "")
+                    "معرفناش نتأكد من التحديث. اتأكد من النت ودوس اتأكد تاني."
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
                     "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
                 else -> "إنت على أحدث نسخة."

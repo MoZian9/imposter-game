@@ -73,7 +73,7 @@ fun arabicError(key: String): String = when (key) {
     else -> GENERIC_ERROR
 }
 
-/** The one sentence that used to hide every cause; a failed call now carries a token after it. */
+/** The one sentence a failed call shows when its cause has no plainer wording. */
 const val GENERIC_ERROR = "حصلت مشكلة، جرّب تاني"
 
 /**
@@ -139,15 +139,14 @@ class AppState(val api: Api) {
     fun clearError() { error = null }
 
     private fun fail(e: Throwable) {
-        val token = failureToken(e)
+        // The screen only ever gets a plain sentence. The cause goes to the log, where it belongs:
+        // a player must never read a code, a token or an HTTP status.
         if (e is ApiException) {
-            android.util.Log.e("imposter", "api failed: ${e.code} ${e.key}")
-            val mapped = arabicError(e.key)
-            // a known cause reads as a sentence; an unknown one keeps its token so it names itself
-            error = if (mapped == GENERIC_ERROR) "$mapped ($token)" else mapped
+            android.util.Log.e("imposter", "api failed: ${e.code} ${e.key} ${failureToken(e)}")
+            error = arabicError(e.key)
         } else {
-            android.util.Log.e("imposter", "call failed", e)
-            error = "النت مش متاح، جرّب تاني ($token)"
+            android.util.Log.e("imposter", "call failed ${failureToken(e)}", e)
+            error = "النت مش متاح، جرّب تاني"
         }
     }
 
@@ -356,14 +355,16 @@ class AppState(val api: Api) {
         Parse.publicRooms(api.rpcArray("imp_public_rooms", JSONObject()))
     }, { rooms = it })
 
-    fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean, maxPlayers: Int = 12) = run({
+    fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean,
+                   maxPlayers: Int = 12, imposterCount: Int = 1) = run({
         api.rpc("imp_create_room", JSONObject()
             .put("p_name", roomName.ifBlank { "روم" })
             .put("p_mode", mode)
             .put("p_round_seconds", seconds)
             .put("p_password", password ?: JSONObject.NULL)
             .put("p_is_public", isPublic)
-            .put("p_max_players", maxPlayers))
+            .put("p_max_players", maxPlayers)
+            .put("p_imposter_count", imposterCount))
     }, {
         val id = it.optString("room_id")
         api.saveRoom(id)
@@ -453,8 +454,9 @@ class AppState(val api: Api) {
         if (d.myName.isNotBlank()) name = d.myName
         d.myPlayerId?.let { myPlayerId = it }
         friendsLoaded = true
-        // a selection only keeps friends who can still be paid today
-        selectedFriends = selectedFriends.filter { id -> d.friends.any { it.id == id && it.canSend } }.toSet()
+        // a selection keeps every friend still on the list: whether he may receive today is the
+        // server's answer when the coins are sent, not a reason to drop the pick silently
+        selectedFriends = selectedFriends.filter { id -> d.friends.any { it.id == id } }.toSet()
     }
 
     fun loadFriends() = run({
@@ -549,8 +551,9 @@ class AppState(val api: Api) {
         selectedFriends = if (id in selectedFriends) selectedFriends - id else selectedFriends + id
     }
 
+    /** Every friend on the list, whatever the server will say about each one when they are sent. */
     fun selectAllFriends() {
-        selectedFriends = friends.filter { it.canSend }.map { it.id }.toSet()
+        selectedFriends = friends.map { it.id }.toSet()
     }
 
     fun clearFriendSelection() { selectedFriends = emptySet() }
@@ -569,11 +572,28 @@ class AppState(val api: Api) {
         r to Parse.friends(api.rpc("imp_friends_list", JSONObject()))
     }, { pair ->
         val r = pair.first
+        val names = friends.associate { it.id to it.name }
         applyFriends(pair.second)
         val sent = r.optInt("sent")
-        val skipped = r.optJSONArray("skipped")?.length() ?: 0
-        friendNote = if (skipped > 0) "اتبعت لـ ${arabicNum(sent)}، و${arabicNum(skipped)} لسه في الـ ٢٤ ساعة"
-                     else "اتبعت ${arabicNum(r.optInt("amount", 20))} \u2066Coin\u2069 لـ ${arabicNum(sent)}"
+        // Every friend the server refused is named with the reason, so nobody is left wondering
+        // whether his coins went out.
+        val refusals = ArrayList<String>()
+        val skipped = r.optJSONArray("skipped")
+        if (skipped != null) for (i in 0 until skipped.length()) {
+            val o = skipped.optJSONObject(i) ?: continue
+            val who = names[o.optString("id")] ?: "لاعب"
+            val why = when (o.optString("reason")) {
+                "wait" -> "استلم من أقل من ٢٤ ساعة"
+                "not_friend" -> "مش من أصدقائك"
+                "blocked" -> "محجوب"
+                "self" -> "ده أنت"
+                else -> "متخطّى"
+            }
+            refusals.add("$who: $why")
+        }
+        val head = if (sent > 0) "اتبعت ${arabicNum(r.optInt("amount", 20))} \u2066Coin\u2069 لـ ${arabicNum(sent)}"
+                   else "مفيش حد اتبعتله"
+        friendNote = if (refusals.isEmpty()) head else head + " · " + refusals.joinToString(" · ")
         selectedFriends = emptySet()
     })
 
@@ -592,6 +612,11 @@ class AppState(val api: Api) {
         api.rpc("imp_set_imposters", JSONObject().put("p_room", it).put("p_count", count))
     }
     fun requestEarly() = act { api.rpc("imp_request_early", JSONObject().put("p_room", it)) }
+
+    /** A player's answer to the owner's early-vote request. */
+    fun consentEarly(yes: Boolean) = act {
+        api.rpc("imp_early_consent", JSONObject().put("p_room", it).put("p_yes", yes))
+    }
     fun submitAnswer(text: String) = act { api.rpc("imp_submit_answer", JSONObject().put("p_room", it).put("p_text", text)) }
     fun vote(target: String) = act { api.rpc("imp_cast_vote", JSONObject().put("p_room", it).put("p_target", target)) }
     fun guess(text: String) = act { api.rpc("imp_submit_guess", JSONObject().put("p_room", it).put("p_text", text)) }

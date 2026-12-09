@@ -30,8 +30,12 @@ private fun arr(o: JSONObject?, key: String): JSONArray = o?.optJSONArray(key) ?
 
 data class Player(
     val userId: String, val name: String, val avatar: String?, val score: Int,
-    val isActive: Boolean, val isOwner: Boolean, val isMe: Boolean, val online: Boolean
+    val isActive: Boolean, val isOwner: Boolean, val isMe: Boolean, val online: Boolean,
+    val playerId: String? = null
 )
+
+/** The owner asked for an early vote; the room opens it when a majority agrees. */
+data class VoteRequest(val by: String?, val needed: Int, val yes: Int, val no: Int, val myConsent: Boolean?)
 
 data class TurnEntry(val userId: String, val name: String, val avatar: String?)
 
@@ -52,6 +56,7 @@ data class RoundState(
     val turnOrder: List<TurnEntry>,
     val answers: List<Answer>, val myVote: String?, val votedCount: Int,
     val earlyCount: Int, val earlyNeeded: Int, val iRequestedEarly: Boolean,
+    val voteRequest: VoteRequest? = null,
     val word: String?, val category: String?, val result: RoundResult?
 ) {
     val isImposter: Boolean get() = myRole == "imposter"
@@ -109,7 +114,7 @@ object Parse {
             players.add(Player(
                 p.optString("user_id"), p.str("name") ?: "لاعب", p.str("avatar"),
                 p.optInt("score"), p.optBoolean("is_active"), p.optBoolean("is_owner"),
-                p.optBoolean("is_me"), p.optBoolean("online")
+                p.optBoolean("is_me"), p.optBoolean("online"), p.str("player_id")
             ))
         }
         val phrases = ArrayList<Phrase>()
@@ -166,6 +171,10 @@ object Parse {
             myVote = r.str("my_vote"),
             votedCount = r.optInt("voted_count"), earlyCount = r.optInt("early_count"),
             earlyNeeded = r.optInt("early_needed"), iRequestedEarly = r.optBoolean("i_requested_early"),
+            voteRequest = r.optJSONObject("vote_request")?.let {
+                VoteRequest(it.str("by"), it.optInt("needed", 1), it.optInt("yes", 0), it.optInt("no", 0),
+                    if (it.has("my_consent") && !it.isNull("my_consent")) it.optBoolean("my_consent") else null)
+            },
             word = r.str("word"),
             category = r.str("category"),
             result = res?.let { result(it) }

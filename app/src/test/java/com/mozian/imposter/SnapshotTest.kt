@@ -7,6 +7,7 @@ import app.cash.paparazzi.Paparazzi
 import com.mozian.imposter.data.Answer
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.ChatMessage
+import com.mozian.imposter.data.Friend
 import com.mozian.imposter.data.Me
 import com.mozian.imposter.data.Phrase
 import com.mozian.imposter.data.Player
@@ -18,13 +19,16 @@ import com.mozian.imposter.data.TurnEntry
 import com.mozian.imposter.data.UpdateRun
 import com.mozian.imposter.data.Updater
 import com.mozian.imposter.ui.AppState
+import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.UpdateCard
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -106,6 +110,85 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.state = roomState(round("gap", "u3"))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    private fun friendsApp(ctx: android.content.Context) = app(ctx).apply {
+        friendsLoaded = true
+        friends = listOf(
+            Friend("u1", "محمد", null, true, null, "MZ-4821"),
+            Friend("u2", "سارة", null, true, null, "SR-1190"),
+            Friend("u3", "أحمد", null, false, "2026-12-08T20:00:00Z", "AH-7734")
+        )
+        friendDailyAmount = 100
+        dailyAvailable = true
+    }
+
+    @Test
+    fun friendsOnePicked() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.selectedFriends = setOf("u2")
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    @Test
+    fun friendsAllPicked() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.selectedFriends = setOf("u1", "u2", "u3")
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    @Test
+    fun createRoomFirst() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
+                com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
+            }
+        }
+    }
+
+    @Test
+    fun createRoomChoices() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
+                com.mozian.imposter.ui.CreateRoomSheet(
+                    a, close = {},
+                    initialMode = "remote", initialMaxPlayers = 12, initialImposters = 3,
+                    initialCustomTime = "45"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun roomResultOwner() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val rd = RoundState(
+            id = "rd1", number = 3, phase = "result", phaseEndsAt = System.currentTimeMillis(),
+            turnIndex = 2, turnEndsAt = 0L, myRole = "player", currentTurnUserId = null, nextTurnUserId = null,
+            turnOrder = players.map { TurnEntry(it.userId, it.name, null) },
+            answers = emptyList(), myVote = "u3", votedCount = 3, earlyCount = 0, earlyNeeded = 2,
+            iRequestedEarly = false, word = "غسالة", category = "حاجات البيت",
+            result = com.mozian.imposter.data.RoundResult(
+                imposterId = "u3", word = "غسالة", category = "حاجات البيت", caught = true,
+                guess = "تلاجة", guessCorrect = false,
+                votes = listOf(com.mozian.imposter.data.Vote("u1", "u3"), com.mozian.imposter.data.Vote("u2", "u3")),
+                deltas = mapOf("u1" to 20, "u2" to 20, "u3" to -20), cancelled = false, reason = "votes"
+            )
+        )
+        a.state = RoomState(
+            serverNow = 0L,
+            room = RoomInfo("r1", "MEWQ", "روم التجربة", "together", 600, "ended", "u1", false, false, false, null),
+            players = players, me = Me("u1", true, 100), round = rd,
+            phrases = listOf(Phrase(1, "يلا ابدأ")), messages = emptyList()
+        )
         ImposterTheme { RoomScreen(a, "r1") }
     }
 

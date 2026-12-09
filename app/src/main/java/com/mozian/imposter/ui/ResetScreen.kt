@@ -63,7 +63,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
             Text("لو الإيميل مسجل، الكود وصلك. اكتبه مع الباسورد الجديد.",
                 style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
             RowSpacer(14)
-            Field(code, { code = it }, "الكود")
+            Field(code, { code = it }, "الكود", paste = true)
             RowSpacer(12)
             Field(pass, { pass = it }, "الباسورد الجديد", password = true)
             RowSpacer(16)

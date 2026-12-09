@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,15 +47,23 @@ fun ProfileScreen(app: AppState) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Avatar(app.name.ifBlank { "؟" }, 0, size = 96, ring = Palette.Gold, url = app.avatar)
             RowSpacer(14)
-            Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+                Spacer(Modifier.width(8.dp))
+                CopyChip(app.name, size = 15)
+            }
             RowSpacer(6)
-            Text(
-                app.myPlayerId.ifBlank { "…" },
-                style = MaterialTheme.typography.titleLarge,
-                color = Palette.Gold,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 3.sp
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    app.myPlayerId.ifBlank { "…" },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Palette.Gold,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 3.sp
+                )
+                Spacer(Modifier.width(8.dp))
+                CopyChip(app.myPlayerId, size = 15)
+            }
             RowSpacer(12)
             CoinPill(app.balance)
         }

@@ -22,11 +22,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -115,7 +122,8 @@ fun GhostButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0) {
+fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0,
+          paste: Boolean = false) {
     Column(Modifier.fillMaxWidth()) {
         if (label.isNotBlank()) {
             Text(
@@ -142,7 +150,55 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
                 unfocusedTextColor = Palette.Text,
                 cursorColor = Palette.Gold
             ),
+            trailingIcon = if (paste) {
+                {
+                    // The code arrived by mail: one tap puts it in the field.
+                    val cb = LocalClipboardManager.current
+                    Box(
+                        Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp))
+                            .background(Palette.SurfaceHi)
+                            .clickable {
+                                val t = cb.getText()?.text?.trim().orEmpty()
+                                if (t.isNotEmpty()) onValueChange(t)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("لصق", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+                    }
+                }
+            } else null,
             modifier = Modifier.fillMaxWidth().height(56.dp)
+        )
+    }
+}
+
+/**
+ * A small copy mark that sits next to a name or an id and fits the line it is on. It shows a tick
+ * for a moment after the tap, so the tap is answered without a popup.
+ */
+@Composable
+fun CopyChip(text: String?, size: Int = 13) {
+    if (text.isNullOrBlank()) return
+    val cb = LocalClipboardManager.current
+    var done by remember(text) { mutableStateOf(false) }
+    LaunchedEffect(done) {
+        if (done) {
+            kotlinx.coroutines.delay(1200)
+            done = false
+        }
+    }
+    Box(
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.SurfaceHi)
+            .clickable {
+                cb.setText(AnnotatedString(text))
+                done = true
+            }
+            .padding(horizontal = 6.dp, vertical = 3.dp)
+    ) {
+        Text(
+            if (done) "✓" else "⧉",
+            fontSize = size.sp,
+            color = if (done) Palette.Mint else Palette.TextDim
         )
     }
 }

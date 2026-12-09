@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -119,74 +121,142 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
 
 @Composable
 private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
+    Dialog(onDismissRequest = close) {
+        CreateRoomSheet(app, close)
+    }
+}
+
+/**
+ * The create-room sheet. Everything it offers is visible at a normal phone size: the choices wrap
+ * inside the width instead of running off it, the body scrolls only if the phone is very short, and
+ * the two buttons stay pinned at the bottom so they are never scrolled away.
+ */
+@Composable
+fun CreateRoomSheet(
+    app: AppState,
+    close: () -> Unit,
+    initialMode: String = "together",
+    initialMaxPlayers: Int = 20,
+    initialImposters: Int = 1,
+    initialCustomTime: String = "",
+    initialLocked: Boolean = false
+) {
     var roomName by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf("together") }
+    var mode by remember { mutableStateOf(initialMode) }
     var seconds by remember { mutableStateOf(300) }
     var password by remember { mutableStateOf("") }
     var isPublic by remember { mutableStateOf(true) }
-    var maxPlayers by remember { mutableStateOf(20) }
-    var customTime by remember { mutableStateOf("") }
-    var locked by remember { mutableStateOf(false) }
+    var maxPlayers by remember { mutableStateOf(initialMaxPlayers) }
+    var impCount by remember { mutableStateOf(initialImposters) }
+    var customTime by remember { mutableStateOf(initialCustomTime) }
+    var locked by remember { mutableStateOf(initialLocked) }
+    var localError by remember { mutableStateOf<String?>(null) }
+    val typedMinutes = customTime.trim().toIntOrNull()
+    val minutes = if (customTime.isBlank()) seconds / 60 else (typedMinutes ?: -1)
+    val impLimit = imposterLimitFor(maxPlayers)
 
-    Dialog(onDismissRequest = close) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Surface)
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                .background(Palette.Surface).padding(20.dp)
+            modifier = Modifier.weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp).padding(top = 12.dp)
         ) {
             Text("روم جديدة", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
-            RowSpacer(14)
+            RowSpacer(8)
             Field(roomName, { roomName = it }, "اسم الروم")
-            RowSpacer(10)
-            Text("طريقة اللعب", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            RowSpacer(6)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choice("مع بعض", mode == "together") { mode = "together" }
-                Choice("أونلاين", mode == "remote") { mode = "remote" }
+            RowSpacer(8)
+
+            Label("طريقة اللعب")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Choice("مع بعض", mode == "together", Modifier.weight(1f)) { mode = "together" }
+                Choice("أونلاين", mode == "remote", Modifier.weight(1f)) { mode = "remote" }
             }
-            RowSpacer(12)
-            Text("وقت الجولة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            RowSpacer(6)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RowSpacer(8)
+
+            Label("وقت الجولة")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(300, 600, 900, 1200).forEach { sec ->
-                    Choice("${sec / 60} د", seconds == sec && customTime.isBlank()) { seconds = sec; customTime = "" }
+                    Choice("${arabicNum(sec / 60)} دقايق", seconds == sec && customTime.isBlank(), Modifier.weight(1f)) {
+                        seconds = sec; customTime = ""
+                    }
                 }
             }
             RowSpacer(8)
-            Field(customTime, { customTime = it.filter { ch -> ch.isDigit() } }, "أو اكتب الوقت بالدقايق", keyboard = 2)
-            RowSpacer(12)
-            Text("أقصى عدد لاعبين: $maxPlayers", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            RowSpacer(6)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Field(customTime, { customTime = it.filter { ch -> ch.isDigit() }.take(3) },
+                "أو اكتب الوقت بالدقايق", keyboard = 2)
+            if (customTime.isNotBlank() && (minutes < 1 || minutes > 120)) {
+                RowSpacer(4)
+                Text("الوقت من دقيقة لـ ١٢٠ دقيقة.", style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.Crimson)
+            }
+            RowSpacer(8)
+
+            Label("أقصى عدد لاعبين: ${arabicNum(maxPlayers)}")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(3, 4, 6, 8, 12, 16, 20).forEach { n ->
-                    Choice("$n", maxPlayers == n) { maxPlayers = n }
+                    Choice(arabicNum(n), maxPlayers == n, Modifier.weight(1f)) {
+                        maxPlayers = n
+                        if (impCount > imposterLimitFor(n)) impCount = imposterLimitFor(n)
+                    }
                 }
             }
-            RowSpacer(12)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("الروم مقفولة بباسورد", style = MaterialTheme.typography.bodyMedium, color = Palette.Text, modifier = Modifier.weight(1f))
-                Switch(checked = locked, onCheckedChange = { locked = it },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold))
+            RowSpacer(8)
+
+            Label(if (impLimit <= 1) "المحتال: واحد" else "عدد المحتالين (لحد ${arabicNum(impLimit)})")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..impLimit).forEach { n ->
+                    Choice(arabicNum(n), impCount == n, Modifier.weight(1f)) { impCount = n }
+                }
             }
+            RowSpacer(8)
+
+            SwitchRow("الروم مقفولة بباسورد", locked) { locked = it }
             if (locked) {
                 RowSpacer(8)
                 Field(password, { password = it }, "باسورد الروم", password = true)
             }
-            RowSpacer(10)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("تظهر في الرومات المفتوحة", style = MaterialTheme.typography.bodyMedium, color = Palette.Text, modifier = Modifier.weight(1f))
-                Switch(checked = isPublic, onCheckedChange = { isPublic = it },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold))
-            }
-            RowSpacer(14)
+            RowSpacer(6)
+            SwitchRow("تظهر في الرومات المفتوحة", isPublic) { isPublic = it }
+        }
+
+        Column(Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 16.dp)) {
             ErrorBanner(app.error)
+            localError?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
+                RowSpacer(6)
+            }
             PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
-                val secs = customTime.toIntOrNull()?.let { (it * 60).coerceIn(300, 7200) } ?: seconds
-                app.createRoom(roomName, mode, secs, if (locked) password.ifBlank { null } else null, isPublic, maxPlayers)
-                close()
+                // The minutes he types are the minutes the room runs: nothing rounds them.
+                if (minutes < 1 || minutes > 120) {
+                    localError = "الوقت من دقيقة لـ ١٢٠ دقيقة."
+                } else {
+                    localError = null
+                    app.createRoom(roomName, mode, minutes * 60,
+                        if (locked) password.ifBlank { null } else null, isPublic, maxPlayers, impCount)
+                    close()
+                }
             }
             RowSpacer(8)
             GhostButton("إلغاء", close)
         }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+        modifier = Modifier.padding(bottom = 6.dp))
+}
+
+@Composable
+private fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.Text,
+            modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold))
     }
 }
 
@@ -216,15 +286,25 @@ private fun JoinRoomDialog(app: AppState, close: () -> Unit) {
     }
 }
 
+/** His bands: under 5 players one imposter, 6-10 up to two, 11-15 up to four, 16-20 up to five. */
+private fun imposterLimitFor(players: Int): Int = when {
+    players >= 16 -> 5
+    players >= 11 -> 4
+    players >= 6 -> 2
+    else -> 1
+}
+
 @Composable
-private fun Choice(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.clip(RoundedCornerShape(14.dp))
+        modifier = modifier.clip(RoundedCornerShape(14.dp))
             .background(if (selected) Palette.Gold else Palette.SurfaceHi)
             .border(1.dp, if (selected) Palette.Gold else Color.Transparent, RoundedCornerShape(14.dp))
-            .clickable { onClick() }.padding(horizontal = 16.dp, vertical = 10.dp)
+            .clickable { onClick() }.padding(horizontal = 4.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium,
+        Text(text, style = MaterialTheme.typography.titleMedium, fontSize = 14.sp,
+            maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             color = if (selected) Palette.BgDeep else Palette.Text, fontWeight = FontWeight.Bold)
     }
 }

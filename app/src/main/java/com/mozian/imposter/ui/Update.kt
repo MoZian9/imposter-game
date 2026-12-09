@@ -118,6 +118,14 @@ fun UpdateGate(app: AppState) {
         }
     }
 
+    // The line says it once, then goes away on its own.
+    LaunchedEffect(justUpdated) {
+        if (justUpdated) {
+            kotlinx.coroutines.delay(5000)
+            justUpdated = false
+        }
+    }
+
     if (justUpdated) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(14.dp))
@@ -176,10 +184,9 @@ fun UpdateCard(
         modifier = Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp))
             .background(Palette.Surface).padding(14.dp)
     ) {
+        // Only that there is a newer build. What changed inside the game is nobody else's business:
+        // every player with the app reads this card.
         Text("فيه نسخة جديدة (${r.versionName})", color = Palette.Gold, style = MaterialTheme.typography.titleMedium)
-        if (r.notes.isNotBlank()) {
-            Text(r.notes, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)
-        }
         Spacer(Modifier.height(6.dp))
 
         when (state.phase) {

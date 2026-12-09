@@ -47,6 +47,14 @@ import kotlinx.coroutines.delay
 fun FriendsScreen(app: AppState) {
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
+    // Both sides of a friendship see it without closing the screen: the other player accepting
+    // has to show up here on its own.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(6000)
+            if (!app.busy) app.loadFriends()
+        }
+    }
     LaunchedEffect(app.friendNote) {
         if (app.friendNote != null) { delay(3500); app.friendNote = null }
     }
@@ -238,7 +246,7 @@ private fun FriendRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Palette.Surface).clickable(enabled = f.canSend && !busy) { onSelect() }
+            .background(Palette.Surface).clickable(enabled = !busy) { onSelect() }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -254,40 +262,43 @@ private fun FriendRow(
         Avatar(f.name, f.name.length, 38, url = f.avatar)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-            Text(
-                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ${arabicNum(20)} \u2066Coin\u2069" else "بعتهوله من أقل من ٢٤ ساعة")
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1)
+                if (!f.playerId.isNullOrBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    CopyChip(f.playerId, size = 12)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "بعتهوله من أقل من ٢٤ ساعة",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("شيل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                    modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
+                Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
+                    modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
+            }
         }
+        Spacer(Modifier.width(6.dp))
         if (f.canSend) {
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp))
                     .background(Palette.Gold.copy(alpha = 0.18f))
                     .clickable(enabled = !busy) { onSend() }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CoinIcon(14)
-                    Spacer(Modifier.width(4.dp))
-                    Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Black)
-                }
+                CoinIcon(14)
+                Spacer(Modifier.width(4.dp))
+                Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Black)
             }
-            Spacer(Modifier.width(6.dp))
+        } else {
+            Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                maxLines = 1)
         }
-        Box(
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Palette.SurfaceHi)
-                .clickable(enabled = !busy) { onRemove() }.padding(horizontal = 8.dp, vertical = 7.dp)
-        ) { Text("شيل", color = Palette.Text, style = MaterialTheme.typography.labelMedium) }
-        Spacer(Modifier.width(6.dp))
-        Box(
-            modifier = Modifier.clip(RoundedCornerShape(10.dp))
-                .background(Palette.Danger.copy(alpha = 0.16f))
-                .clickable(enabled = !busy) { onBlock() }.padding(horizontal = 8.dp, vertical = 7.dp)
-        ) { Text("بلوك", color = Palette.Danger, style = MaterialTheme.typography.labelMedium) }
     }
 }
 
