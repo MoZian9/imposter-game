@@ -263,7 +263,7 @@ private fun Lobby(app: AppState, s: RoomState) {
                 Spacer(Modifier.width(8.dp))
                 CopyChip(s.room.code, size = 16)
             }
-            Text("${arabicNum(s.room.roundSeconds / 60)} دقيقة · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
+            Text("${minutesText(s.room.roundSeconds / 60)} · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
     }
@@ -830,7 +830,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
             Text("${s.room.name} · كود ${s.room.code}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             RowSpacer(2)
             Text(
-                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${arabicNum(s.room.roundSeconds / 60)} دقيقة · ${arabicNum(s.players.size)} لاعبين",
+                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${minutesText(s.room.roundSeconds / 60)} · ${arabicNum(s.players.size)} لاعبين",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
             RowSpacer(14)

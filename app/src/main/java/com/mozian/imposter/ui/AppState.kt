@@ -65,7 +65,7 @@ fun arabicError(key: String): String = when (key) {
     "not_friend" -> "ده مش من أصدقائك"
     "not_enough_coins" -> "الـ \u2066Coin\u2069 مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
-    "wait" -> "بعتهوله من أقل من ٢٤ ساعة"
+    "wait" -> "صاحبك ده استلم الكوينز النهاردة"
     "over_email_send_rate_limit" -> "لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية"
     "over_request_rate_limit", "rate_limit_exceeded" -> "طلبات كتير في وقت قصير، استنى شوية"
     "email_not_confirmed" -> "الإيميل مش متأكد، اكتب الكود اللي وصلك"
@@ -84,6 +84,16 @@ const val GENERIC_ERROR = "حصلت مشكلة، جرّب تاني"
 fun arabicNum(n: Int): String {
     val digits = "٠١٢٣٤٥٦٧٨٩"
     return n.toString().map { if (it in '0'..'9') digits[it - '0'] else it }.joinToString("")
+}
+
+/**
+ * A length of time the way it is said: ٥ دقائق and ١٠ دقائق, but ١٥ دقيقة and ٢٠ دقيقة.
+ */
+fun minutesText(minutes: Int): String = when {
+    minutes == 1 -> "دقيقة"
+    minutes == 2 -> "دقيقتين"
+    minutes in 3..10 -> "${arabicNum(minutes)} دقائق"
+    else -> "${arabicNum(minutes)} دقيقة"
 }
 
 class AppState(val api: Api) {
@@ -582,32 +592,31 @@ class AppState(val api: Api) {
         val names = friends.associate { it.id to it.name }
         applyFriends(pair.second)
         val sent = r.optInt("sent")
-        // Every friend the server refused is named with the reason, so nobody is left wondering
-        // whether his coins went out.
-        val refusals = ArrayList<String>()
+        val amount = arabicNum(r.optInt("amount", 20))
+        // The reasons are counted apart from the words: one short line comes out of them, never a
+        // sentence with a name inside it, which is what used to get scrambled.
+        var waits = 0
+        val others = ArrayList<String>()
         val skipped = r.optJSONArray("skipped")
         if (skipped != null) for (i in 0 until skipped.length()) {
             val o = skipped.optJSONObject(i) ?: continue
             val who = names[o.optString("id")] ?: "لاعب"
-            val why = when (o.optString("reason")) {
-                "wait" -> "استلم من أقل من ٢٤ ساعة"
-                "not_friend" -> "مش من أصدقائك"
-                "blocked" -> "محجوب"
-                "self" -> "ده أنت"
-                else -> "متخطّى"
+            when (o.optString("reason")) {
+                "wait" -> waits++
+                "not_friend" -> others.add("\u2066$who\u2069 مش من أصدقائك")
+                "blocked" -> others.add("\u2066$who\u2069 محجوب")
+                "self" -> others.add("\u2066$who\u2069 ده أنت")
+                else -> others.add("\u2066$who\u2069 متخطّى")
             }
-            refusals.add("$who: $why")
         }
-        val head = if (sent > 0) "اتبعت ${arabicNum(r.optInt("amount", 20))} \u2066Coin\u2069 لـ ${arabicNum(sent)}"
-                   else "مفيش حد اتبعتله"
-        // He asked for one tidy sentence about when he can send again, and nothing else.
-        val waits = refusals.filter { it.endsWith(": استلم من أقل من ٢٤ ساعة") }
+        val head = if (sent > 0) "اتبعت $amount \u2066Coin\u2069 لـ ${arabicNum(sent)}" else "مفيش حد اتبعتله"
         friendNote = when {
-            refusals.isEmpty() -> head
-            sent == 0 && waits.size == refusals.size ->
-                if (waits.size == 1) "تقدر تبعت لـ ${waits[0].substringBefore(":")} تاني بعد ٢٤ ساعة من آخر مرة."
-                else "تقدر تبعتلهم تاني بعد ٢٤ ساعة من آخر مرة."
-            else -> head + " · " + refusals.joinToString(" · ")
+            others.isNotEmpty() -> head + " · " + others.joinToString(" · ")
+            waits == 0 -> head
+            // everybody he picked already had coins today: one short line, no names
+            sent == 0 -> if (waits == 1) "صاحبك ده استلم الكوينز النهاردة" else "أصحابك دول استلموا الكوينز النهاردة"
+            // part of the list took coins: say so in the same place, short
+            else -> "الكوينز اتبعتت للي مكنتش بعتلهم بس"
         }
         selectedFriends = emptySet()
     })

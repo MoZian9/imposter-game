@@ -176,7 +176,7 @@ fun FriendsScreen(app: AppState) {
 
         // Send to one friend, or select all and send to everyone in one go.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("أصدقاؤك (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
+            Text("الأصدقاء (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
                 color = Palette.Text, modifier = Modifier.weight(1f))
             Text(
                 if (app.selectedFriends.isEmpty()) "اختار الكل" else "إلغاء التحديد",
@@ -271,45 +271,54 @@ private fun FriendRow(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1)
+                Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(6.dp))
                 CopyChip(f.name, size = 12)
             }
+            // The ID has this line to itself, so it shows in full beside its copy mark
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "بعتهوله من أقل من ٢٤ ساعة",
+                    f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "استلم الكوينز النهاردة",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1,
-                    softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    softWrap = false, fontSize = 12.sp,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (!f.playerId.isNullOrBlank()) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(4.dp))
                     CopyChip(f.playerId, size = 12)
                 }
-                Spacer(Modifier.width(8.dp))
-                Text("شيل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        // Coins on top, and the two actions on their own line under it
+        Column(horizontalAlignment = Alignment.End) {
+            if (f.canSend) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Palette.Gold.copy(alpha = 0.18f))
+                        .clickable(enabled = !busy) { onSend() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    CoinIcon(14)
+                    Spacer(Modifier.width(4.dp))
+                    Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Black)
+                }
+            } else {
+                Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                    maxLines = 1)
+            }
+            RowSpacer(4)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
                     modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
+                Spacer(Modifier.width(6.dp))
                 Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
                     modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
             }
-        }
-        Spacer(Modifier.width(6.dp))
-        if (f.canSend) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Gold.copy(alpha = 0.18f))
-                    .clickable(enabled = !busy) { onSend() }
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                CoinIcon(14)
-                Spacer(Modifier.width(4.dp))
-                Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Black)
-            }
-        } else {
-            Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                maxLines = 1)
         }
     }
 }

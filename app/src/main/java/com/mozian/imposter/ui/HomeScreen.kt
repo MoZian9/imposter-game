@@ -113,7 +113,7 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-            Text("${r.players} لاعبين · ${arabicNum(r.roundSeconds / 60)} دقيقة · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
+            Text("${r.players} لاعبين · ${minutesText(r.roundSeconds / 60)} · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
         if (r.hasPassword) Text("🔒", fontSize = 16.sp)
@@ -201,7 +201,7 @@ fun CreateRoomSheet(
             Label("وقت الجولة")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(300, 600, 900, 1200).forEach { sec ->
-                    Choice("${arabicNum(sec / 60)} دقيقة", seconds == sec && customTime.isBlank(), Modifier.weight(1f)) {
+                    Choice(minutesText(sec / 60), seconds == sec && customTime.isBlank(), Modifier.weight(1f)) {
                         seconds = sec; customTime = ""
                     }
                 }
@@ -362,8 +362,7 @@ fun latinDigits(s: String): String {
 
 /** The categories that actually hold words right now. */
 val WordCategories = listOf(
-    "حاجات ويوميات", "أكل وشرب", "أماكن", "سينما ومسلسلات", "أغاني ومطربين",
-    "ممثلين", "لاعبين", "حاجات في البيت", "حاجات كهربائية"
+    "أكل وشرب", "أماكن", "مطربين", "ممثلين", "لاعبين", "حاجات في البيت", "حاجات كهربائية"
 )
 
 /** A category he can turn on and off when he makes the room. */
