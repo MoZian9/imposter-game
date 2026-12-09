@@ -1,5 +1,6 @@
 package com.mozian.imposter
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
@@ -20,6 +21,7 @@ import com.mozian.imposter.data.TurnEntry
 import com.mozian.imposter.data.UpdateRun
 import com.mozian.imposter.data.Updater
 import com.mozian.imposter.ui.AppState
+import com.mozian.imposter.ui.arabicNum
 import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
@@ -144,6 +146,39 @@ class SnapshotTest {
             PlayerHit("u7", "رحال", null, false, false, "Z297555", admin = true)
         )
         ImposterTheme { FriendsScreen(a) }
+    }
+
+    /** The page has to reach its last row: rendered with the list already scrolled down. */
+    @Test
+    fun friendsScrolledToBottom() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z290484"
+        a.friends = (1..14).map { i ->
+            Friend("f$i", "صاحب رقم ${arabicNum(i)}", null, i % 2 == 0, null, "Z29000$i")
+        }
+        a.blockedFriends = listOf(Friend("b1", "واحد محجوب", null, false, null, "Z299999"))
+        ImposterTheme { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 11)) }
+    }
+
+    /** The owner register, scrolled to its last row, past the first screenful. */
+    @Test
+    fun registerScrolledToBottom() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z290484"
+        a.searchQuery = "zian-all-players-2026"
+        a.searched = true
+        a.searchResults = (1..20).map { i ->
+            PlayerHit("p$i", "لاعب ${arabicNum(i)}", null, false, false, "Z29${1000 + i}", admin = true)
+        }
+        ImposterTheme { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 13)) }
     }
 
     private fun cardApp(ctx: android.content.Context, imposter: Boolean) = app(ctx).apply {

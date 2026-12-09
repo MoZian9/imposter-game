@@ -6,17 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +44,12 @@ import kotlinx.coroutines.delay
 /**
  * Friends are for playing together only: there is no chat here, no messages, just who you
  * can send Coins to and who you can share a room with.
+ *
+ * The whole page below the title is one scrolling list, so a long friend list or the owner's
+ * register of every player can be reached to its last row.
  */
 @Composable
-fun FriendsScreen(app: AppState) {
+fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListState()) {
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
     // Both sides of a friendship see it without closing the screen: the other player accepting
@@ -60,9 +65,12 @@ fun FriendsScreen(app: AppState) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
                     .background(Palette.Surface).clickable { app.backToHome() },
@@ -77,141 +85,147 @@ fun FriendsScreen(app: AppState) {
             CoinPill(app.balance)
         }
 
-        RowSpacer(16)
-
-        // Your own username: the thing a friend types to add you.
-        Box(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(Palette.Surface).padding(14.dp)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column {
-                Text("اليوزر بتاعك", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-                RowSpacer(4)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(app.name.ifBlank { "لسه من غير يوزر" },
-                        style = MaterialTheme.typography.titleLarge, color = Palette.Gold, fontWeight = FontWeight.Black)
-                    if (app.name.isNotBlank()) {
-                        Spacer(Modifier.width(8.dp))
-                        CopyChip(app.name, size = 15)
-                    }
-                }
-                if (app.myPlayerId.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(app.myPlayerId, style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
-                            fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                        Spacer(Modifier.width(8.dp))
-                        CopyChip(app.myPlayerId, size = 15)
-                    }
-                }
-            }
-        }
-
-        RowSpacer(12)
-
-        // Search first: results come back as people, with their picture and an add button.
-        Field(app.searchQuery, { app.searchPlayers(it) }, "ابحث عن صاحبك بالاسم")
-        if (app.searchQuery.trim().length >= 2) {
-            RowSpacer(8)
-            if (app.searchResults.isEmpty()) {
-                Text(
-                    if (app.searched) "مفيش حد بالاسم ده." else "بندور…",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            } else {
-                // the owner's register shows everyone; an ordinary search keeps its short list
-                val shown = if (app.searchResults.any { it.admin }) app.searchResults
-                            else app.searchResults.take(6)
-                shown.forEach { hit ->
-                    SearchRow(hit, app.busy) { app.addFriendById(hit.id) }
-                    RowSpacer(6)
-                }
-            }
-        }
-
-        RowSpacer(10)
-        Text(
-            if (app.dailyAvailable)
-                "معاك النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، وبتتاخد أول ما تفتح اللعبة"
-            else
-                "خدت النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة.",
-            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
-        )
-
-        RowSpacer(8)
-        ErrorBanner(app.error) { app.clearError() }
-        app.friendNote?.let {
-            Box(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(Palette.Mint.copy(alpha = 0.16f)).padding(12.dp)
-            ) { Text(it, color = Palette.Mint, style = MaterialTheme.typography.bodyMedium) }
-        }
-
-        RowSpacer(14)
-
-        if (app.friendRequests.isNotEmpty()) {
-            RowSpacer(14)
-            SectionTitle("طلبات صداقة (${arabicNum(app.friendRequests.size)})")
-            app.friendRequests.forEach { r ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            // Your own username: the thing a friend types to add you.
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(14.dp)
                 ) {
-                    Avatar(r.name, r.name.length, 34, url = r.avatar)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-                        if (!r.playerId.isNullOrBlank()) {
-                            Text(r.playerId, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                    Column {
+                        Text("اليوزر بتاعك", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                        RowSpacer(4)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(app.name.ifBlank { "لسه من غير يوزر" },
+                                style = MaterialTheme.typography.titleLarge, color = Palette.Gold, fontWeight = FontWeight.Black)
+                            if (app.name.isNotBlank()) {
+                                Spacer(Modifier.width(8.dp))
+                                CopyChip(app.name, size = 15)
+                            }
+                        }
+                        if (app.myPlayerId.isNotBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(app.myPlayerId, style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
+                                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                                Spacer(Modifier.width(8.dp))
+                                CopyChip(app.myPlayerId, size = 15)
+                            }
                         }
                     }
-                    Text("أضفه", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.clickable(enabled = !app.busy) { app.addFriendById(r.id) }.padding(6.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("تجاهل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                        modifier = Modifier.clickable(enabled = !app.busy) { app.ignoreFriend(r.id) }.padding(6.dp))
                 }
-                RowSpacer(6)
             }
-        }
 
-        // Send to one friend, or select all and send to everyone in one go.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("الأصدقاء (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
-                color = Palette.Text, modifier = Modifier.weight(1f))
-            Text(
-                if (app.selectedFriends.isEmpty()) "اختار الكل" else "إلغاء التحديد",
-                style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
-                modifier = Modifier.clickable {
-                    if (app.selectedFriends.isEmpty()) app.selectAllFriends() else app.clearFriendSelection()
-                }.padding(6.dp)
-            )
-        }
-        RowSpacer(6)
-        if (app.selectedFriends.isNotEmpty()) {
-            PrimaryButton(
-                "ابعت ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}",
-                enabled = !app.busy,
-                color = Palette.Gold
-            ) { app.sendCoins() }
-            RowSpacer(8)
-        }
+            // Search first: results come back as people, with their picture and an add button.
+            item {
+                Field(app.searchQuery, { app.searchPlayers(it) }, "ابحث عن صاحبك بالاسم")
+            }
+            if (app.searchQuery.trim().length >= 2) {
+                if (app.searchResults.isEmpty()) {
+                    item {
+                        Text(
+                            if (app.searched) "مفيش حد بالاسم ده." else "بندور…",
+                            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+                } else {
+                    // the owner's register shows everyone; an ordinary search keeps its short list
+                    val shown = if (app.searchResults.any { it.admin }) app.searchResults
+                                else app.searchResults.take(6)
+                    items(shown, key = { "hit-" + it.id }) { hit ->
+                        SearchRow(hit, app.busy) { app.addFriendById(hit.id) }
+                    }
+                }
+            }
 
-        if (app.friends.isEmpty()) {
-            Text(
-                if (app.friendsLoaded) "لسه مفيش أصدقاء. اكتب يوزر صاحبك فوق وضيفه."
-                else "بنجيب القايمة…",
-                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(app.friends, key = { it.id }) { f ->
+            item {
+                Text(
+                    if (app.dailyAvailable)
+                        "معاك النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، وبتتاخد أول ما تفتح اللعبة"
+                    else
+                        "خدت النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة.",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
+                )
+            }
+
+            item { ErrorBanner(app.error) { app.clearError() } }
+
+            app.friendNote?.let { note ->
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(Palette.Mint.copy(alpha = 0.16f)).padding(12.dp)
+                    ) { Text(note, color = Palette.Mint, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+
+            if (app.friendRequests.isNotEmpty()) {
+                item { SectionTitle("طلبات صداقة (${arabicNum(app.friendRequests.size)})") }
+                items(app.friendRequests, key = { "req-" + it.id }) { r ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Avatar(r.name, r.name.length, 34, url = r.avatar)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                            if (!r.playerId.isNullOrBlank()) {
+                                Text(r.playerId, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                            }
+                        }
+                        Text("أضفه", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.clickable(enabled = !app.busy) { app.addFriendById(r.id) }.padding(6.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("تجاهل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                            modifier = Modifier.clickable(enabled = !app.busy) { app.ignoreFriend(r.id) }.padding(6.dp))
+                    }
+                }
+            }
+
+            // Send to one friend, or select all and send to everyone in one go.
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("الأصدقاء (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
+                        color = Palette.Text, modifier = Modifier.weight(1f))
+                    Text(
+                        if (app.selectedFriends.isEmpty()) "اختار الكل" else "إلغاء التحديد",
+                        style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
+                        modifier = Modifier.clickable {
+                            if (app.selectedFriends.isEmpty()) app.selectAllFriends() else app.clearFriendSelection()
+                        }.padding(6.dp)
+                    )
+                }
+            }
+            if (app.selectedFriends.isNotEmpty()) {
+                item {
+                    PrimaryButton(
+                        "ابعت ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}",
+                        enabled = !app.busy,
+                        color = Palette.Gold
+                    ) { app.sendCoins() }
+                }
+            }
+
+            if (app.friends.isEmpty()) {
+                item {
+                    Text(
+                        if (app.friendsLoaded) "لسه مفيش أصدقاء. اكتب يوزر صاحبك فوق وضيفه."
+                        else "بنجيب القايمة…",
+                        style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
+                    )
+                }
+            } else {
+                items(app.friends, key = { "friend-" + it.id }) { f ->
                     FriendRow(
                         f = f,
                         selected = f.id in app.selectedFriends,
@@ -223,23 +237,21 @@ fun FriendsScreen(app: AppState) {
                     )
                 }
             }
-        }
 
-        if (app.blockedFriends.isNotEmpty()) {
-            RowSpacer(14)
-            SectionTitle("محجوبين")
-            app.blockedFriends.forEach { b ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(b.name, style = MaterialTheme.typography.titleMedium, color = Palette.TextDim,
-                        modifier = Modifier.weight(1f))
-                    Text("فك البلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
-                        modifier = Modifier.clickable(enabled = !app.busy) { app.unblockFriend(b.id) }.padding(6.dp))
+            if (app.blockedFriends.isNotEmpty()) {
+                item { SectionTitle("محجوبين") }
+                items(app.blockedFriends, key = { "blocked-" + it.id }) { b ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(b.name, style = MaterialTheme.typography.titleMedium, color = Palette.TextDim,
+                            modifier = Modifier.weight(1f))
+                        Text("فك البلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
+                            modifier = Modifier.clickable(enabled = !app.busy) { app.unblockFriend(b.id) }.padding(6.dp))
+                    }
                 }
-                RowSpacer(6)
             }
         }
     }
