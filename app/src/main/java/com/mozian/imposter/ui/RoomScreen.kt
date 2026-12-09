@@ -209,7 +209,7 @@ private fun Lobby(app: AppState, s: RoomState) {
                 Spacer(Modifier.width(8.dp))
                 CopyChip(s.room.code, size = 16)
             }
-            Text("${s.room.roundSeconds / 60} دقايق · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
+            Text("${arabicNum(s.room.roundSeconds / 60)} دقيقة · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
     }
@@ -596,7 +596,7 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
     val r = s.round ?: return
     val req = r.voteRequest
     if (req == null) {
-        if (!s.me.isOwner) return
+        // Any player can ask for the early vote; it only opens when the room's majority agrees.
         GhostButton("خلص اللعبة بدري · تصويت") { app.clearError(); app.requestEarly() }
         return
     }
@@ -610,7 +610,8 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
             Text("${arabicNum(req.yes)} موافق · ${arabicNum(req.no)} رافض · محتاجين ${arabicNum(req.needed)}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(8)
-            // Every player in the room, with the answer he gave, so nobody is left guessing.
+            // The player who asked sees every answer; everyone else sees the count above.
+            if (req.by == s.me.userId || s.me.isOwner) {
             s.players.filter { it.isActive }.forEach { p ->
                 val c = req.consents.firstOrNull { it.userId == p.userId }
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -626,6 +627,7 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
                         color = when (c?.yes) { true -> Palette.Mint; false -> Palette.Crimson; null -> Palette.TextDim }
                     )
                 }
+            }
             }
             RowSpacer(10)
             when (req.myConsent) {
@@ -730,7 +732,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
             Text("${s.room.name} · كود ${s.room.code}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             RowSpacer(2)
             Text(
-                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${arabicNum(s.room.roundSeconds / 60)} دقايق · ${arabicNum(s.players.size)} لاعبين",
+                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${arabicNum(s.room.roundSeconds / 60)} دقيقة · ${arabicNum(s.players.size)} لاعبين",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
             RowSpacer(14)

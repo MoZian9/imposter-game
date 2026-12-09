@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -112,7 +113,7 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-            Text("${r.players} لاعبين · ${r.roundSeconds / 60} دقايق · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
+            Text("${r.players} لاعبين · ${arabicNum(r.roundSeconds / 60)} دقيقة · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
         if (r.hasPassword) Text("🔒", fontSize = 16.sp)
@@ -167,6 +168,8 @@ fun CreateRoomSheet(
     var playersText by remember { mutableStateOf(initialMaxPlayers.toString()) }
     var impCount by remember { mutableStateOf(initialImposters) }
     var customTime by remember { mutableStateOf(initialCustomTime) }
+    // No pick means every category; the server draws from the whole list then.
+    var pickedCats by remember { mutableStateOf(setOf<String>()) }
     var locked by remember { mutableStateOf(initialLocked) }
     var localError by remember { mutableStateOf<String?>(null) }
     val maxPlayers = playersText.trim().toIntOrNull() ?: 0
@@ -198,18 +201,36 @@ fun CreateRoomSheet(
             Label("وقت الجولة")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(300, 600, 900, 1200).forEach { sec ->
-                    Choice("${arabicNum(sec / 60)} دقايق", seconds == sec && customTime.isBlank(), Modifier.weight(1f)) {
+                    Choice("${arabicNum(sec / 60)} دقيقة", seconds == sec && customTime.isBlank(), Modifier.weight(1f)) {
                         seconds = sec; customTime = ""
                     }
                 }
             }
             RowSpacer(8)
             Field(customTime, { latinDigits(it).filter { ch -> ch.isDigit() }.take(3) },
-                "أو اكتب الوقت بالدقايق", keyboard = 2)
+                "أو اكتب الوقت بالدقيقة", keyboard = 2)
             // Every line under a field keeps its space whether or not it has something to say,
             // so the sheet never changes height while he types.
             NoteSpace(if (customTime.isNotBlank() && (minutes < 1 || minutes > 120))
                 "الوقت من دقيقة لـ ١٢٠ دقيقة." else null, Palette.Crimson)
+            RowSpacer(8)
+
+            Label("الفئات")
+            WordCategories.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { c ->
+                        CategoryChip(c, c in pickedCats, Modifier.weight(1f)) {
+                            pickedCats = if (c in pickedCats) pickedCats - c else pickedCats + c
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+                RowSpacer(6)
+            }
+            Text(
+                if (pickedCats.isEmpty()) "من غير ما تختار حاجة، الكلمات بتيجي من كل الفئات."
+                else "هتلعب بكلمات ${arabicNum(pickedCats.size)} فئة.",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(8)
 
             // Any headcount he wants, typed: he may have exactly five friends.
@@ -257,7 +278,8 @@ fun CreateRoomSheet(
                 } else {
                     localError = null
                     app.createRoom(roomName, mode, minutes * 60,
-                        if (locked) password.ifBlank { null } else null, isPublic, maxPlayers, impCount)
+                        if (locked) password.ifBlank { null } else null, isPublic, maxPlayers, impCount,
+                        pickedCats.toList())
                     close()
                 }
             }
@@ -336,4 +358,26 @@ private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifie
 fun latinDigits(s: String): String {
     val ar = "٠١٢٣٤٥٦٧٨٩"
     return s.map { ch -> if (ch in ar) ('0' + ar.indexOf(ch)) else ch }.joinToString("")
+}
+
+/** The categories that actually hold words right now. */
+val WordCategories = listOf(
+    "حاجات ويوميات", "أكل وشرب", "أماكن", "سينما ومسلسلات", "أغاني ومطربين",
+    "ممثلين", "لاعبين", "حاجات في البيت", "حاجات كهربائية"
+)
+
+/** A category he can turn on and off when he makes the room. */
+@Composable
+private fun CategoryChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier.clip(RoundedCornerShape(14.dp))
+            .background(if (selected) Palette.Gold else Palette.SurfaceHi)
+            .border(1.dp, if (selected) Palette.Gold else Color.Transparent, RoundedCornerShape(14.dp))
+            .clickable { onClick() }.padding(horizontal = 6.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, fontSize = 13.sp, maxLines = 2,
+            textAlign = TextAlign.Center,
+            color = if (selected) Palette.BgDeep else Palette.Text, fontWeight = FontWeight.Bold)
+    }
 }

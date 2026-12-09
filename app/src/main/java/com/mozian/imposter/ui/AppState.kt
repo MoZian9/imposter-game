@@ -359,7 +359,8 @@ class AppState(val api: Api) {
     }, { rooms = it })
 
     fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean,
-                   maxPlayers: Int = 12, imposterCount: Int = 1) = run({
+                   maxPlayers: Int = 12, imposterCount: Int = 1,
+                   categories: List<String> = emptyList()) = run({
         api.rpc("imp_create_room", JSONObject()
             .put("p_name", roomName.ifBlank { "روم" })
             .put("p_mode", mode)
@@ -367,7 +368,9 @@ class AppState(val api: Api) {
             .put("p_password", password ?: JSONObject.NULL)
             .put("p_is_public", isPublic)
             .put("p_max_players", maxPlayers)
-            .put("p_imposter_count", imposterCount))
+            .put("p_imposter_count", imposterCount)
+            // No pick means every category: the server draws from the whole list.
+            .put("p_categories", if (categories.isEmpty()) JSONObject.NULL else org.json.JSONArray(categories)))
     }, {
         val id = it.optString("room_id")
         api.saveRoom(id)

@@ -376,4 +376,31 @@ class SnapshotTest {
         )
         ImposterTheme { RoomScreen(a, "r1") }
     }
+
+    /** The create sheet with the category picker he asked for. */
+    @Test
+    fun createRoomCategories() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(10.dp)) {
+                com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
+            }
+        }
+    }
+
+    /** A player who is not the owner asking for the early vote, and the answers he can see. */
+    @Test
+    fun earlyVoteFromPlayer() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val req = com.mozian.imposter.data.VoteRequest(
+            by = "u2", needed = 2, yes = 1, no = 1, myConsent = null,
+            consents = listOf(com.mozian.imposter.data.Consent("u2", true),
+                com.mozian.imposter.data.Consent("u3", false))
+        )
+        val st = roomState(round("turns", null).copy(voteRequest = req))
+        a.state = st.copy(me = Me("u2", false, 80))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
 }
