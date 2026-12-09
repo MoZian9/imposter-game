@@ -83,15 +83,17 @@ data class PublicRoom(
     val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String
 )
 
-data class Friend(val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?)
+data class Friend(val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?, val playerId: String? = null)
 
 data class PlayerHit(
-    val id: String, val name: String, val avatar: String?, val isFriend: Boolean, val blocked: Boolean
+    val id: String, val name: String, val avatar: String?, val isFriend: Boolean, val blocked: Boolean,
+    val playerId: String? = null
 )
 
 data class FriendsData(
     val myName: String, val balance: Int, val sendAmount: Int, val dailyAmount: Int,
-    val dailyAvailable: Boolean, val friends: List<Friend>, val blocked: List<Friend>
+    val dailyAvailable: Boolean, val friends: List<Friend>, val blocked: List<Friend>,
+    val myPlayerId: String? = null
 )
 
 object Parse {
@@ -197,7 +199,7 @@ object Parse {
             for (i in 0 until a.length()) {
                 val f = a.optJSONObject(i) ?: continue
                 out.add(Friend(f.optString("id"), f.str("name") ?: "لاعب", f.str("avatar"),
-                    f.optBoolean("can_send"), f.str("last_sent_at")))
+                    f.optBoolean("can_send"), f.str("last_sent_at"), f.str("player_id")))
             }
             return out
         }
@@ -205,7 +207,8 @@ object Parse {
             myName = me.str("name") ?: "", balance = me.optInt("balance", 0),
             sendAmount = o.optInt("send_amount", 20), dailyAmount = o.optInt("daily_amount", 100),
             dailyAvailable = o.optBoolean("daily_available", false),
-            friends = list("friends"), blocked = list("blocked")
+            friends = list("friends"), blocked = list("blocked"),
+            myPlayerId = me.str("player_id")
         )
     }
 
@@ -214,7 +217,7 @@ object Parse {
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
             out.add(PlayerHit(o.optString("id"), o.str("name") ?: "لاعب", o.str("avatar"),
-                o.optBoolean("is_friend"), o.optBoolean("blocked")))
+                o.optBoolean("is_friend"), o.optBoolean("blocked"), o.str("player_id")))
         }
         return out
     }

@@ -82,8 +82,11 @@ fun FriendsScreen(app: AppState) {
                 Text(app.name.ifBlank { "لسه من غير يوزر" },
                     style = MaterialTheme.typography.titleLarge, color = Palette.Gold, fontWeight = FontWeight.Black)
                 RowSpacer(4)
-                Text("أي حد يضيفك بكتابة اليوزر ده عندنا.",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                if (app.myPlayerId.isNotBlank()) {
+                    RowSpacer(2)
+                    Text(app.myPlayerId, style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
+                        fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                }
             }
         }
 
@@ -223,7 +226,8 @@ private fun FriendRow(
         Column(Modifier.weight(1f)) {
             Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             Text(
-                if (f.canSend) "تقدر تبعتله ٢٠ Coin" else "بعتهوله من أقل من ٢٤ ساعة",
+                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ٢٠ Coin" else "بعتهوله من أقل من ٢٤ ساعة")
+                    .joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
         }
@@ -267,8 +271,12 @@ private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
     ) {
         Avatar(hit.name, hit.name.length, 38, url = hit.avatar)
         Spacer(Modifier.width(10.dp))
-        Text(hit.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
-            modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(hit.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+            if (!hit.playerId.isNullOrBlank()) {
+                Text(hit.playerId, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            }
+        }
         val (label, tint) = when {
             hit.blocked -> "محجوب" to Palette.Danger
             hit.isFriend -> "صديق ✓" to Palette.Mint

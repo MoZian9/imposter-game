@@ -217,9 +217,6 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Text("هنبعت كود على إيميلك، وبعدها تكتب الباسورد الجديد.",
-            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-        RowSpacer(8)
         GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
         RowSpacer(24)
         ErrorBanner(app.error)

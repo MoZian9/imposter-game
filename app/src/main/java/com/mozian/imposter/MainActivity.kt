@@ -24,6 +24,7 @@ import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
+import com.mozian.imposter.ui.ProfileScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
 import com.mozian.imposter.ui.ResetScreen
@@ -79,12 +80,13 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
     BackHandler(enabled = app.screen is Screen.Room ||
         (app.screen is Screen.Settings && !app.nameBlocked) || app.screen is Screen.Reset ||
-        app.screen is Screen.Friends) {
+        app.screen is Screen.Friends || app.screen is Screen.Profile) {
         when (app.screen) {
             is Screen.Reset -> app.screen = Screen.Auth
             is Screen.Room -> app.leaveRoom()
             is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
             is Screen.Friends -> app.backToHome()
+            is Screen.Profile -> app.backToHome()
             else -> Unit
         }
     }
@@ -103,6 +105,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
                 }
                 is Screen.Room -> RoomScreen(app, s.id)
                 is Screen.Friends -> FriendsScreen(app)
+                is Screen.Profile -> ProfileScreen(app)
             }
             }
         }

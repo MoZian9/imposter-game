@@ -52,11 +52,14 @@ fun HomeScreen(app: AppState) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Wordmark(118)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Column(
+                Modifier.weight(1f).padding(start = 12.dp)
+                    .clickable { app.clearError(); app.screen = Screen.Profile }
+            ) {
                 Text("أهلاً", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             }
-            CoinPill(app.balance) { app.openFriends() }
+            CoinPill(app.balance)
             Box(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(Palette.Surface).clickable { app.screen = Screen.Settings },

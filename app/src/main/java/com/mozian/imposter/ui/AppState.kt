@@ -27,6 +27,7 @@ sealed class Screen {
     data object Settings : Screen()
     data object Reset : Screen()
     data object Friends : Screen()
+    data object Profile : Screen()
 }
 
 fun arabicError(key: String): String = when (key) {
@@ -99,6 +100,8 @@ class AppState(val api: Api) {
     var friendsLoaded by mutableStateOf(false)
     var selectedFriends by mutableStateOf<Set<String>>(emptySet())
     var friendNote by mutableStateOf<String?>(null)
+    // The public id every player has, his own shown on his profile.
+    var myPlayerId by mutableStateOf("")
     // Search first, then add from the result: the row already is the person.
     var searchResults by mutableStateOf<List<PlayerHit>>(emptyList())
     var searchQuery by mutableStateOf("")
@@ -126,6 +129,7 @@ class AppState(val api: Api) {
 
     private fun applyProfile(p: JSONObject) {
         balance = p.optInt("balance", balance)
+        myPlayerId = p.str("player_id") ?: myPlayerId
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
             screen = Screen.Settings
@@ -294,6 +298,16 @@ class AppState(val api: Api) {
         done()
     })
 
+    /** The id and the name as the server has them, for the profile page. */
+    fun refreshProfile() = run({
+        api.rpc("imp_profile", JSONObject())
+    }, { p ->
+        myPlayerId = p.str("player_id") ?: myPlayerId
+        balance = p.optInt("balance", balance)
+        p.str("display_name")?.takeIf { it.isNotBlank() }?.let { name = it }
+        p.str("avatar")?.let { avatar = it }
+    })
+
     fun refreshBalance() {
         scope.launch { try { balance = api.rpc("imp_balance", JSONObject()).optInt("balance", balance) } catch (_: Throwable) {} }
     }
@@ -412,6 +426,7 @@ class AppState(val api: Api) {
         dailyAvailable = d.dailyAvailable
         balance = d.balance
         if (d.myName.isNotBlank()) name = d.myName
+        d.myPlayerId?.let { myPlayerId = it }
         friendsLoaded = true
         // a selection only keeps friends who can still be paid today
         selectedFriends = selectedFriends.filter { id -> d.friends.any { it.id == id && it.canSend } }.toSet()
