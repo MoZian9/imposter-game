@@ -34,6 +34,23 @@ import com.mozian.imposter.data.UpdateRun
 import com.mozian.imposter.data.UpdateService
 import com.mozian.imposter.data.Updater
 
+/** How often the app looks for a newer build on its own, with nobody tapping anything. */
+internal const val UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L
+
+/**
+ * The loop behind that promise: wait the interval, ask once, wait again. It is a plain function so
+ * the interval can be tested on a fake clock instead of by waiting ten real minutes.
+ */
+internal suspend fun updateCheckLoop(
+    sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    check: suspend () -> Unit
+) {
+    while (true) {
+        sleep(UPDATE_CHECK_INTERVAL_MS)
+        check()
+    }
+}
+
 /**
  * The update card. It only exists when the server says there is a newer build than this one, and
  * the download runs in a foreground service so leaving the screen or the app does not stop it.
@@ -42,12 +59,7 @@ import com.mozian.imposter.data.Updater
 @Composable
 fun UpdateGate(app: AppState) {
     // The card must appear on its own: a quiet look every ten minutes, no tap needed.
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(10 * 60 * 1000L)
-            app.requestUpdateCheck()
-        }
-    }
+    LaunchedEffect(Unit) { updateCheckLoop { app.requestUpdateCheck() } }
     val api = app.api
     val ctx = LocalContext.current
     val updater = remember { Updater(ctx, api) }
@@ -68,18 +80,11 @@ fun UpdateGate(app: AppState) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
                 canInstall = updater.canInstall()
-                if (System.currentTimeMillis() - lastCheckAt > 15 * 60 * 1000L) recheck++
+                if (System.currentTimeMillis() - lastCheckAt > UPDATE_CHECK_INTERVAL_MS) recheck++
             }
         }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(15 * 60 * 1000L)
-            recheck++
-        }
     }
 
     LaunchedEffect(app.checkRequested, recheck) {

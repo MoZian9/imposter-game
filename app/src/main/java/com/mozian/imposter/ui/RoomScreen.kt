@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,8 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -94,6 +97,7 @@ fun RoomScreen(app: AppState, roomId: String) {
     val now = ticker()
     val remaining = (s.round?.phaseEndsAt ?: 0L) - (now + app.api.clockSkewMs)
     var showSettings by remember { mutableStateOf(false) }
+    var showChat by remember { mutableStateOf(false) }
 
     // The room's own sounds: a new round, the end of it, and the turn moving to the next player.
     // Opening a room mid-round is not a start, so the first look only records where the room is.
@@ -170,6 +174,7 @@ fun RoomScreen(app: AppState, roomId: String) {
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             ErrorBanner(app.error) { app.clearError() }
+            EarlyResultNotice(s, now)
             RowSpacer(8)
             when (s.round?.phase) {
                 null -> Lobby(app, s)
@@ -189,9 +194,58 @@ fun RoomScreen(app: AppState, roomId: String) {
         }
 
         // once the room is over the chat has nothing left to carry, and the breakdown needs the space
-        if (s.room.status != "ended") ChatBar(app, s)
+        if (s.room.status != "ended") ChatBar(app, s, openHistory = { showChat = true })
     }
     if (showSettings) RoomSettingsSheet(app, s, close = { showSettings = false })
+    if (showChat) ChatHistorySheet(s, close = { showChat = false })
+    }
+}
+
+/**
+ * The whole room's chat, from the first line of the room up to now. Preset lines clear themselves
+ * after five seconds, so what is left here is what people actually wrote.
+ */
+@Composable
+internal fun ChatHistorySheet(s: RoomState, close: () -> Unit) {
+    // opens at the newest line and scrolls up freely from there
+    val st = remember { androidx.compose.foundation.lazy.LazyListState(
+        firstVisibleItemIndex = (s.messages.size - 1).coerceAtLeast(0)) }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)).clickable { close() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp).fillMaxHeight(0.82f)
+                .clip(RoundedCornerShape(26.dp)).background(Palette.Surface).clickable { }.padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("الشات", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
+                Spacer(Modifier.weight(1f))
+                Text("من أول الروم · ${arabicNum(s.messages.size)} رسالة",
+                    style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+            }
+            RowSpacer(10)
+            if (s.messages.isEmpty()) {
+                Text("لسه محدش كتب حاجة.", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            } else {
+                LazyColumn(state = st, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(s.messages) { m ->
+                        if (m.system) {
+                            Text(m.text, style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                        } else {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(Palette.SurfaceHi).padding(horizontal = 10.dp, vertical = 7.dp)) {
+                                Text(m.name, style = MaterialTheme.typography.labelSmall, color = Palette.TextDim)
+                                Text(m.text, style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+                            }
+                        }
+                    }
+                }
+            }
+            RowSpacer(10)
+            GhostButton("اقفل") { close() }
+        }
     }
 }
 
@@ -400,7 +454,8 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         RowSpacer(4)
         Text("دوس لو خلصت كلمتك، الدور بيروح للي بعدك.",
             style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-    } else if (mine && r.answers.none { it.userId == s.me.userId }) {
+    } else if (mine) {
+        // the turn comes back around, so he answers again on his next turn
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
         Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         RowSpacer(6)
@@ -651,12 +706,51 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
     }
 }
 
+/**
+ * The room's answer to an early-vote request. Everyone in the room sees it, and it clears itself
+ * after five seconds so it never sits on the screen.
+ */
 @Composable
-private fun ChatBar(app: AppState, s: RoomState) {
+private fun EarlyResultNotice(s: RoomState, now: Long) {
+    val er = s.round?.earlyResult ?: return
+    val start = remember(er.atMs) { now }
+    if (now - start > 5000) return
+    val accent = if (er.opened) Palette.Mint else Palette.Crimson
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Palette.Surface).padding(14.dp)
+    ) {
+        Column {
+            Text(if (er.opened) "الروم وافق على التصويت البدري" else "التصويت البدري اترفض",
+                style = MaterialTheme.typography.titleMedium, color = accent)
+            RowSpacer(4)
+            Text(
+                if (er.opened) "وقفنا وقت الروم وبدأنا نصوّت على مين الجاسوس"
+                else "${arabicNum(er.yes)} موافق و${arabicNum(er.no)} رافض · محتاجين ${arabicNum(er.needed)} · اللعبة مكمّلة",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            if (er.by == s.me.userId || s.me.isOwner) {
+                RowSpacer(8)
+                s.players.filter { it.isActive }.forEach { p ->
+                    val c = er.consents.firstOrNull { it.userId == p.userId }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(p.name, style = MaterialTheme.typography.bodyMedium, color = Palette.Text,
+                            modifier = Modifier.weight(1f))
+                        Text(when (c?.yes) { true -> "موافق ✓"; false -> "رافض ✕"; null -> "ما ردش" },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = when (c?.yes) { true -> Palette.Mint; false -> Palette.Crimson; null -> Palette.TextDim })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
         val last = s.messages.takeLast(3)
         if (last.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).clickable { openHistory() }) {
                 last.forEach { m ->
                     if (m.system) {
                         // The room speaking, not a player: a player walking out, and who decides now.
@@ -668,6 +762,10 @@ private fun ChatBar(app: AppState, s: RoomState) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
                     }
                 }
+                // everything said since the room opened is one tap away, and it scrolls
+                Text("اضغط تشوف الشات كله · ${arabicNum(s.messages.size)} رسالة",
+                    style = MaterialTheme.typography.labelSmall, color = Palette.TextDim,
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             }
         }
         // The together room talks out loud, and this is its written surface: type anything.

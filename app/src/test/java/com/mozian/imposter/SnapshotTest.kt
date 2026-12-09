@@ -403,4 +403,51 @@ class SnapshotTest {
         a.state = st.copy(me = Me("u2", false, 80))
         ImposterTheme { RoomScreen(a, "r1") }
     }
+
+    /** The room's answer to an early vote. Everyone sees it, and it clears itself after five seconds. */
+    @Test
+    fun earlyVoteApproved() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val er = com.mozian.imposter.data.EarlyResult(
+            by = "u2", opened = true, yes = 2, no = 1, needed = 2, atMs = System.currentTimeMillis(),
+            consents = listOf(com.mozian.imposter.data.Consent("u1", true),
+                com.mozian.imposter.data.Consent("u2", true),
+                com.mozian.imposter.data.Consent("u3", false)))
+        val st = roomState(round("voting", null).copy(earlyResult = er, votedCount = 1))
+        a.state = st.copy(me = Me("u1", true, 100))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    @Test
+    fun earlyVoteRefused() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val er = com.mozian.imposter.data.EarlyResult(
+            by = "u2", opened = false, yes = 1, no = 2, needed = 2, atMs = System.currentTimeMillis(),
+            consents = listOf(com.mozian.imposter.data.Consent("u1", false),
+                com.mozian.imposter.data.Consent("u2", true),
+                com.mozian.imposter.data.Consent("u3", false)))
+        val st = roomState(round("turns", null).copy(earlyResult = er))
+        a.state = st.copy(me = Me("u2", false, 80))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    /** The whole chat from the start of the room, scrollable, with what each player wrote on his turn. */
+    @Test
+    fun chatHistory() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val msgs = listOf(
+            com.mozian.imposter.data.ChatMessage("u1", "محمد", "نبدأ؟", 0L),
+            com.mozian.imposter.data.ChatMessage("u2", "سارة", "استنوا هجيب صاحبي", 0L),
+            com.mozian.imposter.data.ChatMessage("u3", "أحمد", "حاجة بنشوفها كل يوم", 0L),
+            com.mozian.imposter.data.ChatMessage("u2", "سارة", "كوباية", 0L),
+            com.mozian.imposter.data.ChatMessage("u1", "محمد", "الكلام ده في الشات فضل", 0L),
+            com.mozian.imposter.data.ChatMessage("u3", "أحمد", "أحمد خرج من الروم. تقدر تقفل الروم من الإعدادات.", 0L, system = true)
+        )
+        val st = roomState(round("turns", null)).copy(messages = msgs)
+        a.state = st
+        ImposterTheme { com.mozian.imposter.ui.ChatHistorySheet(st, close = {}) }
+    }
 }

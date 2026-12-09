@@ -41,6 +41,10 @@ data class VoteRequest(val by: String?, val needed: Int, val yes: Int, val no: I
                        /** Every player who has answered, and how. */
                        val consents: List<Consent> = emptyList())
 
+/** What the room decided about an early vote. It is shown for a few seconds and then gone. */
+data class EarlyResult(val by: String?, val opened: Boolean, val yes: Int, val no: Int, val needed: Int,
+                       val atMs: Long, val consents: List<Consent> = emptyList())
+
 data class TurnEntry(val userId: String, val name: String, val avatar: String?)
 
 data class Answer(val userId: String, val text: String)
@@ -70,6 +74,7 @@ data class RoundState(
     val answers: List<Answer>, val myVote: String?, val votedCount: Int,
     val earlyCount: Int, val earlyNeeded: Int, val iRequestedEarly: Boolean,
     val voteRequest: VoteRequest? = null,
+    val earlyResult: EarlyResult? = null,
     val word: String?, val category: String?, val result: RoundResult?
 ) {
     val isImposter: Boolean get() = myRole == "imposter"
@@ -192,6 +197,14 @@ object Parse {
             voteRequest = r.optJSONObject("vote_request")?.let {
                 VoteRequest(it.str("by"), it.optInt("needed", 1), it.optInt("yes", 0), it.optInt("no", 0),
                     if (it.has("my_consent") && !it.isNull("my_consent")) it.optBoolean("my_consent") else null,
+                    (0 until (it.optJSONArray("consents")?.length() ?: 0)).map { i ->
+                        val c = it.optJSONArray("consents")!!.optJSONObject(i)
+                        Consent(c.optString("user_id"), c.optBoolean("yes"))
+                    })
+            },
+            earlyResult = r.optJSONObject("early_result")?.let {
+                EarlyResult(it.str("by"), it.optBoolean("opened"), it.optInt("yes", 0), it.optInt("no", 0),
+                    it.optInt("needed", 1), it.optLong("at_ms"),
                     (0 until (it.optJSONArray("consents")?.length() ?: 0)).map { i ->
                         val c = it.optJSONArray("consents")!!.optJSONObject(i)
                         Consent(c.optString("user_id"), c.optBoolean("yes"))
