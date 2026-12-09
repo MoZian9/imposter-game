@@ -152,6 +152,17 @@ class SnapshotTest {
     }
 
     @Test
+    fun createRoomTwoPlayers() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
+                com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialMaxPlayers = 2, initialCustomTime = "7")
+            }
+        }
+    }
+
+    @Test
     fun createRoomChoices() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }

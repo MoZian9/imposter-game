@@ -87,13 +87,21 @@ fun FriendsScreen(app: AppState) {
             Column {
                 Text("اليوزر بتاعك", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 RowSpacer(4)
-                Text(app.name.ifBlank { "لسه من غير يوزر" },
-                    style = MaterialTheme.typography.titleLarge, color = Palette.Gold, fontWeight = FontWeight.Black)
-                RowSpacer(4)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(app.name.ifBlank { "لسه من غير يوزر" },
+                        style = MaterialTheme.typography.titleLarge, color = Palette.Gold, fontWeight = FontWeight.Black)
+                    if (app.name.isNotBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        CopyChip(app.name, size = 15)
+                    }
+                }
                 if (app.myPlayerId.isNotBlank()) {
-                    RowSpacer(2)
-                    Text(app.myPlayerId, style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
-                        fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.myPlayerId, style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
+                            fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Spacer(Modifier.width(8.dp))
+                        CopyChip(app.myPlayerId, size = 15)
+                    }
                 }
             }
         }
@@ -264,16 +272,18 @@ private fun FriendRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1)
-                if (!f.playerId.isNullOrBlank()) {
-                    Spacer(Modifier.width(6.dp))
-                    CopyChip(f.playerId, size = 12)
-                }
+                Spacer(Modifier.width(6.dp))
+                CopyChip(f.name, size = 12)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "بعتهوله من أقل من ٢٤ ساعة",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1
                 )
+                if (!f.playerId.isNullOrBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    CopyChip(f.playerId, size = 12)
+                }
                 Spacer(Modifier.width(8.dp))
                 Text("شيل", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
                     modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))

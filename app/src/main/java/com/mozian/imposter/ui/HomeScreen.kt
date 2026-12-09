@@ -146,11 +146,13 @@ fun CreateRoomSheet(
     var seconds by remember { mutableStateOf(300) }
     var password by remember { mutableStateOf("") }
     var isPublic by remember { mutableStateOf(true) }
-    var maxPlayers by remember { mutableStateOf(initialMaxPlayers) }
+    var playersText by remember { mutableStateOf(initialMaxPlayers.toString()) }
     var impCount by remember { mutableStateOf(initialImposters) }
     var customTime by remember { mutableStateOf(initialCustomTime) }
     var locked by remember { mutableStateOf(initialLocked) }
     var localError by remember { mutableStateOf<String?>(null) }
+    val maxPlayers = playersText.trim().toIntOrNull() ?: 0
+    val playersOk = maxPlayers >= 1
     val typedMinutes = customTime.trim().toIntOrNull()
     val minutes = if (customTime.isBlank()) seconds / 60 else (typedMinutes ?: -1)
     val impLimit = imposterLimitFor(maxPlayers)
@@ -193,14 +195,20 @@ fun CreateRoomSheet(
             }
             RowSpacer(8)
 
-            Label("أقصى عدد لاعبين: ${arabicNum(maxPlayers)}")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(3, 4, 6, 8, 12, 16, 20).forEach { n ->
-                    Choice(arabicNum(n), maxPlayers == n, Modifier.weight(1f)) {
-                        maxPlayers = n
-                        if (impCount > imposterLimitFor(n)) impCount = imposterLimitFor(n)
-                    }
-                }
+            // Any headcount he wants, typed: he may have exactly five friends.
+            Field(playersText, { v ->
+                playersText = v.filter { it.isDigit() }.take(3)
+                val n = playersText.trim().toIntOrNull() ?: 0
+                if (n >= 1 && impCount > imposterLimitFor(n)) impCount = imposterLimitFor(n)
+            }, "أقصى عدد لاعبين", keyboard = 2)
+            if (playersText.isNotBlank() && !playersOk) {
+                RowSpacer(4)
+                Text("اكتب عدد لاعبين أكبر من صفر.", style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
+            } else if (maxPlayers in 1..2) {
+                // A hint, not a block: he can still make the room, it just cannot open yet.
+                RowSpacer(4)
+                Text("الروم محتاجة ٣ لاعبين على الأقل تفتح.", style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.TextDim)
             }
             RowSpacer(8)
 
@@ -229,7 +237,9 @@ fun CreateRoomSheet(
             }
             PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
                 // The minutes he types are the minutes the room runs: nothing rounds them.
-                if (minutes < 1 || minutes > 120) {
+                if (!playersOk) {
+                    localError = "اكتب عدد لاعبين أكبر من صفر."
+                } else if (minutes < 1 || minutes > 120) {
                     localError = "الوقت من دقيقة لـ ١٢٠ دقيقة."
                 } else {
                     localError = null
