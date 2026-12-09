@@ -59,6 +59,18 @@ fun AuthScreen(app: AppState) {
             // His own line, character for character as he wrote it
             Text("Who Is The Imposter? \uD83D\uDD75\uD83C\uDFFB\u200D\u2642", style = MaterialTheme.typography.bodyLarge,
                 color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (app.accountDeleted) {
+                RowSpacer(14)
+                Box(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Palette.Mint.copy(alpha = 0.14f)).padding(12.dp)
+                ) {
+                    Text(
+                        "اتمسح حسابك خلاص. لو سجلت تاني بنفس الإيميل، هتبقى حساب جديد من الأول.",
+                        style = MaterialTheme.typography.bodyMedium, color = Palette.Mint
+                    )
+                }
+            }
             RowSpacer(28)
 
             Row(
@@ -126,13 +138,16 @@ fun TabButton(text: String, selected: Boolean, modifier: Modifier = Modifier, on
 }
 
 @Composable
-fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) {
+fun SettingsScreen(app: AppState, preview: Boolean = false,
+                   scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
+                   onDone: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var pass by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
     var saved by remember { mutableStateOf(false) }
     var showContact by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
     LaunchedEffect(saved) {
         if (saved) { kotlinx.coroutines.delay(5000); saved = false }
     }
@@ -147,7 +162,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
 
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
-            .navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)
+            .navigationBarsPadding().verticalScroll(scrollState).padding(24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -250,14 +265,58 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
             GhostButton("رجوع") { onDone() }
             RowSpacer(10)
             GhostButton("خروج من الحساب") { app.signOut() }
+            RowSpacer(24)
+            Text("مسح الحساب", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+            RowSpacer(6)
+            Text("مسح الحساب بيمسح كل حاجة فيه للأبد، ومفيش رجوع.", style = MaterialTheme.typography.bodyMedium,
+                color = Palette.TextDim)
+            RowSpacer(8)
+            GhostButton("مسح الحساب") { app.clearError(); showDelete = true }
         }
         RowSpacer(18)
         CreditLine()
+    }
+    if (showDelete) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { if (!app.busy) showDelete = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            DeleteAccountSheet(app, close = { showDelete = false })
+        }
     }
     if (showContact) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showContact = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
             ContactSheet(app, close = { showContact = false })
         }
+    }
+}
+
+/**
+ * The last thing between a tap and a deleted account: what goes, and that nothing brings it back.
+ */
+@Composable
+fun DeleteAccountSheet(app: AppState, close: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Palette.Surface).padding(20.dp)
+    ) {
+        Text("مسح الحساب للأبد؟", style = MaterialTheme.typography.headlineMedium, color = Palette.Crimson)
+        RowSpacer(12)
+        Text(
+            "كل حاجة في الحساب ده هتتمسح خلاص ومش هترجع تاني: اسمك، صورتك، الكوينز، الأصدقاء، وكل روم عملتها.",
+            style = MaterialTheme.typography.bodyLarge, color = Palette.Text
+        )
+        RowSpacer(10)
+        Text(
+            "لو سجلت تاني بنفس الإيميل بعد كده، هتبقى حساب جديد من الأول، مش الحساب ده.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
+        )
+        RowSpacer(16)
+        ErrorBanner(app.error) { app.clearError() }
+        PrimaryButton(
+            if (app.busy) "بنمسح…" else "امسح الحساب للأبد",
+            enabled = !app.busy, color = Palette.Crimson
+        ) { app.deleteAccount() }
+        RowSpacer(8)
+        GhostButton("إلغاء") { close() }
     }
 }

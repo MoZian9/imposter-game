@@ -431,6 +431,24 @@ class AppState(val api: Api) {
         signedIn = false; state = null; rooms = emptyList(); screen = Screen.Auth
     }
 
+    // Deleting the account for good. The server removes the account and everything inside it, so
+    // nothing of it can come back; the same address signing in later starts a brand-new account.
+    var accountDeleted by mutableStateOf(false)
+
+    fun deleteAccount() = run({
+        api.rpc("imp_delete_account", JSONObject())
+    }, {
+        stopPolling()
+        api.signOut()
+        signedIn = false; state = null; rooms = emptyList()
+        friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
+        selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
+        friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
+        avatar = null; gender = null; welcome = null
+        accountDeleted = true
+        screen = Screen.Auth
+    })
+
     fun refreshRooms() = run({
         Parse.publicRooms(api.rpcArray("imp_public_rooms", JSONObject()))
     }, { rooms = it })

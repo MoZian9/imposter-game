@@ -26,6 +26,7 @@ import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.RoomScreen
+import com.mozian.imposter.ui.DeleteAccountSheet
 import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.UpdateCard
 import androidx.compose.foundation.background
@@ -600,5 +601,23 @@ class SnapshotTest {
                 com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
             }
         }
+    }
+
+    /** The settings page bottom: where the delete-account item lives. */
+    @Test
+    fun settingsDeleteItem() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z290484"
+        ImposterTheme { SettingsScreen(a, preview = true, scrollState = androidx.compose.foundation.rememberScrollState(1400), onDone = {}) }
+    }
+
+    /** The confirmation he reads before his account goes. */
+    @Test
+    fun deleteAccountSheet() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z290484"
+        ImposterTheme { DeleteAccountSheet(a) {} }
     }
 }
