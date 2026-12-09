@@ -249,7 +249,7 @@ fun CreateRoomSheet(
                 }
             }
             RowSpacer(8)
-            GhostButton("إلغاء", close)
+            GhostButton("إلغاء", onClick = close)
         }
     }
 }
@@ -291,7 +291,7 @@ private fun JoinRoomDialog(app: AppState, close: () -> Unit) {
                 close()
             }
             RowSpacer(8)
-            GhostButton("إلغاء", close)
+            GhostButton("إلغاء", onClick = close)
         }
     }
 }

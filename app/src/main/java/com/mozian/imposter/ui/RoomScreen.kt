@@ -472,11 +472,11 @@ private fun ResultPhase(app: AppState, s: RoomState) {
     if (s.me.isOwner) {
         // Side by side, so both are on screen at once and neither hides under the chat bar.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1.4f)) {
+            Box(Modifier.weight(1.2f)) {
                 PrimaryButton("العب تاني", color = Palette.Gold) { app.startRound() }
             }
             Box(Modifier.weight(1f)) {
-                GhostButton("اقفل الروم") { app.cancelRoom(); app.leaveRoom() }
+                GhostButton("اقفل الروم", fontSize = 16.sp) { app.cancelRoom(); app.leaveRoom() }
             }
         }
     } else {

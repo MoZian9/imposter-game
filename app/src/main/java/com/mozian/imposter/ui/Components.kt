@@ -111,14 +111,14 @@ fun GoogleButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun GhostButton(text: String, onClick: () -> Unit) {
+fun GhostButton(text: String, fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified, onClick: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth().height(56.dp)
             .clip(RoundedCornerShape(14.dp))
             .border(1.dp, Palette.SurfaceHi, RoundedCornerShape(14.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
-    ) { Text(text, style = MaterialTheme.typography.titleMedium, color = Palette.Text) }
+    ) { Text(text, style = MaterialTheme.typography.titleMedium, fontSize = fontSize, color = Palette.Text, maxLines = 1) }
 }
 
 @Composable
