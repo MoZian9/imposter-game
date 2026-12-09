@@ -8,10 +8,16 @@ import com.mozian.imposter.R
 /**
  * The five room sounds, in one place so the in-room switch turns all of them off together:
  * the room starting, the room ending, the turn moving, a preset line sent, a written line sent.
+ *
+ * SoundPool decodes a sample in the background, and a play() that lands before the sample is
+ * ready is dropped silently. So a sound asked for too early is held and played the moment its
+ * sample finishes loading, instead of being lost.
  */
 object Sounds {
     private var pool: SoundPool? = null
     private val ids = HashMap<Int, Int>()
+    private val loaded = HashSet<Int>()
+    private val held = HashMap<Int, Int>()
     var enabled = true
 
     fun init(ctx: Context) {
@@ -25,6 +31,13 @@ object Sounds {
                     .build()
             )
             .build()
+        p.setOnLoadCompleteListener { pool, sampleId, status ->
+            if (status == 0) {
+                loaded.add(sampleId)
+                val waiting = held.remove(sampleId) ?: 0
+                repeat(waiting) { pool.play(sampleId, 1f, 1f, 1, 0, 1f) }
+            }
+        }
         pool = p
         listOf(R.raw.s_start, R.raw.s_end, R.raw.s_turn, R.raw.s_phrase, R.raw.s_msg).forEach {
             ids[it] = p.load(ctx, it, 1)
@@ -35,6 +48,11 @@ object Sounds {
         if (!enabled) return
         val p = pool ?: return
         val id = ids[res] ?: return
-        p.play(id, 0.9f, 0.9f, 1, 0, 1f)
+        if (id == 0) return
+        if (loaded.contains(id)) {
+            p.play(id, 1f, 1f, 1, 0, 1f)
+        } else {
+            held[id] = (held[id] ?: 0) + 1
+        }
     }
 }
