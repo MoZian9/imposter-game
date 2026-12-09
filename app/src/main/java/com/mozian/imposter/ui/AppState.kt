@@ -62,7 +62,7 @@ fun arabicError(key: String): String = when (key) {
     "no_such_player" -> "مفيش لاعب باليوزر ده"
     "self_friend" -> "ده اليوزر بتاعك"
     "not_friend" -> "ده مش من أصدقائك"
-    "not_enough_coins" -> "الكوينز مش كفاية"
+    "not_enough_coins" -> "الـ \u2066Coin\u2069 مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
     "wait" -> "بعتهوله من أقل من ٢٤ ساعة"
     "over_email_send_rate_limit" -> "لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية"
@@ -573,7 +573,7 @@ class AppState(val api: Api) {
         val sent = r.optInt("sent")
         val skipped = r.optJSONArray("skipped")?.length() ?: 0
         friendNote = if (skipped > 0) "اتبعت لـ ${arabicNum(sent)}، و${arabicNum(skipped)} لسه في الـ ٢٤ ساعة"
-                     else "اتبعت ${arabicNum(r.optInt("amount", 20))} كوين لـ ${arabicNum(sent)}"
+                     else "اتبعت ${arabicNum(r.optInt("amount", 20))} \u2066Coin\u2069 لـ ${arabicNum(sent)}"
         selectedFriends = emptySet()
     })
 

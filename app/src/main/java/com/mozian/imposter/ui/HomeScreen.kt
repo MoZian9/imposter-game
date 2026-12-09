@@ -180,7 +180,7 @@ private fun CreateRoomDialog(app: AppState, close: () -> Unit) {
             RowSpacer(14)
             ErrorBanner(app.error)
             PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
-                val secs = customTime.toIntOrNull()?.let { (it * 60).coerceIn(60, 7200) } ?: seconds
+                val secs = customTime.toIntOrNull()?.let { (it * 60).coerceIn(300, 7200) } ?: seconds
                 app.createRoom(roomName, mode, secs, if (locked) password.ifBlank { null } else null, isPublic, maxPlayers)
                 close()
             }

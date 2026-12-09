@@ -113,9 +113,9 @@ fun FriendsScreen(app: AppState) {
         RowSpacer(10)
         Text(
             if (app.dailyAvailable)
-                "معاك ${arabicNum(app.friendDailyAmount)} كوين النهاردة، وبتتاخد أول ما تفتح اللعبة"
+                "معاك النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، وبتتاخد أول ما تفتح اللعبة"
             else
-                "خدت ${arabicNum(app.friendDailyAmount)} كوين النهاردة، والباقي بعد نص الليل بتوقيت القاهرة.",
+                "خدت النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة.",
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
         )
 
@@ -173,7 +173,7 @@ fun FriendsScreen(app: AppState) {
         RowSpacer(6)
         if (app.selectedFriends.isNotEmpty()) {
             PrimaryButton(
-                "ابعت ${arabicNum(app.friendSendAmount)} كوين لـ ${arabicNum(app.selectedFriends.size)}",
+                "ابعت ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}",
                 enabled = !app.busy,
                 color = Palette.Gold
             ) { app.sendCoins() }
@@ -256,7 +256,7 @@ private fun FriendRow(
         Column(Modifier.weight(1f)) {
             Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             Text(
-                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ${arabicNum(20)} كوين" else "بعتهوله من أقل من ٢٤ ساعة")
+                listOfNotNull(f.playerId, if (f.canSend) "تقدر تبعتله ${arabicNum(20)} \u2066Coin\u2069" else "بعتهوله من أقل من ٢٤ ساعة")
                     .joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )

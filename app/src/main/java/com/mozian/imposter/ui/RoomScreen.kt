@@ -99,6 +99,13 @@ fun RoomScreen(app: AppState, roomId: String) {
                 Wordmark(96)
                 Text("${s.room.name} · كود ${s.room.code} · ${s.players.size} لاعبين",
                     style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                val ends = s.room.endsAtMs
+                if (s.room.status == "playing" && ends != null) {
+                    val left = ((ends - (now + app.api.clockSkewMs)) / 1000).coerceAtLeast(0)
+                    val mm = arabicNum((left / 60).toInt())
+                    val ss = arabicNum((left % 60).toInt()).padStart(2, '٠')
+                    Text("فاضل $mm:$ss", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+                }
             }
             if (s.round != null) Text("جولة ${s.round.number}", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
         }
@@ -449,8 +456,12 @@ private fun ResultPhase(app: AppState, s: RoomState) {
         }
     }
     RowSpacer(16)
+    if (s.room.status == "ended") {
+        Text("خلص وقت الروم", style = MaterialTheme.typography.titleMedium, color = Palette.Gold,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center)
+    }
     if (s.me.isOwner) {
-        PrimaryButton("جولة جديدة", color = Palette.Gold) { app.startRound() }
+        PrimaryButton(if (s.room.status == "ended") "لعبة جديدة" else "جولة جديدة", color = Palette.Gold) { app.startRound() }
     } else {
         Text("استنى صاحب الروم يبدأ الجولة الجديدة", style = MaterialTheme.typography.bodyMedium,
             color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

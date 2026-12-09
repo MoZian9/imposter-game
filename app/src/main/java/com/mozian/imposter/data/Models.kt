@@ -61,7 +61,9 @@ data class RoomInfo(
     val id: String, val code: String, val name: String, val mode: String, val roundSeconds: Int,
     val status: String, val ownerId: String, val isPublic: Boolean, val hasPassword: Boolean,
     val paused: Boolean, val pauseBy: String?,
-    val imposterCount: Int = 1, val imposterLimit: Int = 1
+    val imposterCount: Int = 1, val imposterLimit: Int = 1,
+    /** The game clock: when this room's chosen time runs out. Null before a game starts. */
+    val endsAtMs: Long? = null
 )
 
 data class Me(val userId: String, val isOwner: Boolean, val score: Int)
@@ -129,7 +131,8 @@ object Parse {
                 room.optInt("round_seconds"), room.optString("status"), room.optString("owner_id"),
                 room.optBoolean("is_public"), room.optBoolean("has_password"),
                 room.optBoolean("paused"), room.str("pause_by"),
-                room.optInt("imposter_count", 1), room.optInt("imposter_limit", 1)
+                room.optInt("imposter_count", 1), room.optInt("imposter_limit", 1),
+                room.optLong("ends_at_ms").takeIf { it > 0 }
             ),
             players = players,
             me = Me(me.optString("user_id"), me.optBoolean("is_owner"), me.optInt("score")),
