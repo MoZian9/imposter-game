@@ -77,5 +77,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
         }
         RowSpacer(16)
         ErrorBanner(app.error)
+        RowSpacer(16)
+        CreditLine()
     }
 }

@@ -15,11 +15,21 @@ import com.mozian.imposter.data.RoomInfo
 import com.mozian.imposter.data.RoomState
 import com.mozian.imposter.data.RoundState
 import com.mozian.imposter.data.TurnEntry
+import com.mozian.imposter.data.UpdateRun
+import com.mozian.imposter.data.Updater
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.SettingsScreen
+import com.mozian.imposter.ui.UpdateCard
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mozian.imposter.ui.Palette
 import org.junit.Rule
 import org.junit.Test
 
@@ -62,6 +72,14 @@ class SnapshotTest {
     )
 
     @Test
+    fun auth() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.signedIn = false
+        ImposterTheme { com.mozian.imposter.ui.AuthScreen(a) }
+    }
+
+    @Test
     fun home() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
@@ -89,5 +107,22 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.state = roomState(round("gap", "u3"))
         ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    @Test
+    fun updateCard() = paparazzi.snapshot {
+        val r = Updater.Release(17, "0.1.17", "https://example.invalid/a.apk", "", "إصلاح التحديث واسم اللعبة")
+        ImposterTheme {
+            Column(Modifier.fillMaxSize().background(Palette.Bg).padding(6.dp)) {
+                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Running, 17, "0.1.17", 8_400_000, 20_184_317),
+                    canInstall = true, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
+                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Ready, 17, "0.1.17", 20_184_317, 20_184_317),
+                    canInstall = false, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
+                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Failed, 17, "0.1.17", 0, -1, message = "التنزيل كان واقف بعد 8.0 ميجا"),
+                    canInstall = true, partialBytes = 8_400_000, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
+                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Idle, 17, "0.1.17", 0, -1),
+                    canInstall = true, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
+            }
+        }
     }
 }

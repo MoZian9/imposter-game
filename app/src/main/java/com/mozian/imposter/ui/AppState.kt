@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.ApiException
+import com.mozian.imposter.data.Friend
+import com.mozian.imposter.data.FriendsData
 import com.mozian.imposter.data.Parse
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.data.RoomState
@@ -23,6 +25,7 @@ sealed class Screen {
     data class Room(val id: String) : Screen()
     data object Settings : Screen()
     data object Reset : Screen()
+    data object Friends : Screen()
 }
 
 fun arabicError(key: String): String = when (key) {
@@ -52,6 +55,13 @@ fun arabicError(key: String): String = when (key) {
     "not_authenticated", "JWT expired", "invalid_token", "PGRST301", "http_401" -> "خلصت الجلسة، سجّل دخول تاني"
     "not_configured" -> "الإعدادات ناقصة"
     "bad_name" -> "الاسم لازم من ٢ لـ ٢٤ حرف"
+    "blocked_pair" -> "مش ممكن تبقوا في روم واحدة"
+    "no_such_player" -> "مفيش لاعب باليوزر ده"
+    "self_friend" -> "ده اليوزر بتاعك"
+    "not_friend" -> "ده مش من أصدقائك"
+    "not_enough_coins" -> "الـ Coins مش كفاية"
+    "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
+    "wait" -> "بعتهوله من أقل من ٢٤ ساعة"
     else -> "حصلت مشكلة، جرّب تاني"
 }
 
@@ -76,6 +86,16 @@ class AppState(val api: Api) {
     var updateChecked by mutableStateOf(false)
     var checkRequested by mutableStateOf(0)
 
+    // Friends and Coins, as the server reports them: nothing here is computed in the app.
+    var friends by mutableStateOf<List<Friend>>(emptyList())
+    var blockedFriends by mutableStateOf<List<Friend>>(emptyList())
+    var friendSendAmount by mutableStateOf(20)
+    var friendDailyAmount by mutableStateOf(100)
+    var dailyAvailable by mutableStateOf(false)
+    var friendsLoaded by mutableStateOf(false)
+    var selectedFriends by mutableStateOf<Set<String>>(emptySet())
+    var friendNote by mutableStateOf<String?>(null)
+
     fun requestUpdateCheck() {
         updateChecked = false
         checkRequested++
@@ -89,8 +109,7 @@ class AppState(val api: Api) {
     private fun fail(e: Throwable) {
         if (e is ApiException) {
             android.util.Log.e("imposter", "api failed: ${e.code} ${e.key}")
-            error = if (arabicError(e.key) == "حصلت مشكلة، جرّب تاني")
-                "حصلت مشكلة (${e.code} · ${e.key})" else arabicError(e.key)
+            error = arabicError(e.key)
         } else {
             android.util.Log.e("imposter", "call failed", e)
             error = "النت مش متاح، جرّب تاني"
@@ -106,7 +125,7 @@ class AppState(val api: Api) {
             name = n
             avatar = p.str("avatar")
             gender = p.str("gender")
-            screen = Screen.Home
+            homeOrRoom()
         }
     }
 
@@ -197,16 +216,28 @@ class AppState(val api: Api) {
     }, { done() })
 
     /** Opens Google in the browser; the answer comes back on imposter://auth/callback. */
+    /** Set by the activity: an auth tab that closes itself and hands the redirect back. */
+    var googleAuthLauncher: ((String) -> Unit)? = null
+
     fun startGoogleAuth(ctx: android.content.Context) {
         clearError()
         try {
-            // A sheet inside the app, not a trip to the browser: it closes itself when
-            // Google sends us back on imposter://auth/callback.
+            val url = api.googleAuthUrl()
+            val launch = googleAuthLauncher
+            if (launch != null) {
+                // An auth tab closes itself when the redirect lands. If the browser on this
+                // phone cannot do it, fall through to a tab that is not kept in the back stack.
+                try { launch(url); return } catch (e: Throwable) {
+                    android.util.Log.e("imposter", "auth tab not available, using a plain tab", e)
+                }
+            }
+            // Fallback for a browser without auth tab support: a tab that is not kept in the
+            // back stack, so leaving it finishes it instead of leaving a browser page behind.
             val tab = androidx.browser.customtabs.CustomTabsIntent.Builder()
                 .setShowTitle(true)
                 .build()
-            tab.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            tab.launchUrl(ctx, android.net.Uri.parse(api.googleAuthUrl()))
+            tab.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_HISTORY)
+            tab.launchUrl(ctx, android.net.Uri.parse(url))
         } catch (e: Throwable) {
             try {
                 val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
@@ -308,6 +339,28 @@ class AppState(val api: Api) {
         startPolling(roomId)
     }
 
+    /** Back out of the room screen but stay in the room: the owner keeps the room and his seat. */
+    fun openFriends() {
+        clearError()
+        friendNote = null
+        selectedFriends = emptySet()
+        screen = Screen.Friends
+        loadFriends()
+    }
+
+    fun backToHome() {
+        stopPolling()
+        state = null
+        screen = Screen.Home
+    }
+
+    /** After a sign-in or a relaunch: straight back into the room he was in, if it is still alive. */
+    fun homeOrRoom() {
+        val id = api.lastRoom
+        if (id.isNullOrBlank()) { screen = Screen.Home; return }
+        enter(id)
+    }
+
     fun leaveRoom() {
         val id = (screen as? Screen.Room)?.id ?: return
         stopPolling()
@@ -343,6 +396,87 @@ class AppState(val api: Api) {
 
     fun stopPolling() { poll?.cancel(); poll = null }
 
+    private fun applyFriends(d: FriendsData) {
+        friends = d.friends
+        blockedFriends = d.blocked
+        friendSendAmount = d.sendAmount
+        friendDailyAmount = d.dailyAmount
+        dailyAvailable = d.dailyAvailable
+        balance = d.balance
+        if (d.myName.isNotBlank()) name = d.myName
+        friendsLoaded = true
+        // a selection only keeps friends who can still be paid today
+        selectedFriends = selectedFriends.filter { id -> d.friends.any { it.id == id && it.canSend } }.toSet()
+    }
+
+    fun loadFriends() = run({
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, { applyFriends(it) })
+
+    fun addFriend(username: String, done: () -> Unit = {}) = run({
+        api.rpc("imp_friend_add", JSONObject().put("p_name", username.trim()))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, {
+        applyFriends(it)
+        friendNote = "بقى في قايمة أصدقائك"
+        done()
+    })
+
+    /** Off my list only: we can still share a room and still send rooms to each other. */
+    fun removeFriend(id: String) = run({
+        api.rpc("imp_friend_remove", JSONObject().put("p_user", id))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, {
+        applyFriends(it)
+        friendNote = "شلناه من قايمتك، لسه تقدروا تلعبوا مع بعض"
+    })
+
+    /** Mutual: after this neither one sees the other, and no room can hold both. */
+    fun blockFriend(id: String) = run({
+        api.rpc("imp_friend_block", JSONObject().put("p_user", id))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, {
+        applyFriends(it)
+        friendNote = "اتعمل بلوك، مش هتشوفوا بعض تاني"
+    })
+
+    fun unblockFriend(id: String) = run({
+        api.rpc("imp_friend_unblock", JSONObject().put("p_user", id))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, { applyFriends(it); friendNote = "اتفك البلوك" })
+
+    fun toggleFriend(id: String) {
+        selectedFriends = if (id in selectedFriends) selectedFriends - id else selectedFriends + id
+    }
+
+    fun selectAllFriends() {
+        selectedFriends = friends.filter { it.canSend }.map { it.id }.toSet()
+    }
+
+    fun clearFriendSelection() { selectedFriends = emptySet() }
+
+    /** The little 20 chip on a friend's row: send to that one friend now. */
+    fun sendCoinsTo(id: String) {
+        selectedFriends = setOf(id)
+        sendCoins()
+    }
+
+    /** One friend or the whole selection in a single call; the server decides who is due. */
+    fun sendCoins() = run({
+        val ids = org.json.JSONArray()
+        selectedFriends.forEach { ids.put(it) }
+        val r = api.rpc("imp_coin_send", JSONObject().put("p_users", ids))
+        r to Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, { pair ->
+        val r = pair.first
+        applyFriends(pair.second)
+        val sent = r.optInt("sent")
+        val skipped = r.optJSONArray("skipped")?.length() ?: 0
+        friendNote = if (skipped > 0) "اتبعت لـ $sent، و$skipped لسه في الـ ٢٤ ساعة"
+                     else "اتبعت $sent × ${r.optInt("amount", 20)} Coin"
+        selectedFriends = emptySet()
+    })
+
     private fun act(fn: (String) -> JSONObject) {
         val id = (screen as? Screen.Room)?.id ?: return
         scope.launch {
@@ -352,6 +486,11 @@ class AppState(val api: Api) {
 
     fun cancelRoom() = act { api.rpc("imp_cancel_room", JSONObject().put("p_room", it)) }
     fun startRound() = act { api.rpc("imp_start_round", JSONObject().put("p_room", it)) }
+
+    /** How many imposters the owner wants; the server clamps it to what the player count allows. */
+    fun setImposters(count: Int) = act {
+        api.rpc("imp_set_imposters", JSONObject().put("p_room", it).put("p_count", count))
+    }
     fun requestEarly() = act { api.rpc("imp_request_early", JSONObject().put("p_room", it)) }
     fun submitAnswer(text: String) = act { api.rpc("imp_submit_answer", JSONObject().put("p_room", it).put("p_text", text)) }
     fun vote(target: String) = act { api.rpc("imp_cast_vote", JSONObject().put("p_room", it).put("p_target", target)) }

@@ -60,7 +60,8 @@ data class RoundState(
 data class RoomInfo(
     val id: String, val code: String, val name: String, val mode: String, val roundSeconds: Int,
     val status: String, val ownerId: String, val isPublic: Boolean, val hasPassword: Boolean,
-    val paused: Boolean, val pauseBy: String?
+    val paused: Boolean, val pauseBy: String?,
+    val imposterCount: Int = 1, val imposterLimit: Int = 1
 )
 
 data class Me(val userId: String, val isOwner: Boolean, val score: Int)
@@ -80,6 +81,13 @@ data class RoomState(
 data class PublicRoom(
     val id: String, val code: String, val name: String, val mode: String, val status: String,
     val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String
+)
+
+data class Friend(val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?)
+
+data class FriendsData(
+    val myName: String, val balance: Int, val sendAmount: Int, val dailyAmount: Int,
+    val dailyAvailable: Boolean, val friends: List<Friend>, val blocked: List<Friend>
 )
 
 object Parse {
@@ -114,7 +122,8 @@ object Parse {
                 room.optString("id"), room.optString("code"), room.str("name") ?: "روم", room.optString("mode"),
                 room.optInt("round_seconds"), room.optString("status"), room.optString("owner_id"),
                 room.optBoolean("is_public"), room.optBoolean("has_password"),
-                room.optBoolean("paused"), room.str("pause_by")
+                room.optBoolean("paused"), room.str("pause_by"),
+                room.optInt("imposter_count", 1), room.optInt("imposter_limit", 1)
             ),
             players = players,
             me = Me(me.optString("user_id"), me.optBoolean("is_owner"), me.optInt("score")),
@@ -173,6 +182,26 @@ object Parse {
             guess = o.optString("guess").ifBlank { null },
             guessCorrect = if (o.has("guess_correct") && !o.isNull("guess_correct")) o.optBoolean("guess_correct") else null,
             votes = votes, deltas = deltas, cancelled = o.optBoolean("cancelled"), reason = o.optString("reason")
+        )
+    }
+
+    fun friends(o: JSONObject): FriendsData {
+        val me = o.optJSONObject("me") ?: JSONObject()
+        fun list(key: String): List<Friend> {
+            val out = ArrayList<Friend>()
+            val a = arr(o, key)
+            for (i in 0 until a.length()) {
+                val f = a.optJSONObject(i) ?: continue
+                out.add(Friend(f.optString("id"), f.str("name") ?: "لاعب", f.str("avatar"),
+                    f.optBoolean("can_send"), f.str("last_sent_at")))
+            }
+            return out
+        }
+        return FriendsData(
+            myName = me.str("name") ?: "", balance = me.optInt("balance", 0),
+            sendAmount = o.optInt("send_amount", 20), dailyAmount = o.optInt("daily_amount", 100),
+            dailyAvailable = o.optBoolean("daily_available", false),
+            friends = list("friends"), blocked = list("blocked")
         )
     }
 

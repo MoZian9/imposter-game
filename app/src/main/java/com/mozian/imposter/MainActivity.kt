@@ -22,6 +22,7 @@ import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.str
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
+import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
@@ -53,6 +54,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<android.net.Uri?>) {
     val app = remember { AppState(api) }
+
+    // The Google round trip comes back on imposter://auth/callback and the tab that opened it
+    // is launched with NO_HISTORY, so it is not kept behind the app.
     var booting by remember { mutableStateOf(true) }
     LaunchedEffect(authUri.value) {
         val u = authUri.value ?: return@LaunchedEffect
@@ -74,11 +78,13 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
     }
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
     BackHandler(enabled = app.screen is Screen.Room ||
-        (app.screen is Screen.Settings && !app.nameBlocked) || app.screen is Screen.Reset) {
+        (app.screen is Screen.Settings && !app.nameBlocked) || app.screen is Screen.Reset ||
+        app.screen is Screen.Friends) {
         when (app.screen) {
             is Screen.Reset -> app.screen = Screen.Auth
             is Screen.Room -> app.leaveRoom()
             is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
+            is Screen.Friends -> app.backToHome()
             else -> Unit
         }
     }
@@ -96,6 +102,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
                     app.screen = if (app.signedIn) Screen.Settings else Screen.Auth
                 }
                 is Screen.Room -> RoomScreen(app, s.id)
+                is Screen.Friends -> FriendsScreen(app)
             }
             }
         }

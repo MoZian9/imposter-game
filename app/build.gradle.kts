@@ -21,8 +21,23 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         resourceConfigurations += listOf("ar")
     }
+    signingConfigs {
+        create("release") {
+            // never committed: the keystore path and both passwords come from the environment
+            val ks = System.getenv("IMPOSTER_KEYSTORE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("IMPOSTER_STORE_PASSWORD")
+                keyAlias = System.getenv("IMPOSTER_KEY_ALIAS") ?: "imposter"
+                keyPassword = System.getenv("IMPOSTER_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
-        getByName("release") { isMinifyEnabled = false }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (System.getenv("IMPOSTER_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -48,4 +63,5 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

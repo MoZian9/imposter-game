@@ -51,10 +51,35 @@ fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Palette.BgDeep),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = color,
+            contentColor = Palette.BgDeep,
+            disabledContainerColor = Palette.Surface,
+            disabledContentColor = Palette.TextDim
+        ),
         modifier = Modifier.fillMaxWidth().height(56.dp)
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, fontSize = 18.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+/** Who made the game, said properly rather than as a bare line. English, so it is pinned left to right. */
+@Composable
+fun CreditLine() {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("Developed By", style = MaterialTheme.typography.labelLarge, color = Palette.TextDim,
+                fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(7.dp))
+            Text("Zian", style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
+                fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        }
     }
 }
 

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -47,7 +49,7 @@ fun AuthScreen(app: AppState) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val canSubmit = password.length >= 6 && email.contains("@")
 
-    Box(modifier = Modifier.fillMaxSize().background(Palette.Bg)) {
+    Box(modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center
@@ -75,7 +77,7 @@ fun AuthScreen(app: AppState) {
                 RowSpacer(12)
                 Field(code, { code = it }, "الكود اللي وصلك على الإيميل")
                 RowSpacer(10)
-                PrimaryButton(if (app.busy) "بنأكد…" else "أكّد الحساب", enabled = code.trim().length >= 4 && !app.busy) {
+                PrimaryButton(if (app.busy) "بنأكد…" else "أكّد الحساب", enabled = code.trim().length >= 4 && !app.busy, color = Palette.Gold) {
                     app.clearError()
                     app.confirmSignup(email, code) { code = "" }
                 }
@@ -89,7 +91,8 @@ fun AuthScreen(app: AppState) {
                     newAccount -> "اعمل حساب"
                     else -> "دخول"
                 },
-                enabled = canSubmit && !app.busy
+                enabled = canSubmit && !app.busy,
+                color = Palette.Gold
             ) {
                 app.clearError()
                 if (newAccount) app.signUpEmail(email, password) else app.signInEmail(email, password)
@@ -101,6 +104,8 @@ fun AuthScreen(app: AppState) {
                 contentAlignment = Alignment.Center) {
                 Text("نسيت كلمة السر؟", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
             }
+            RowSpacer(18)
+            CreditLine()
         }
     }
 }
@@ -136,7 +141,8 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(rememberScrollState()).padding(24.dp)
+        modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
+            .navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -208,20 +214,25 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
         RowSpacer(24)
         ErrorBanner(app.error)
-        Text(
-            when {
-                app.busy -> "بنحفظ…"
-                saved -> "اتحفظ ✓"
-                else -> "بيتحفظ لوحده"
-            },
-            color = if (saved) Palette.Mint else Palette.TextDim,
-            style = MaterialTheme.typography.titleMedium
-        )
+        val saveLabel = when {
+            app.busy -> "بنحفظ…"
+            saved -> "اتحفظ ✓"
+            else -> ""
+        }
+        if (saveLabel.isNotEmpty()) {
+            Text(
+                saveLabel,
+                color = if (saved) Palette.Mint else Palette.TextDim,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
         RowSpacer(10)
         if (!app.nameBlocked) {
             GhostButton("رجوع") { onDone() }
             RowSpacer(10)
             GhostButton("خروج من الحساب") { app.signOut() }
         }
+        RowSpacer(18)
+        CreditLine()
     }
 }

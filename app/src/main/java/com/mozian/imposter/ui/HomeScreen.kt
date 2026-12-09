@@ -56,7 +56,7 @@ fun HomeScreen(app: AppState) {
                 Text("أهلاً", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             }
-            Pill("${app.balance} نقطة", Palette.Gold)
+            CoinPill(app.balance) { app.openFriends() }
             Box(
                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(Palette.Surface).clickable { app.screen = Screen.Settings },
@@ -71,6 +71,8 @@ fun HomeScreen(app: AppState) {
         PrimaryButton("اعمل روم", color = Palette.Gold) { app.clearError(); showCreate = true }
         RowSpacer(10)
         GhostButton("ادخل بكود") { app.clearError(); showJoin = true }
+        RowSpacer(10)
+        GhostButton("الأصدقاء") { app.openFriends() }
         RowSpacer(22)
 
         Row(verticalAlignment = Alignment.CenterVertically) {

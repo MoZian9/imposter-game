@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -92,7 +93,7 @@ fun RoomScreen(app: AppState, roomId: String) {
         ) {
             Box(
                 modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
-                    .clickable { app.leaveRoom() }, contentAlignment = Alignment.Center
+                    .clickable { app.backToHome() }, contentAlignment = Alignment.Center
             ) { Text("→", color = Palette.Text, fontSize = 19.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Wordmark(96)
@@ -149,7 +150,20 @@ private fun Lobby(app: AppState, s: RoomState) {
     RowSpacer(16)
     SectionTitle("اللاعبين (${s.players.size})")
     RowSpacer(8)
+    val nowMs = ticker()
     s.players.forEachIndexed { i, p ->
+        Column(Modifier.fillMaxWidth()) {
+        // What he said out loud, as a bubble over his head, like a card game.
+        val said = s.messages.lastOrNull { it.userId == p.userId && it.text.isNotBlank() }
+        if (said != null && nowMs - said.at in 0..20000L) {
+            Box(
+                Modifier.padding(start = 54.dp, bottom = 2.dp).widthIn(max = 240.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(Palette.Gold)
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) {
+                Text(said.text, style = MaterialTheme.typography.labelLarge, color = Palette.BgDeep, maxLines = 2)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
                 .background(if (p.isMe) Palette.SurfaceHi else Palette.Surface).padding(12.dp),
@@ -161,6 +175,26 @@ private fun Lobby(app: AppState, s: RoomState) {
             if (p.isOwner) Pill("صاحب الروم", Palette.Gold)
             if (!p.online) Text(" offline", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         }
+        }
+    }
+    if (s.me.isOwner && s.players.size >= 5) {
+        RowSpacer(14)
+        SectionTitle("عدد الـ imposters")
+        RowSpacer(6)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (1..s.room.imposterLimit).forEach { n ->
+                val on = n == s.room.imposterCount
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(if (on) Palette.Gold else Palette.Surface)
+                        .clickable { app.setImposters(n) }.padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("$n", style = MaterialTheme.typography.titleMedium,
+                        color = if (on) Palette.BgDeep else Palette.Text, fontWeight = FontWeight.Black)
+                }
+            }
+        }
     }
     RowSpacer(18)
     if (s.me.isOwner) {
@@ -170,7 +204,7 @@ private fun Lobby(app: AppState, s: RoomState) {
             enabled = need <= 0, color = Palette.Gold
         ) { app.startRound() }
         RowSpacer(8)
-        GhostButton("إلغاء الروم") { app.cancelRoom(); app.leaveRoom() }
+        GhostButton("اقفل الروم") { app.cancelRoom(); app.leaveRoom() }
     } else {
         Text("استنى صاحب الروم يبدأ الجولة", style = MaterialTheme.typography.bodyLarge,
             color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -395,10 +429,11 @@ private fun ResultPhase(app: AppState, s: RoomState) {
         }
     }
     RowSpacer(10)
-    Text("رصيدك: ${app.balance} نقطة", style = MaterialTheme.typography.titleMedium, color = Palette.Gold,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CoinTicker(app.balance, size = 18, fontSize = 17.sp)
+    }
     RowSpacer(16)
-    SectionTitle("النقط")
+    SectionTitle("Coins")
     RowSpacer(6)
     s.players.sortedByDescending { it.score }.forEachIndexed { i, p ->
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))

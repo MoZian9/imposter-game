@@ -4,13 +4,18 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,30 +24,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.mozian.imposter.BuildConfig
-import com.mozian.imposter.data.Api
+import com.mozian.imposter.data.UpdateRun
+import com.mozian.imposter.data.UpdateService
 import com.mozian.imposter.data.Updater
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * Checks for a newer build on launch, downloads it inside the app, verifies the digest and
- * hands it to the system installer. Nothing here opens a browser or a web page.
+ * The update card. It only exists when the server says there is a newer build than this one, and
+ * the download runs in a foreground service so leaving the screen or the app does not stop it.
+ * A download that was cut off keeps its bytes on disk and continues from there.
  */
 @Composable
 fun UpdateGate(app: AppState) {
     val api = app.api
     val ctx = LocalContext.current
     val updater = remember { Updater(ctx, api) }
-    var release by remember { mutableStateOf<Updater.Release?>(null) }
-    var progress by remember { mutableStateOf(-1) }
-    var denied by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var justUpdated by remember { mutableStateOf(false) }
-
     val prefs = remember { ctx.getSharedPreferences("imposter", Context.MODE_PRIVATE) }
+    val state by UpdateRun.state.collectAsState()
+    var release by remember { mutableStateOf<Updater.Release?>(null) }
+    var justUpdated by remember { mutableStateOf(false) }
+    var canInstall by remember { mutableStateOf(updater.canInstall()) }
+    var partial by remember { mutableStateOf(0L) }
+
+    // Coming back from the "allow this app to install" screen has to be noticed.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) canInstall = updater.canInstall()
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
 
     LaunchedEffect(app.checkRequested) {
         val asked = prefs.getInt("asked_version", 0)
@@ -50,10 +66,27 @@ fun UpdateGate(app: AppState) {
             justUpdated = true
             prefs.edit().remove("asked_version").apply()
         }
-        release = runCatching { updater.check() }.getOrNull()
-        app.latestVersion = release?.versionCode ?: BuildConfig.VERSION_CODE
-        app.latestName = release?.versionName ?: BuildConfig.VERSION_NAME
+        val found = runCatching { updater.check() }.getOrNull()
+        release = found
+        app.latestVersion = found?.versionCode ?: BuildConfig.VERSION_CODE
+        app.latestName = found?.versionName ?: BuildConfig.VERSION_NAME
         app.updateChecked = true
+
+        // Pick up where a previous run stopped: a finished package, or the bytes of a cut transfer.
+        if (found != null && state.phase == UpdateRun.Phase.Idle) {
+            partial = Updater.partialBytes(ctx, found.versionCode)
+            val ready = updater.readyApk(found.versionCode, found.sha256)
+            when {
+                ready != null -> UpdateRun.publish(
+                    UpdateRun.State(UpdateRun.Phase.Ready, found.versionCode, found.versionName,
+                        ready.length(), ready.length(), file = ready)
+                )
+                partial > 0 -> UpdateRun.publish(
+                    UpdateRun.State(UpdateRun.Phase.Failed, found.versionCode, found.versionName,
+                        0, -1, message = "التنزيل وقف قبل ما يخلص")
+                )
+            }
+        }
     }
 
     if (justUpdated) {
@@ -69,6 +102,47 @@ fun UpdateGate(app: AppState) {
     }
 
     val r = release ?: return
+    UpdateCard(
+        r = r,
+        state = state,
+        canInstall = canInstall,
+        partialBytes = if (state.phase == UpdateRun.Phase.Idle) partial else Updater.partialBytes(ctx, r.versionCode),
+        onStart = { UpdateService.start(ctx, r) },
+        onInstall = {
+            val f = state.file ?: updater.readyApk(r.versionCode, r.sha256)
+            if (f == null) {
+                UpdateRun.reset()
+            } else {
+                prefs.edit().putInt("asked_version", r.versionCode).apply()
+                if (!updater.canInstall()) {
+                    canInstall = false
+                    runCatching { ctx.startActivity(updater.openInstallPermission()) }
+                } else {
+                    runCatching { ctx.startActivity(updater.installIntent(f)) }
+                }
+            }
+        },
+        onOpenSettings = { runCatching { ctx.startActivity(updater.openInstallPermission()) } },
+        onRestart = {
+            Updater.forgetPartial(ctx, r.versionCode)
+            UpdateRun.reset()
+            UpdateService.start(ctx, r)
+        }
+    )
+}
+
+/** The card itself, without any Android plumbing, so it can be rendered and inspected on its own. */
+@Composable
+fun UpdateCard(
+    r: Updater.Release,
+    state: UpdateRun.State,
+    canInstall: Boolean,
+    partialBytes: Long,
+    onStart: () -> Unit,
+    onInstall: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onRestart: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp))
             .background(Palette.Surface).padding(14.dp)
@@ -77,36 +151,74 @@ fun UpdateGate(app: AppState) {
         if (r.notes.isNotBlank()) {
             Text(r.notes, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)
         }
-        when {
-            error != null -> Text(error ?: "", color = Palette.Crimson, style = MaterialTheme.typography.bodyMedium)
-            denied -> {
-                Text("لازم تسمح للتطبيق إنه يثبّت التحديث", color = Palette.Text, style = MaterialTheme.typography.bodyMedium)
-                GhostButton("افتح الإعدادات") {
-                    runCatching { ctx.startActivity(updater.openInstallPermission()) }
+        Spacer(Modifier.height(6.dp))
+
+        when (state.phase) {
+            UpdateRun.Phase.Running -> {
+                val pct = state.percent
+                Text(
+                    if (pct >= 0) "بننزّل… $pct% (${human(state.bytes)} من ${human(state.total)})"
+                    else "بننزّل… ${human(state.bytes)}",
+                    color = Palette.Text, style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(8.dp))
+                if (pct >= 0) {
+                    LinearProgressIndicator(
+                        progress = { pct / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Palette.Gold
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Palette.Gold)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("التنزيل بيكمّل لو خرجت من الشاشة أو قفلت التطبيق.",
+                    color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+            }
+
+            UpdateRun.Phase.Verifying -> Text("بنتأكد من الملف…", color = Palette.Text,
+                style = MaterialTheme.typography.bodyMedium)
+
+            UpdateRun.Phase.Ready -> {
+                Text("التنزيل خلص ✓", color = Palette.Mint, style = MaterialTheme.typography.bodyMedium)
+                if (!canInstall) {
+                    Text("لازم تسمح للتطبيق إنه يثبّت التحديث.", color = Palette.Text,
+                        style = MaterialTheme.typography.bodyMedium)
+                    GhostButton("افتح الإعدادات") { onOpenSettings() }
+                }
+                PrimaryButton("ثبّت التحديث", color = Palette.Gold) { onInstall() }
+            }
+
+            UpdateRun.Phase.Failed -> {
+                Text(state.message ?: "التنزيل وقف", color = Palette.Crimson,
+                    style = MaterialTheme.typography.bodyMedium)
+                if (partialBytes > 0) {
+                    Text("عندنا ${human(partialBytes)} نازلة خلاص، ونقدر نكمّل من هناك.",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                }
+                PrimaryButton(if (partialBytes > 0) "كمّل التنزيل" else "جرّب تاني", color = Palette.Gold) {
+                    onStart()
+                }
+                if (partialBytes > 0) {
+                    GhostButton("ابدأ التنزيل من الأول") { onRestart() }
                 }
             }
-            progress in 0..100 -> Text("بننزّل… $progress%", color = Palette.Text, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (progress < 0 && !denied && error == null) {
-            RowSpacer(6)
-            PrimaryButton("حدّث دلوقتي", color = Palette.Gold) {
-                progress = 0
-                error = null
-                kotlinx.coroutines.MainScope().launch {
-                    val file = withContext(Dispatchers.IO) {
-                        runCatching { updater.download(r) { pct -> progress = pct } }
-                    }
-                    file.onSuccess { f ->
-                        prefs.edit().putInt("asked_version", r.versionCode).apply()
-                        if (!updater.canInstall()) denied = true
-                        else runCatching { ctx.startActivity(updater.installIntent(f)) }
-                            .onFailure { denied = true }
-                    }.onFailure {
-                        error = "التنزيل فشل، جرّب تاني"
-                        progress = -1
-                    }
+
+            UpdateRun.Phase.Idle -> {
+                PrimaryButton(if (partialBytes > 0) "كمّل التنزيل" else "حدّث دلوقتي", color = Palette.Gold) {
+                    onStart()
+                }
+                if (partialBytes > 0) {
+                    Text("عندنا ${human(partialBytes)} من التحديث نازلة خلاص.",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
     }
+}
+
+internal fun human(bytes: Long): String {
+    if (bytes <= 0) return "٠"
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1) String.format("%.1f ميجا", mb) else "${bytes / 1024} كيلو"
 }
