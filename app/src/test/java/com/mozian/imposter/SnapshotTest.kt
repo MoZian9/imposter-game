@@ -518,4 +518,29 @@ class SnapshotTest {
             }
         }
     }
+
+    /** The one-time welcome as it lands on the phone: over the home screen, with its own countdown. */
+    @Test
+    fun welcomeBimbo() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.balance = 1120
+        a.welcome = "نزلك 1000 كوين هدية يا بيمبو من أخوك زيان ❤"
+        a.welcomeLeft = 47
+        ImposterTheme { HomeScreen(a) }
+    }
+
+    /** Five wrong tries in five minutes: the dialog says to wait, in his words. */
+    @Test
+    fun roomPasswordWait() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.error = "استنى ٥ دقايق وجرب تاني"
+        val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
+            }
+        }
+    }
 }

@@ -38,6 +38,7 @@ fun arabicError(key: String): String = when (key) {
     "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
     "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
     "wrong_password" -> "الباسورد غلط"
+    "wait_five" -> "استنى ٥ دقايق وجرب تاني"
     "room_not_found" -> "مفيش روم بالكود ده"
     "room_full" -> "الروم مليانة"
     "room_expired" -> "الروم دي قفلت، اعمل روم جديدة"
@@ -174,6 +175,35 @@ class AppState(val api: Api) {
                 contactSending = false
             }
         }
+    }
+
+    // The one-time welcome. The server decides who gets it and credits the coins; the app only
+    // shows what it was told, and the notice closes itself a minute later or when it is tapped away.
+    var welcome by mutableStateOf<String?>(null)
+    var welcomeLeft by mutableStateOf(60)
+    private var welcomeJob: Job? = null
+
+    fun claimWelcome() = run({
+        api.rpc("imp_welcome_claim", JSONObject())
+    }, { r ->
+        if (r.optBoolean("show")) {
+            welcome = r.optString("text")
+            welcomeLeft = 60
+            refreshBalance()
+            welcomeJob?.cancel()
+            welcomeJob = scope.launch {
+                while (welcomeLeft > 0 && welcome != null) {
+                    delay(1000)
+                    welcomeLeft -= 1
+                }
+                welcome = null
+            }
+        }
+    })
+
+    fun dismissWelcome() {
+        welcomeJob?.cancel()
+        welcome = null
     }
 
     fun requestUpdateCheck() {
@@ -425,9 +455,12 @@ class AppState(val api: Api) {
     })
 
     fun joinRoom(code: String, password: String?) = run({
-        api.rpc("imp_join_room", JSONObject()
+        val r = api.rpc("imp_join_room", JSONObject()
             .put("p_code", code.trim().uppercase())
             .put("p_password", password ?: JSONObject.NULL))
+        // a wrong room password comes back as an answer so the server can count the try
+        if (r.optString("error") == "wrong_password") throw ApiException(400, "wrong_password")
+        r
     }, {
         val id = it.optString("room_id")
         api.saveRoom(id)

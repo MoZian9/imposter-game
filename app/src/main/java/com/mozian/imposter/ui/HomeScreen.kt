@@ -50,8 +50,9 @@ fun HomeScreen(app: AppState) {
     var showJoin by remember { mutableStateOf(false) }
     var askPassword by remember { mutableStateOf<PublicRoom?>(null) }
 
-    LaunchedEffect(Unit) { app.refreshRooms(); app.refreshBalance() }
+    LaunchedEffect(Unit) { app.refreshRooms(); app.refreshBalance(); app.claimWelcome() }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(20.dp)
     ) {
@@ -110,6 +111,8 @@ fun HomeScreen(app: AppState) {
     if (showCreate) CreateRoomDialog(app) { showCreate = false }
     if (showJoin) JoinRoomDialog(app) { showJoin = false }
     askPassword?.let { room -> RoomPasswordDialog(app, room) { askPassword = null } }
+    app.welcome?.let { text -> WelcomeNotice(text, app.welcomeLeft) { app.dismissWelcome() } }
+    }
 }
 
 @Composable
