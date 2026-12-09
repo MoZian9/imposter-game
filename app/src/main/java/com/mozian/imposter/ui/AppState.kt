@@ -391,6 +391,7 @@ class AppState(val api: Api) {
 
     /** Back out of the room screen but stay in the room: the owner keeps the room and his seat. */
     fun openFriends() {
+        searchQuery = ""; searchResults = emptyList(); searched = false
         clearError()
         friendNote = null
         selectedFriends = emptySet()
@@ -596,7 +597,15 @@ class AppState(val api: Api) {
         }
         val head = if (sent > 0) "اتبعت ${arabicNum(r.optInt("amount", 20))} \u2066Coin\u2069 لـ ${arabicNum(sent)}"
                    else "مفيش حد اتبعتله"
-        friendNote = if (refusals.isEmpty()) head else head + " · " + refusals.joinToString(" · ")
+        // He asked for one tidy sentence about when he can send again, and nothing else.
+        val waits = refusals.filter { it.endsWith(": استلم من أقل من ٢٤ ساعة") }
+        friendNote = when {
+            refusals.isEmpty() -> head
+            sent == 0 && waits.size == refusals.size ->
+                if (waits.size == 1) "تقدر تبعت لـ ${waits[0].substringBefore(":")} تاني بعد ٢٤ ساعة من آخر مرة."
+                else "تقدر تبعتلهم تاني بعد ٢٤ ساعة من آخر مرة."
+            else -> head + " · " + refusals.joinToString(" · ")
+        }
         selectedFriends = emptySet()
     })
 

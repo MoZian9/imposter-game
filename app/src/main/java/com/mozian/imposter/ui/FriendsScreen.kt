@@ -278,7 +278,9 @@ private fun FriendRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "بعتهوله من أقل من ٢٤ ساعة",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1,
+                    softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (!f.playerId.isNullOrBlank()) {
                     Spacer(Modifier.width(6.dp))

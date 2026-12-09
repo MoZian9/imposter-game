@@ -41,6 +41,13 @@ import com.mozian.imposter.data.Updater
  */
 @Composable
 fun UpdateGate(app: AppState) {
+    // The card must appear on its own: a quiet look every ten minutes, no tap needed.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(10 * 60 * 1000L)
+            app.requestUpdateCheck()
+        }
+    }
     val api = app.api
     val ctx = LocalContext.current
     val updater = remember { Updater(ctx, api) }
