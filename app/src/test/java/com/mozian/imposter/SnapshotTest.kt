@@ -105,6 +105,57 @@ class SnapshotTest {
         ImposterTheme { RoomScreen(a, "r1") }
     }
 
+    /** The friend row in the state that used to overlap: a long status beside شيل and بلوك. */
+    @Test
+    fun friendsRow() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.friends = listOf(
+            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "SR-1190"),
+            Friend("u3", "أحمد", null, true, null, "AH-7734")
+        )
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    private fun cardApp(ctx: android.content.Context, imposter: Boolean) = app(ctx).apply {
+        val base = round("card", null)
+        state = roomState(
+            if (imposter) base.copy(myRole = "imposter", word = null, category = null)
+            else base
+        )
+    }
+
+    @Test
+    fun cardWordHidden() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { cardApp(ctx, false) }
+        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
+    }
+
+    @Test
+    fun cardWordShown() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { cardApp(ctx, false) }
+        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
+    }
+
+    @Test
+    fun cardImposterHidden() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { cardApp(ctx, true) }
+        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
+    }
+
+    @Test
+    fun cardImposterShown() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { cardApp(ctx, true) }
+        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
+    }
+
     @Test
     fun roomVoting() = paparazzi.snapshot {
         val ctx = LocalContext.current

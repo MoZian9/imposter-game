@@ -271,9 +271,9 @@ private fun Lobby(app: AppState, s: RoomState) {
 }
 
 @Composable
-private fun CardPhase(app: AppState, s: RoomState, remaining: Long) {
+internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startRevealed: Boolean = false) {
     val r = s.round ?: return
-    var revealed by remember(r.id) { mutableStateOf(false) }
+    var revealed by remember(r.id) { mutableStateOf(startRevealed) }
     TimerText(remaining)
     RowSpacer(10)
     Box(
