@@ -76,7 +76,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
             GhostButton("ابعت الكود تاني") { app.clearError(); app.requestReset(mail) {} }
         }
         RowSpacer(16)
-        ErrorBanner(app.error)
+        ErrorBanner(app.error) { app.clearError() }
         RowSpacer(16)
         CreditLine()
     }

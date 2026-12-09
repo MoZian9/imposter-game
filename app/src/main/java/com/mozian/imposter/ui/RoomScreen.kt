@@ -109,7 +109,13 @@ fun RoomScreen(app: AppState, roomId: String) {
                     Text("فاضل $mm:$ss", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
                 }
             }
-            if (s.round != null) Text("جولة ${s.round.number}", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
+            // Once the room is over the counter would lie: the last round number is not "now".
+            if (s.round != null) {
+                Text(
+                    if (s.room.status == "ended") "خلصت" else "جولة ${arabicNum(s.round.number)}",
+                    style = MaterialTheme.typography.titleMedium, color = Palette.Gold
+                )
+            }
         }
 
         if (s.room.paused) {
@@ -123,7 +129,7 @@ fun RoomScreen(app: AppState, roomId: String) {
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            ErrorBanner(app.error)
+            ErrorBanner(app.error) { app.clearError() }
             RowSpacer(8)
             when (s.round?.phase) {
                 null -> Lobby(app, s)

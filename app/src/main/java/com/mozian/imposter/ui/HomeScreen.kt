@@ -70,7 +70,7 @@ fun HomeScreen(app: AppState) {
         }
 
         RowSpacer(18)
-        ErrorBanner(app.error)
+        ErrorBanner(app.error) { app.clearError() }
         RowSpacer(6)
 
         PrimaryButton("اعمل روم", color = Palette.Gold) { app.clearError(); showCreate = true }
@@ -222,7 +222,7 @@ fun CreateRoomSheet(
         }
 
         Column(Modifier.padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 16.dp)) {
-            ErrorBanner(app.error)
+            ErrorBanner(app.error) { app.clearError() }
             localError?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
                 RowSpacer(6)
@@ -275,7 +275,7 @@ private fun JoinRoomDialog(app: AppState, close: () -> Unit) {
             RowSpacer(10)
             Field(password, { password = it }, "باسورد الروم (لو فيه)", password = true)
             RowSpacer(14)
-            ErrorBanner(app.error)
+            ErrorBanner(app.error) { app.clearError() }
             PrimaryButton(if (app.busy) "لحظة…" else "دخول", enabled = !app.busy, color = Palette.Gold) {
                 app.joinRoom(code, password.ifBlank { null })
                 close()

@@ -251,14 +251,20 @@ fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, color = Palette.Text, modifier = Modifier.padding(vertical = 6.dp))
 }
 
+/** A one-line notice. It clears itself after five seconds: nothing transient stays on screen. */
 @Composable
-fun ErrorBanner(message: String?) {
-    if (message != null) {
-        Box(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(Palette.Danger.copy(alpha = 0.16f)).padding(12.dp)
-        ) { Text(message, color = Palette.Danger, style = MaterialTheme.typography.bodyMedium) }
+fun ErrorBanner(message: String?, onExpire: (() -> Unit)? = null) {
+    if (message == null) return
+    LaunchedEffect(message) {
+        if (onExpire != null) {
+            kotlinx.coroutines.delay(5000)
+            onExpire()
+        }
     }
+    Box(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Palette.Danger.copy(alpha = 0.16f)).padding(12.dp)
+    ) { Text(message, color = Palette.Danger, style = MaterialTheme.typography.bodyMedium) }
 }
 
 @Composable

@@ -56,7 +56,7 @@ fun FriendsScreen(app: AppState) {
         }
     }
     LaunchedEffect(app.friendNote) {
-        if (app.friendNote != null) { delay(3500); app.friendNote = null }
+        if (app.friendNote != null) { delay(5000); app.friendNote = null }
     }
 
     Column(
@@ -128,7 +128,7 @@ fun FriendsScreen(app: AppState) {
         )
 
         RowSpacer(8)
-        ErrorBanner(app.error)
+        ErrorBanner(app.error) { app.clearError() }
         app.friendNote?.let {
             Box(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))

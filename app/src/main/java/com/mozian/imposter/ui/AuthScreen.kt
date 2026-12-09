@@ -83,7 +83,7 @@ fun AuthScreen(app: AppState) {
                 }
             }
             RowSpacer(18)
-            ErrorBanner(app.error)
+            ErrorBanner(app.error) { app.clearError() }
             RowSpacer(8)
             PrimaryButton(
                 when {
@@ -131,6 +131,9 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
     var saved by remember { mutableStateOf(false) }
+    LaunchedEffect(saved) {
+        if (saved) { kotlinx.coroutines.delay(5000); saved = false }
+    }
     // every change saves itself; nothing here needs a second tap or a password
     LaunchedEffect(name, gender, avatar) {
         kotlinx.coroutines.delay(700)
@@ -220,7 +223,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false, onDone: () -> Unit) 
         RowSpacer(6)
         GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
         RowSpacer(24)
-        ErrorBanner(app.error)
+        ErrorBanner(app.error) { app.clearError() }
         val saveLabel = when {
             app.busy -> "بنحفظ…"
             saved -> "اتحفظ ✓"
