@@ -850,9 +850,13 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
             if (!confirmLeave) {
                 GhostButton("اخرج من الروم", fontSize = 16.sp) { confirmLeave = true }
             } else {
+                // the penalty exists only while a round is running; in the lobby leaving is free
+                val roundRunning = s.round != null && s.round.phase != "result"
                 Text(
-                    "الخروج هيكلفك ${arabicNum(s.room.leavePenalty)} من نقاطك، وتتخصم مرة واحدة بس لو أكدت.",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson
+                    if (roundRunning) "الخروج هيكلفك ${arabicNum(s.room.leavePenalty)} من نقاطك، وتتخصم مرة واحدة بس لو أكدت."
+                    else "تقدر تخرج من غير أي خصم.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (roundRunning) Palette.Crimson else Palette.TextDim
                 )
                 RowSpacer(10)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
