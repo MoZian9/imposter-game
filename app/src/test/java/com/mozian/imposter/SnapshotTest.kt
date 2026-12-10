@@ -111,6 +111,18 @@ class SnapshotTest {
         ImposterTheme { HomeScreen(a) }
     }
 
+    /** His own hidden room sits in the list with the marker; the public one has none. */
+    @Test
+    fun homeHiddenRoom() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = listOf(
+            com.mozian.imposter.data.PublicRoom("r1", "YSSP", "روم مخفي", "together", "lobby", 300, false, 1, "Zian", hidden = true),
+            com.mozian.imposter.data.PublicRoom("r2", "RUSF", "روم مفتوح", "together", "lobby", 300, false, 3, "سارة", hidden = false)
+        )
+        ImposterTheme { HomeScreen(a) }
+    }
+
     @Test
     fun settings() = paparazzi.snapshot {
         val ctx = LocalContext.current

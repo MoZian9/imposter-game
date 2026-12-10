@@ -109,7 +109,9 @@ data class RoomState(
 
 data class PublicRoom(
     val id: String, val code: String, val name: String, val mode: String, val status: String,
-    val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String
+    val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String,
+    /** A room of his own that is not in the public list: reachable by code, shown to him only. */
+    val hidden: Boolean = false
 )
 
 data class Friend(
@@ -320,7 +322,8 @@ object Parse {
             val o = a.optJSONObject(i) ?: continue
             out.add(PublicRoom(o.optString("id"), o.optString("code"), o.optString("name"), o.optString("mode"),
                 o.optString("status"), o.optInt("round_seconds"), o.optBoolean("has_password"),
-                o.optInt("players"), o.optString("owner")))
+                o.optInt("players"), o.optString("owner"),
+                hidden = o.optBoolean("mine") && !o.optBoolean("is_public", true)))
         }
         return out
     }

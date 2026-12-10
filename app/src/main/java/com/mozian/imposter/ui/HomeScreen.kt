@@ -128,6 +128,9 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
             Text("${r.players} لاعبين · ${minutesText(r.roundSeconds / 60)} · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
+        if (r.hidden) Text("مخفية", style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
+            modifier = Modifier.padding(start = 6.dp)
+                .clip(RoundedCornerShape(8.dp)).background(Palette.Bg).padding(horizontal = 8.dp, vertical = 3.dp))
         if (r.hasPassword) Text("🔒", fontSize = 16.sp)
         Text(r.code, style = MaterialTheme.typography.titleLarge, color = Palette.Gold, modifier = Modifier.padding(start = 10.dp))
     }
