@@ -72,7 +72,7 @@ fun WelcomeNotice(text: String, secondsLeft: Int, close: () -> Unit) {
             }
             RowSpacer(8)
             Text(
-                "بتقفل لوحدها بعد ${arabicNum(secondsLeft)} ثانية",
+                "بتقفل لوحدها بعد ${secondsText(secondsLeft)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = Palette.TextDim,
                 modifier = Modifier.fillMaxWidth(),

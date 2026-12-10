@@ -90,13 +90,42 @@ fun arabicNum(n: Int): String {
 }
 
 /**
- * A length of time the way it is said: ٥ دقائق and ١٠ دقائق, but ١٥ دقيقة and ٢٠ دقيقة.
+ * An Arabic count the way it is said: one takes the singular («دقيقة واحدة»), two takes the dual
+ * («دقيقتين»), three to ten take the plural («٥ دقائق»), and eleven and up go back to the singular
+ * («١٥ دقيقة»). The number is written only from three up, because «دقيقة واحدة» is said without one.
  */
-fun minutesText(minutes: Int): String = when {
-    minutes == 1 -> "دقيقة"
-    minutes == 2 -> "دقيقتين"
-    minutes in 3..10 -> "${arabicNum(minutes)} دقائق"
-    else -> "${arabicNum(minutes)} دقيقة"
+fun countText(n: Int, one: String, two: String, few: String, many: String): String = when {
+    n == 1 -> one
+    n == 2 -> two
+    n in 3..10 -> "${arabicNum(n)} $few"
+    else -> "${arabicNum(n)} $many"
+}
+
+/** A length of time: ٥ دقائق and ١٠ دقائق, but ١٥ دقيقة, and دقيقة واحدة for one. */
+fun minutesText(minutes: Int): String =
+    countText(minutes, "دقيقة واحدة", "دقيقتين", "دقائق", "دقيقة")
+
+fun secondsText(seconds: Int): String =
+    countText(seconds, "ثانية واحدة", "ثانيتين", "ثواني", "ثانية")
+
+fun messagesText(count: Int): String =
+    countText(count, "رسالة واحدة", "رسالتين", "رسائل", "رسالة")
+
+fun categoriesText(count: Int): String =
+    countText(count, "فئة واحدة", "فئتين", "فئات", "فئة")
+
+/** The bare noun for a number of players, for lines that already write the number themselves. */
+fun playersNoun(count: Int): String = when {
+    count == 2 || count in 3..10 -> Say.g("لاعبين", "لاعبات")
+    else -> Say.g("لاعب", "لاعبة")
+}
+
+/** Players are people, so the noun follows the player's own gender. */
+fun playersText(count: Int): String = when {
+    count == 1 -> Say.g("لاعب واحد", "لاعبة واحدة")
+    count == 2 -> Say.g("لاعبين", "لاعبتين")
+    count in 3..10 -> "${arabicNum(count)} ${Say.g("لاعبين", "لاعبات")}"
+    else -> "${arabicNum(count)} ${Say.g("لاعب", "لاعبة")}"
 }
 
 class AppState(val api: Api) {

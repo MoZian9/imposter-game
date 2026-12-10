@@ -138,7 +138,7 @@ fun RoomScreen(app: AppState, roomId: String) {
             ) { Text("→", color = Palette.Text, fontSize = 19.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Wordmark(96)
-                Text("${s.room.name} · كود ${s.room.code} · ${s.players.size} لاعبين",
+                Text("${s.room.name} · كود ${s.room.code} · ${playersText(s.players.size)}",
                     style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 val ends = s.room.endsAtMs
                 if (s.room.status == "playing" && ends != null) {
@@ -221,7 +221,7 @@ internal fun ChatHistorySheet(s: RoomState, close: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("الشات", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
                 Spacer(Modifier.weight(1f))
-                Text("من أول الروم · ${arabicNum(s.messages.size)} رسالة",
+                Text("من أول الروم · ${messagesText(s.messages.size)}",
                     style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
             }
             RowSpacer(10)
@@ -315,7 +315,7 @@ private fun Lobby(app: AppState, s: RoomState) {
     if (s.me.isOwner) {
         val need = 3 - s.players.size
         PrimaryButton(
-            if (need > 0) "محتاجين $need لاعبين كمان" else "ابدأ الجولة (${s.players.size} لاعبين)",
+            if (need > 0) "محتاجين ${playersText(need)} كمان" else "ابدأ الجولة (${playersText(s.players.size)})",
             enabled = need <= 0, color = Palette.Gold
         ) { app.startRound() }
         RowSpacer(8)
@@ -763,7 +763,7 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                     }
                 }
                 // everything said since the room opened is one tap away, and it scrolls
-                Text("اضغط تشوف الشات كله · ${arabicNum(s.messages.size)} رسالة",
+                Text("اضغط تشوف الشات كله · ${messagesText(s.messages.size)}",
                     style = MaterialTheme.typography.labelSmall, color = Palette.TextDim,
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             }
@@ -830,7 +830,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
             Text("${s.room.name} · كود ${s.room.code}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             RowSpacer(2)
             Text(
-                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${minutesText(s.room.roundSeconds / 60)} · ${arabicNum(s.players.size)} لاعبين",
+                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${minutesText(s.room.roundSeconds / 60)} · ${playersText(s.players.size)}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
             RowSpacer(14)

@@ -124,7 +124,7 @@ private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-            Text("${r.players} لاعبين · ${minutesText(r.roundSeconds / 60)} · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
+            Text("${playersText(r.players)} · ${minutesText(r.roundSeconds / 60)} · ${if (r.status == "playing") "شغالة" else "في الانتظار"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
         if (r.hidden) Text("مخفية", style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
@@ -281,7 +281,7 @@ fun CreateRoomSheet(
             }
             Text(
                 if (pickedCats.isEmpty()) Say.g("من غير ما تختار حاجة، الكلمات بتيجي من كل الفئات.", "من غير ما تختاري حاجة، الكلمات بتيجي من كل الفئات.")
-                else "هتلعب بكلمات ${arabicNum(pickedCats.size)} فئة.",
+                else "هتلعب بكلمات ${categoriesText(pickedCats.size)}.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(8)
 

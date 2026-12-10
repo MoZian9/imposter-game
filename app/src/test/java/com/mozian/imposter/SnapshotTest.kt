@@ -80,10 +80,10 @@ class SnapshotTest {
         Player("u3", "أحمد", null, 60, true, false, false, true)
     )
 
-    private fun roomState(round: RoundState?) = RoomState(
+    private fun roomState(round: RoundState?, roundSeconds: Int = 600, seated: List<Player> = players) = RoomState(
         serverNow = 0L,
-        room = RoomInfo("r1", "CTNB", "روم التجربة", "remote", 600, "playing", "u1", false, false, false, null),
-        players = players, me = Me("u1", true, 100), round = round,
+        room = RoomInfo("r1", "CTNB", "روم التجربة", "remote", roundSeconds, "playing", "u1", false, false, false, null),
+        players = seated, me = Me("u1", true, 100), round = round,
         phrases = listOf(Phrase(1, "استنوا هجيب صاحبي"), Phrase(2, "يلا ابدأ")),
         messages = listOf(ChatMessage("u2", "سارة", "مستنيين مين؟", 0L))
     )
@@ -146,6 +146,15 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.state = roomState(null)
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    /** The room header at its shortest: one minute and two players, said the way Arabic says it. */
+    @Test
+    fun roomHeaderOneMinuteTwoPlayers() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.state = roomState(null, roundSeconds = 60, seated = players.take(2))
         ImposterTheme { RoomScreen(a, "r1") }
     }
 
@@ -622,7 +631,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.balance = 1120
-        a.welcome = "نزلك 1000 كوين هدية يا بيمبو من أخوك زيان ❤"
+        a.welcome = "أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤"
         a.welcomeLeft = 47
         ImposterTheme { HomeScreen(a) }
     }
@@ -684,7 +693,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.state = roomState(null)
         a.balance = 1200
-        a.welcome = "هدية مستنياك يا بيمبو، 1000 كوين من أخوك ❤"
+        a.welcome = "أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤"
         a.welcomeLeft = 58
         ImposterTheme {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
