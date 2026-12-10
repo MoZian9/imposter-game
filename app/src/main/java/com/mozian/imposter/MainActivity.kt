@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.str
 import com.mozian.imposter.ui.AppState
@@ -97,6 +98,19 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         }
         if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }
         booting = false
+    }
+    // An invite has to land within a second or two, on whatever screen he is on, and cost nothing
+    // while the app is in the background: the loop only runs while the screen is resumed.
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    LaunchedEffect(app.signedIn) {
+        if (!app.signedIn) return@LaunchedEffect
+        life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                app.loadInvites()
+                app.loadInviteOutcomes()
+                kotlinx.coroutines.delay(1500)
+            }
+        }
     }
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
     BackHandler(enabled = app.screen is Screen.Room ||

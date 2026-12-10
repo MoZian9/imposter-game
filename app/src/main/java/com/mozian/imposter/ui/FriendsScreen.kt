@@ -298,42 +298,44 @@ private fun FriendRow(
     onBlock: () -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // On a narrow phone the status and the invite chip stack, so the name keeps room to breathe.
+        // The narrowest phone still has to show a long name in full. Everything that is not the
+        // name lives on its own line or in a fixed-width rail, so nothing squeezes it.
         val narrow = maxWidth < 360.dp
+        val gap = if (narrow) 6.dp else 12.dp
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(Palette.Surface).clickable(enabled = !busy) { onSelect() }
-                .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = if (narrow) 10.dp else 12.dp, end = if (narrow) 10.dp else 14.dp,
+                    top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top
         ) {
             Box(
-                modifier = Modifier.size(24.dp).clip(CircleShape)
+                modifier = Modifier.padding(top = 8.dp).size(if (narrow) 20.dp else 24.dp).clip(CircleShape)
                     .background(if (selected) Palette.Gold else Color.Transparent)
                     .border(2.dp, if (selected) Palette.Gold else Palette.SurfaceHi, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                if (selected) Text("✓", color = Palette.BgDeep, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                if (selected) Text("✓", color = Palette.BgDeep, fontSize = 12.sp, fontWeight = FontWeight.Black)
             }
-            Spacer(Modifier.width(10.dp))
-            Avatar(f.name, f.name.length, 38, url = f.avatar)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            Spacer(Modifier.width(gap))
+            Avatar(f.name, f.name.length, if (narrow) 30 else 38, url = f.avatar)
+            Spacer(Modifier.width(gap))
+            // The name owns this column: name, then the player id, then what can be sent today.
+            Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // A long name gets two lines on a narrow phone instead of being cut to a stub.
                     Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
-                        maxLines = if (narrow) 2 else 1,
+                        maxLines = if (narrow) 3 else 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(6.dp))
                     CopyChip(f.name, size = 12)
                 }
-                Spacer(Modifier.height(2.dp))
-                // The ID has this line to itself, so it shows in full beside its copy mark
+                Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "استلم الكوينز النهاردة",
+                        f.playerId ?: "لاعب",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1,
-                        softWrap = false, fontSize = 12.sp,
+                        softWrap = false, fontSize = if (narrow) 11.sp else 12.sp,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
@@ -342,24 +344,7 @@ private fun FriendRow(
                         CopyChip(f.playerId, size = 12)
                     }
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            // Status and invite, the coins under them, then the two actions. Every line has its own gap.
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (narrow) {
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StatusDot(f.inRoom, busy)
-                        if (showInvite) InviteChip(busy, f.inRoom, onInvite)
-                    }
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StatusDot(f.inRoom, busy)
-                        if (showInvite) InviteChip(busy, f.inRoom, onInvite)
-                    }
-                }
+                Spacer(Modifier.height(8.dp))
                 if (f.canSend) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -374,18 +359,27 @@ private fun FriendRow(
                             fontWeight = FontWeight.Black)
                     }
                 } else {
-                    Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("استلم الكوينز النهاردة", style = MaterialTheme.typography.labelMedium,
+                        color = Palette.TextDim, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                        modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
-                    Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
-                        modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
+            }
+            Spacer(Modifier.width(if (narrow) 4.dp else 10.dp))
+            // A fixed rail: the dot, the invite, then the two actions. It never takes room from the name.
+            Column(
+                modifier = Modifier.width(if (narrow) 58.dp else 72.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                StatusDot(f.inRoom, busy)
+                if (showInvite) {
+                    Spacer(Modifier.height(2.dp))
+                    InviteChip(busy, f.inRoom, onInvite)
                 }
+                Spacer(Modifier.height(6.dp))
+                Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                    modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
+                Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
+                    modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
             }
         }
     }

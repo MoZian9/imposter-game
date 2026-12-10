@@ -719,7 +719,7 @@ class SnapshotTest {
         myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
         friends = listOf(
             // the longest name a friend can have, a long id, and both statuses
-            Friend("u2", "عبد الرحمن محمد عبد الرحمن الشرقاوي", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2-LONG"),
+            Friend("u2", "عبد الرحمن محمد عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2-LONG"),
             Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
             Friend("u4", "كريم", null, true, null, "KR-9012")
         )

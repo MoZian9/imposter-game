@@ -246,6 +246,11 @@ class AppState(val api: Api) {
         }
     }
 
+    /** A background refresh: no busy flag, no error banner, just the newest answer if it arrives. */
+    private fun <T> quiet(block: () -> T, after: (T) -> Unit = {}) {
+        scope.launch { try { after(block()) } catch (_: Throwable) {} }
+    }
+
     private fun <T> run(block: () -> T, after: (T) -> Unit = {}) {
         busy = true
         scope.launch {
@@ -540,7 +545,7 @@ class AppState(val api: Api) {
         }
     })
 
-    fun loadInvites() = run({
+    fun loadInvites() = quiet({
         Parse.invites(api.rpcArray("imp_invites_pending", JSONObject()))
     }, { invites = it })
 
@@ -559,7 +564,7 @@ class AppState(val api: Api) {
         } else friendNote = "رفضت الدعوة."
     })
 
-    fun loadInviteOutcomes() = run({
+    fun loadInviteOutcomes() = quiet({
         api.rpcArray("imp_invite_outcomes", JSONObject())
     }, { a ->
         val o = if (a.length() > 0) a.optJSONObject(0) else null
@@ -774,9 +779,9 @@ class AppState(val api: Api) {
             others.isNotEmpty() -> head + " · " + others.joinToString(" · ")
             waits == 0 -> head
             // everybody he picked already had coins today: one short line, no names
-            sent == 0 -> if (waits == 1) "صاحبك ده استلم الكوينز النهاردة" else "أصحابك دول استلموا الكوينز النهاردة"
-            // part of the list took coins: say so in the same place, short
-            else -> "الكوينز اتبعتت للي مكنتش بعتلهم بس"
+            sent == 0 -> "خلاص كده كل أصحابك خدوا كوينز النهاردة."
+            // part of the list took coins: say so in the same place
+            else -> "خلاص كده كل أصحابك خدوا كوينز النهاردة."
         }
         selectedFriends = emptySet()
     })
