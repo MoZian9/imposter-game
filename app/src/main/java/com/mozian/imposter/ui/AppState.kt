@@ -54,6 +54,7 @@ fun arabicError(key: String): String = when (key) {
     "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
     "not_your_turn" -> "مش دورك"
+    "already_sent_this_turn" -> "بعت في دورك خلاص، الشات اتقفل لحد دورك الجاي"
     "already_answered" -> "بعت جملتك خلاص، الدور عدّى"
     "empty" -> Say.g("اكتب جملة الأول", "اكتبي جملة الأول")
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"

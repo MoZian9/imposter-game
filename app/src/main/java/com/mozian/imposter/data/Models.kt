@@ -74,6 +74,7 @@ data class RoundState(
     val answers: List<Answer>, val myVote: String?, val votedCount: Int,
     val earlyCount: Int, val earlyNeeded: Int, val iRequestedEarly: Boolean,
     val voteRequest: VoteRequest? = null,
+    val mySentThisTurn: Boolean = false,
     val earlyResult: EarlyResult? = null,
     val word: String?, val category: String?, val result: RoundResult?
 ) {
@@ -207,6 +208,7 @@ object Parse {
             nextTurnUserId = r.str("next_turn_user_id"),
             turnOrder = order, answers = answers,
             myVote = r.str("my_vote"),
+            mySentThisTurn = r.optBoolean("my_sent_this_turn", false),
             votedCount = r.optInt("voted_count"), earlyCount = r.optInt("early_count"),
             earlyNeeded = r.optInt("early_needed"), iRequestedEarly = r.optBoolean("i_requested_early"),
             voteRequest = r.optJSONObject("vote_request")?.let {

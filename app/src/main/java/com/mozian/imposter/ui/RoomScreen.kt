@@ -768,8 +768,22 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             }
         }
+        // While a round is on its turns, only the player whose turn it is may write, once. Everyone else
+        // sees a closed bar: no field and no ready-made lines. The lobby, voting and result chat are open.
+        val rd = s.round
+        val turnsOn = rd != null && rd.phase in setOf("card", "turns", "gap")
+        val myTurnOpen = rd != null && rd.phase == "turns" && rd.currentTurnUserId == s.me.userId && !rd.mySentThisTurn
+        val chatClosed = turnsOn && !myTurnOpen
+        if (chatClosed) {
+            Text(
+                if (rd != null && rd.phase == "turns" && rd.currentTurnUserId == s.me.userId) "بعت في دورك، الشات اتقفل لحد دورك الجاي"
+                else "الشات مقفول، تكتب في دورك بس",
+                style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
+            )
+        }
         // The together room talks out loud, and this is its written surface: type anything.
-        if (s.room.mode == "together") {
+        if (s.room.mode == "together" && !chatClosed) {
             var text by remember { mutableStateOf("") }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 6.dp),
@@ -794,7 +808,7 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                 }
             }
         }
-        LazyRow(
+        if (!chatClosed) LazyRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
