@@ -197,21 +197,33 @@ class AppState(val api: Api) {
 
     fun claimWelcome() = run({
         api.rpc("imp_welcome_claim", JSONObject())
-    }, { r ->
-        if (r.optBoolean("show")) {
-            welcome = r.optString("text")
-            welcomeLeft = 60
-            refreshBalance()
-            welcomeJob?.cancel()
-            welcomeJob = scope.launch {
-                while (welcomeLeft > 0 && welcome != null) {
-                    delay(1000)
-                    welcomeLeft -= 1
-                }
-                welcome = null
+    }, { applyWelcome(it) })
+
+    /**
+     * The same ask, made every time the name settles: right after sign-in, and right after the name
+     * is set or changed. It used to run only when the home screen happened to compose, so a player
+     * whose name was set after that moment never got the gift. The server grants once per account
+     * and answers "show: false" on every later call, so repeating it is harmless. A failure here is
+     * silent: the player is doing something else and must not see an error for it.
+     */
+    fun claimWelcomeQuietly() = quiet({
+        api.rpc("imp_welcome_claim", JSONObject())
+    }, { applyWelcome(it) })
+
+    private fun applyWelcome(r: JSONObject) {
+        if (!r.optBoolean("show")) return
+        welcome = r.optString("text")
+        welcomeLeft = 60
+        refreshBalance()
+        welcomeJob?.cancel()
+        welcomeJob = scope.launch {
+            while (welcomeLeft > 0 && welcome != null) {
+                delay(1000)
+                welcomeLeft -= 1
             }
+            welcome = null
         }
-    })
+    }
 
     fun dismissWelcome() {
         welcomeJob?.cancel()
@@ -253,6 +265,7 @@ class AppState(val api: Api) {
             avatar = p.str("avatar")
             applyGender(p.str("gender"))
             homeOrRoom()
+            claimWelcomeQuietly()
         }
     }
 
@@ -333,6 +346,7 @@ class AppState(val api: Api) {
                 api.saveProfile(newName.trim(), newGender, newAvatar)
                 name = newName.trim(); applyGender(newGender); avatar = newAvatar
                 nameBlocked = false
+                claimWelcomeQuietly()
                 done()
             } catch (e: Throwable) {
                 if (e is com.mozian.imposter.data.ApiException && e.key == "name_taken") {
