@@ -514,7 +514,7 @@ fun InviteRoomPickerSheet(app: AppState, friend: Friend, rooms: List<MyRoom>, cl
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-                    Text("كود ${r.code} · ${arabicNum(r.players)} من ${arabicNum(r.maxPlayers)} لاعب",
+                    Text("كود \u2066${r.code}\u2069 · ${arabicNum(r.players)} من ${arabicNum(r.maxPlayers)} لاعب",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 }
                 Text("دعوة", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
@@ -545,7 +545,7 @@ fun InviteNotice(app: AppState, invite: com.mozian.imposter.data.Invite) {
                 style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
             RowSpacer(10)
             Text(
-                "${invite.roomName} · كود ${invite.roomCode} · ${arabicNum(invite.players)} من ${arabicNum(invite.maxPlayers)} لاعب",
+                "${invite.roomName} · كود \u2066${invite.roomCode}\u2069 · ${arabicNum(invite.players)} من ${arabicNum(invite.maxPlayers)} لاعب",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
             RowSpacer(16)
