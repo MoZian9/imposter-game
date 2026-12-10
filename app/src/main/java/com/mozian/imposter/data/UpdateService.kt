@@ -3,6 +3,7 @@ package com.mozian.imposter.data
 import com.mozian.imposter.ui.Say
 
 import android.app.Notification
+import com.mozian.imposter.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -52,6 +53,8 @@ class UpdateService : Service() {
         const val EXTRA_SHA = "sha256"
         private const val CHANNEL = "update_download"
         private const val NOTIF_ID = 4711
+        private const val NOTIF_ID_DONE = 4712
+        private const val INSTALL_TITLE = "ثبت التطبيق"
 
         fun start(ctx: Context, r: Updater.Release) {
             val i = Intent(ctx, UpdateService::class.java)
@@ -115,7 +118,7 @@ class UpdateService : Service() {
                     .putString("dl_ready_sha", sha)
                     .apply()
                 UpdateRun.publish(UpdateRun.State(UpdateRun.Phase.Ready, vc, name, out.length(), out.length(), file = out))
-                notifyDone(name)
+                notifyDone(name, out)
             } catch (e: Exception) {
                 UpdateRun.publish(
                     UpdateRun.State(
@@ -160,16 +163,42 @@ class UpdateService : Service() {
         runCatching { nm().notify(NOTIF_ID, buildNotification(done, total)) }
     }
 
-    private fun notifyDone(name: String) {
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
-        else @Suppress("DEPRECATION") Notification.Builder(this)
+    /**
+     * The download is done: a second notification, in the same channel and with the same artwork as
+     * the update notice, whose tap opens the installer for the file that just landed. It is posted
+     * by the service, so it appears whether he is in the app, on another screen, or has closed it.
+     */
+    private fun notifyDone(name: String, file: java.io.File) {
         runCatching {
+            if (Build.VERSION.SDK_INT >= 26 && nm().getNotificationChannel(Notices.CHANNEL) == null) {
+                nm().createNotificationChannel(
+                    NotificationChannel(Notices.CHANNEL, Notices.CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.updates", file)
+            val install = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                         android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val tap = android.app.PendingIntent.getActivity(
+                this, 2, install,
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, Notices.CHANNEL)
+            else @Suppress("DEPRECATION") Notification.Builder(this)
             nm().notify(
-                NOTIF_ID,
-                b.setContentTitle("التحديث جاهز")
-                    .setContentText("افتح اللعبة ودوس تثبيت ($name)")
-                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                NOTIF_ID_DONE,
+                b.setContentTitle(INSTALL_TITLE)
+                    .setContentText(Say.g("التحديث نزل خلاص، دوس هنا تثبته ($name)",
+                                          "التحديث نزل خلاص، دوسي هنا تثبتيه ($name)"))
+                    .setSmallIcon(R.drawable.ic_notice_small)
+                    .setLargeIcon(android.graphics.BitmapFactory.decodeResource(
+                        resources, R.drawable.ic_launcher_large))
+                    .setColor(0xFF9B4DFF.toInt())
+                    .setContentIntent(tap)
                     .setAutoCancel(true)
+                    .setPriority(Notification.PRIORITY_DEFAULT)
                     .build()
             )
         }

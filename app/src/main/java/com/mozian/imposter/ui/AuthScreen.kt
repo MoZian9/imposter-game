@@ -216,7 +216,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
         RowSpacer(8)
         GhostButton(if (!app.updateChecked) Say.g("اتأكد من التحديثات", "اتأكدي من التحديثات") else Say.g("اتأكد تاني", "اتأكدي تاني")) {
-            app.clearError(); app.requestUpdateCheck()
+            app.clearError(); app.showUpdateCard = true; app.requestUpdateCheck()
         }
         RowSpacer(6)
         Text(
@@ -225,7 +225,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                 app.updateCheckFailed ->
                     Say.g("معرفناش نتأكد من التحديث. اتأكد من النت ودوس اتأكد تاني.", "معرفناش نتأكد من التحديث. اتأكدي من النت ودوسي اتأكدي تاني.")
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
-                    "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
+                    "فيه نسخة أحدث (${app.latestName}). افتح الإعدادات ودوس اتأكد من التحديثات عشان تنزّلها."
                 else -> "إنت على أحدث نسخة."
             },
             style = MaterialTheme.typography.bodyMedium,

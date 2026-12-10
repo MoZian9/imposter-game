@@ -38,26 +38,38 @@ import com.mozian.imposter.ui.SplashPreview
 import com.mozian.imposter.ui.UpdateGate
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Set when the player taps the update notification: he came here on purpose, show the card. */
+        const val EXTRA_UPDATE = "show_update"
+    }
+
     // The answer from Google arrives as a deep link, on a cold start or into the running app.
     private val authUri = mutableStateOf<android.net.Uri?>(null)
+    private val wantsUpdate = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authUri.value = intent?.data
+        wantsUpdate.value = intent?.getBooleanExtra(EXTRA_UPDATE, false) == true
         val api = Api(applicationContext)
         com.mozian.imposter.data.Sounds.init(applicationContext)
-        setContent { ImposterTheme { Root(api, authUri) } }
+        setContent { ImposterTheme { Root(api, authUri, wantsUpdate) } }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         authUri.value = intent.data
+        if (intent.getBooleanExtra(EXTRA_UPDATE, false)) wantsUpdate.value = true
     }
 }
 
 @Composable
-private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<android.net.Uri?>) {
+private fun Root(
+    api: Api,
+    authUri: androidx.compose.runtime.MutableState<android.net.Uri?>,
+    wantsUpdate: androidx.compose.runtime.MutableState<Boolean>
+) {
     val app = remember { AppState(api) }
 
     // The Google round trip comes back on imposter://auth/callback and the tab that opened it
@@ -81,6 +93,10 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         ) {
             askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+    // Tapping the shade notification opens the app on the update card, and only then.
+    LaunchedEffect(wantsUpdate.value) {
+        if (wantsUpdate.value) { app.showUpdateCard = true; app.requestUpdateCheck() }
     }
     LaunchedEffect(authUri.value) {
         val u = authUri.value ?: return@LaunchedEffect

@@ -2,6 +2,7 @@ package com.mozian.imposter.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -155,8 +156,12 @@ fun UpdateGate(app: AppState) {
         return
     }
 
+    // The shade carries the news; the card is only for a player who came looking for it.
     val r = release ?: return
-    UpdateCard(
+    if (!app.showUpdateCard) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { app.showUpdateCard = false }) {
+      Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Surface).padding(16.dp)) {
+        UpdateCard(
         r = r,
         state = state,
         canInstall = canInstall,
@@ -182,7 +187,9 @@ fun UpdateGate(app: AppState) {
             UpdateRun.reset()
             UpdateService.start(ctx, r)
         }
-    )
+        )
+      }
+    }
 }
 
 /** The card itself, without any Android plumbing, so it can be rendered and inspected on its own. */
