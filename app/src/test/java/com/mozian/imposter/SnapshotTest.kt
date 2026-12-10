@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.mozian.imposter.ui.Palette
+import com.mozian.imposter.ui.RevealLayer
 import org.junit.Rule
 import org.junit.Test
 
@@ -768,7 +769,12 @@ class SnapshotTest {
         paparazzi.snapshot {
             val ctx = LocalContext.current
             val a = remember { app(ctx) }
+            com.mozian.imposter.ui.RevealState.show(
+                "فاضي", Palette.Mint,
+                androidx.compose.ui.geometry.Rect(300f, 150f, 400f, 200f)
+            )
             ImposterTheme {
+              Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 Column(
                     Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
@@ -794,7 +800,7 @@ class SnapshotTest {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             androidx.compose.material3.Text("في روم", color = Palette.Text)
-                            StatusDot(inRoom = true, busy = false, openOnStart = true)
+                            StatusDot(inRoom = true, busy = false)
                         }
                     }
                     // the two dots alone, no label
@@ -807,6 +813,8 @@ class SnapshotTest {
                         StatusDot(inRoom = true, busy = false)
                     }
                 }
+                RevealLayer(static = true)
+              }
             }
         }
     }
@@ -944,7 +952,12 @@ class SnapshotTest {
                 Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
                 Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
             )
-            ImposterTheme { FriendsScreen(a, previewNameOpen = true) }
+            ImposterTheme {
+                Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                    FriendsScreen(a, previewNameOpen = true)
+                    RevealLayer(static = true)
+                }
+            }
         }
     }
 }

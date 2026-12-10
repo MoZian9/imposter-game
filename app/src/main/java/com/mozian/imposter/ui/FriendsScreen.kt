@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -253,7 +255,7 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                         onInvite = { app.inviteFriend(f) },
                         onRemove = { app.removeFriend(f.id) },
                         onBlock = { app.blockFriend(f.id) },
-                        previewNameOpen = previewNameOpen
+                        previewNameOpen = previewNameOpen && f.id == app.friends.firstOrNull()?.id
                     )
                 }
             }
@@ -302,12 +304,14 @@ private fun FriendRow(
     previewNameOpen: Boolean = false
 ) {
     var nameTaps by remember { mutableStateOf(0) }
-    var nameOpen by remember { mutableStateOf(previewNameOpen) }
-    LaunchedEffect(nameTaps) {
-        if (nameTaps > 0) {
-            nameOpen = true
-            delay(3000)
-            nameOpen = false
+    var nameAnchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    // The full name is its own layer above the game, not a label inside the row, so a long name can
+    // never be squeezed by the row and never clipped by the card.
+    LaunchedEffect(nameTaps, nameAnchor) {
+        if (nameTaps > 0 && nameAnchor != androidx.compose.ui.geometry.Rect.Zero) {
+            RevealState.show(f.name, Palette.Text, nameAnchor)
+        } else if (previewNameOpen && nameAnchor != androidx.compose.ui.geometry.Rect.Zero) {
+            RevealState.show(f.name, Palette.Text, nameAnchor)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -335,15 +339,6 @@ private fun FriendRow(
             Spacer(Modifier.width(gap))
             // The name owns this column: name, then the player id, then what can be sent today.
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
-                AnimatedVisibility(visible = nameOpen, enter = fadeIn(tween(140)), exit = fadeOut(tween(420))) {
-                    Box(
-                        Modifier.padding(bottom = 3.dp).clip(RoundedCornerShape(10.dp))
-                            .background(Palette.SurfaceHi).padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(f.name, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
-                            maxLines = 1)
-                    }
-                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // A long name keeps its first word and gets dots; tapping shows the whole name
                     // above the row for three seconds, the same way the status dot shows its word.
@@ -353,7 +348,10 @@ private fun FriendRow(
                     val nameTap: () -> Unit = { if (cut) nameTaps += 1 }
                     // Only the name itself is tappable, never the row: the tap shows the whole name
                     // above it for the same three seconds the status dot gives its word, then it goes.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.onGloballyPositioned { nameAnchor = it.boundsInWindow() }
+                    ) {
                         Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -432,12 +430,11 @@ private fun FriendRow(
 fun StatusDot(inRoom: Boolean, busy: Boolean, openOnStart: Boolean = false) {
     val tint = if (inRoom) Palette.Crimson else Palette.Mint
     var taps by remember { mutableStateOf(0) }
-    var tip by remember { mutableStateOf(openOnStart) }
-    LaunchedEffect(taps) {
-        if (taps > 0) {
-            tip = true
-            delay(3000)
-            tip = false
+    var dotAnchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val word = if (inRoom) "في روم" else "فاضي"
+    LaunchedEffect(taps, dotAnchor) {
+        if ((taps > 0 || openOnStart) && dotAnchor != androidx.compose.ui.geometry.Rect.Zero) {
+            RevealState.show(word, tint, dotAnchor)
         }
     }
     // The pulse belongs to the in-a-room state only; a free friend sits still.
@@ -450,20 +447,11 @@ fun StatusDot(inRoom: Boolean, busy: Boolean, openOnStart: Boolean = false) {
     val ringAlpha = if (inRoom) pulseAlpha else 0.55f
 
     Column(horizontalAlignment = Alignment.End) {
-        AnimatedVisibility(visible = tip, enter = fadeIn(tween(140)), exit = fadeOut(tween(420))) {
-            Box(
-                Modifier.padding(bottom = 2.dp).clip(RoundedCornerShape(10.dp))
-                    .background(Palette.SurfaceHi).padding(horizontal = 8.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    if (inRoom) "في روم" else "فاضي",
-                    style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1
-                )
-            }
-        }
         // 48dp of touch area around a 14dp core, so it is easy to hit with a thumb
         Box(
-            Modifier.size(48.dp).clip(CircleShape).clickable(enabled = !busy) { taps += 1 },
+            Modifier.size(48.dp).clip(CircleShape)
+                .onGloballyPositioned { dotAnchor = it.boundsInWindow() }
+                .clickable(enabled = !busy) { taps += 1 },
             contentAlignment = Alignment.Center
         ) {
             Box(Modifier.size(34.dp).background(tint.copy(alpha = ringAlpha * 0.32f), CircleShape))

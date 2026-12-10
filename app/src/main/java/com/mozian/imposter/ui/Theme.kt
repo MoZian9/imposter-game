@@ -48,17 +48,17 @@ val Cairo = FontFamily(
 )
 
 private val AppTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 44.sp),
-    displayMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 34.sp),
-    headlineLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 28.sp),
-    headlineMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 23.sp),
-    titleLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 20.sp),
-    titleMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
-    titleSmall = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    bodyLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 14.sp),
-    labelLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 17.sp),
-    labelMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    displayLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 39.sp),
+    displayMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 30.sp),
+    headlineLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 24.sp),
+    headlineMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 20.sp),
+    titleLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+    titleMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+    titleSmall = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+    bodyLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 14.sp),
+    bodyMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 13.sp),
+    labelLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 15.sp),
+    labelMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
 )
 
 private val AppShapes = Shapes(

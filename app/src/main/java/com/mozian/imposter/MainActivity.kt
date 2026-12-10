@@ -29,6 +29,7 @@ import com.mozian.imposter.ui.InviteNotice
 import com.mozian.imposter.ui.ProfileScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
+import com.mozian.imposter.ui.RevealLayer
 import com.mozian.imposter.ui.ResetScreen
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.Screen
@@ -155,5 +156,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
         }
         // an invite sits over whatever screen he is on until he answers it
         app.invites.firstOrNull()?.let { InviteNotice(app, it) }
+        // the status word and the full friend name live here, above every screen, never clipped
+        RevealLayer()
     }
 }
