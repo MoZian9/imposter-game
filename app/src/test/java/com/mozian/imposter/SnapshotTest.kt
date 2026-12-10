@@ -4,12 +4,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
+import com.android.resources.Density
+import com.android.resources.NightMode
 import app.cash.paparazzi.Paparazzi
 import com.mozian.imposter.data.Answer
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.ChatMessage
 import com.mozian.imposter.data.Friend
+import com.mozian.imposter.data.Invite
 import com.mozian.imposter.data.Me
+import com.mozian.imposter.data.MyRoom
 import com.mozian.imposter.data.Phrase
 import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Player
@@ -23,11 +27,14 @@ import com.mozian.imposter.data.Updater
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.arabicNum
 import com.mozian.imposter.ui.FriendsScreen
+import com.mozian.imposter.ui.InviteNotice
+import com.mozian.imposter.ui.InviteRoomPickerSheet
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.DeleteAccountSheet
 import com.mozian.imposter.ui.SettingsScreen
+import com.mozian.imposter.ui.StatusDot
 import com.mozian.imposter.ui.UpdateCard
 import com.mozian.imposter.ui.WelcomeNotice
 import androidx.compose.foundation.background
@@ -39,6 +46,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.mozian.imposter.ui.Palette
 import org.junit.Rule
@@ -635,4 +643,178 @@ class SnapshotTest {
             }
         }
     }
+
+    /** Friends page with a room of his own: every friend shows فاضي/في روم and an invite chip. */
+    @Test
+    fun friendsInviteStatus() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z292929"
+        a.myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
+        a.friends = listOf(
+            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2"),
+            Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
+            Friend("u4", "كريم", null, true, null, "KR-9012")
+        )
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    /** No room of his own: the status shows, the invite button is not there at all. */
+    @Test
+    fun friendsNoRoomNoInvite() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z292929"
+        a.myRooms = emptyList()
+        a.friends = listOf(
+            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2"),
+            Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
+            Friend("u4", "كريم", null, true, null, "KR-9012")
+        )
+        ImposterTheme { FriendsScreen(a) }
+    }
+
+    /** More than one room: the picker lists them. */
+    @Test
+    fun inviteRoomPicker() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val f = Friend("u2", "سارة عبد الرحمن", null, false, null, "Zian29-8F3K2")
+        val rooms = listOf(
+            MyRoom("r1", "CTNB", "روم التجربة", 3, 8),
+            MyRoom("r2", "KLMN", "أصحاب الشغل", 6, 8)
+        )
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(18.dp)) { InviteRoomPickerSheet(a, f, rooms) {} }
+            }
+        }
+    }
+
+    /** The invite notice he gets: who, which room, and the two buttons. */
+    @Test
+    fun inviteNotice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val inv = Invite(7L, "سارة عبد الرحمن", "Zian29-8F3K2", "روم التجربة", "CTNB", 3, 8)
+        ImposterTheme {
+            Box(Modifier.fillMaxSize()) {
+                HomeScreen(a)
+                InviteNotice(a, inv)
+            }
+        }
+    }
+
+    private fun friendRowApp(ctx: android.content.Context) = app(ctx).apply {
+        friendsLoaded = true
+        friendDailyAmount = 100
+        dailyAvailable = true
+        myPlayerId = "Z292929"
+        myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
+        friends = listOf(
+            // the longest name a friend can have, a long id, and both statuses
+            Friend("u2", "عبد الرحمن محمد عبد الرحمن الشرقاوي", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2-LONG"),
+            Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
+            Friend("u4", "كريم", null, true, null, "KR-9012")
+        )
+    }
+
+    private fun renderFriendsAt(widthDp: Int, heightDp: Int, night: Boolean) {
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL_5.copy(
+                screenWidth = widthDp * 2, screenHeight = heightDp * 2, density = Density.XHIGH,
+                softButtons = false, nightMode = if (night) NightMode.NIGHT else NightMode.NOTNIGHT
+            )
+        )
+        paparazzi.snapshot {
+            val ctx = LocalContext.current
+            val a = remember { friendRowApp(ctx) }
+            ImposterTheme { FriendsScreen(a) }
+        }
+    }
+
+    /** 320dp wide, the narrowest phone still in use: status and invite stack, nothing touches. */
+    @Test
+    fun friendsNarrowDark() = renderFriendsAt(320, 640, true)
+
+    @Test
+    fun friendsNarrowLight() = renderFriendsAt(320, 640, false)
+
+    /** 480dp wide: the status and the invite chip sit side by side with a gap. */
+    @Test
+    fun friendsWideDark() = renderFriendsAt(480, 900, true)
+
+    @Test
+    fun friendsWideLight() = renderFriendsAt(480, 900, false)
+
+    private fun renderDotsAt(widthDp: Int, heightDp: Int, night: Boolean) {
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL_5.copy(
+                screenWidth = widthDp * 2, screenHeight = heightDp * 2, density = Density.XHIGH,
+                softButtons = false, nightMode = if (night) NightMode.NIGHT else NightMode.NOTNIGHT
+            )
+        )
+        paparazzi.snapshot {
+            val ctx = LocalContext.current
+            val a = remember { app(ctx) }
+            ImposterTheme {
+                Column(
+                    Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                ) {
+                    // فاضي: green, label open
+                    Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(12.dp)) {
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            androidx.compose.material3.Text("فاضي", color = Palette.Text)
+                            StatusDot(inRoom = false, busy = false, openOnStart = true)
+                        }
+                    }
+                    // في روم: red, pulsing, label open
+                    Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(12.dp)) {
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            androidx.compose.material3.Text("في روم", color = Palette.Text)
+                            StatusDot(inRoom = true, busy = false, openOnStart = true)
+                        }
+                    }
+                    // the two dots alone, no label
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusDot(inRoom = false, busy = false)
+                        StatusDot(inRoom = true, busy = false)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun statusDotNarrowDark() = renderDotsAt(320, 480, true)
+
+    @Test
+    fun statusDotNarrowLight() = renderDotsAt(320, 480, false)
+
+    @Test
+    fun statusDotWideDark() = renderDotsAt(480, 480, true)
+
+    @Test
+    fun statusDotWideLight() = renderDotsAt(480, 480, false)
 }

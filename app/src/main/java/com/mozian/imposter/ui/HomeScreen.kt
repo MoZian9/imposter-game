@@ -46,6 +46,17 @@ import com.mozian.imposter.data.PublicRoom
 
 @Composable
 fun HomeScreen(app: AppState) {
+    // An invite has to arrive without him hunting for it, and the sender has to hear the answer.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(6000)
+            if (!app.busy && app.signedIn) {
+                app.loadInvites()
+                app.loadInviteOutcomes()
+            }
+        }
+    }
+
     var showCreate by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
     var askPassword by remember { mutableStateOf<PublicRoom?>(null) }

@@ -112,7 +112,19 @@ data class PublicRoom(
     val roundSeconds: Int, val hasPassword: Boolean, val players: Int, val owner: String
 )
 
-data class Friend(val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?, val playerId: String? = null)
+data class Friend(
+    val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?,
+    val playerId: String? = null, val inRoom: Boolean = false
+)
+
+/** A room I own that can still be invited into. */
+data class MyRoom(val id: String, val code: String, val name: String, val players: Int, val maxPlayers: Int)
+
+/** An invite waiting for me: who sent it and which room it is for. */
+data class Invite(
+    val id: Long, val fromName: String, val fromPlayerId: String?, val roomName: String,
+    val roomCode: String, val players: Int, val maxPlayers: Int
+)
 
 data class PlayerHit(
     val id: String, val name: String, val avatar: String?, val isFriend: Boolean, val blocked: Boolean,
@@ -257,7 +269,8 @@ object Parse {
             for (i in 0 until a.length()) {
                 val f = a.optJSONObject(i) ?: continue
                 out.add(Friend(f.optString("id"), f.str("name") ?: "لاعب", f.str("avatar"),
-                    f.optBoolean("can_send"), f.str("last_sent_at"), f.str("player_id")))
+                    f.optBoolean("can_send"), f.str("last_sent_at"), f.str("player_id"),
+                    f.optBoolean("in_room")))
             }
             return out
         }
@@ -268,6 +281,26 @@ object Parse {
             friends = list("friends"), blocked = list("blocked"), requests = list("requests"),
             myPlayerId = me.str("player_id")
         )
+    }
+
+    fun myRooms(a: JSONArray): List<MyRoom> {
+        val out = ArrayList<MyRoom>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            out.add(MyRoom(o.optString("room_id"), o.optString("code"), o.str("name") ?: "روم",
+                o.optInt("players"), o.optInt("max_players", 3)))
+        }
+        return out
+    }
+
+    fun invites(a: JSONArray): List<Invite> {
+        val out = ArrayList<Invite>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            out.add(Invite(o.optLong("id"), o.str("from_name") ?: "صاحبك", o.str("from_player_id"),
+                o.str("room_name") ?: "روم", o.optString("room_code"), o.optInt("players"), o.optInt("max_players", 3)))
+        }
+        return out
     }
 
     fun playerHits(a: JSONArray): List<PlayerHit> {

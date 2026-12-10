@@ -101,6 +101,28 @@ def replace_asset(apk):
     return asset.get("browser_download_url")
 
 
+def upload_named(apk, name):
+    """Put a copy of this build on the release under its own name, for handing out one exact
+    build to test with. The feed row and the main asset are left alone."""
+    gh = {"Authorization": f"Bearer {github_token()}", "Accept": "application/vnd.github+json"}
+    st, out = http(f"https://api.github.com/repos/{REPO}/releases/tags/{TAG}", headers=gh)
+    rel = json.loads(out)
+    for a in rel.get("assets", []):
+        if a["name"] == name:
+            http(f"https://api.github.com/repos/{REPO}/releases/assets/{a['id']}", "DELETE", headers=gh)
+            print(f"  removed old {name} id {a['id']}")
+    with open(apk, "rb") as f:
+        body = f.read()
+    status, out = http(
+        f"https://uploads.github.com/repos/{REPO}/releases/{rel['id']}/assets?name={name}",
+        "POST", body,
+        {"Authorization": f"Bearer {github_token()}", "Content-Type": "application/vnd.android.package-archive"},
+    )
+    asset = json.loads(out)
+    print(f"  uploaded {name} id {asset.get('id')} size={asset.get('size')}")
+    return asset.get("browser_download_url")
+
+
 def verify(expected_code=None):
     anon = anon_key()
     body = json.dumps({}).encode()
@@ -140,6 +162,8 @@ def main():
     ap.add_argument("--notes", default="")
     ap.add_argument("--apk", default=APK)
     ap.add_argument("--verify-only", action="store_true")
+    ap.add_argument("--keep-as", default=None,
+                    help="upload this build under its own asset name too, without touching the feed")
     a = ap.parse_args()
 
     if a.verify_only:
@@ -153,6 +177,11 @@ def main():
     size = os.path.getsize(a.apk)
     print(f"APK ok: versionCode={code} versionName={name} size={size} sha256={digest}")
 
+    if a.keep_as:
+        # A build handed out for one test: uploaded under its own name, the feed is not touched.
+        kept = upload_named(a.apk, a.keep_as)
+        print(f"  kept build URL: {kept}")
+        return
     url = replace_asset(a.apk)
     print(f"  asset URL: {url}")
 

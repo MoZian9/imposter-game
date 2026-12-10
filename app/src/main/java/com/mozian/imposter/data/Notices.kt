@@ -1,0 +1,101 @@
+package com.mozian.imposter.data
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.mozian.imposter.BuildConfig
+import com.mozian.imposter.MainActivity
+import com.mozian.imposter.R
+
+/**
+ * Local notifications only. Nothing is pushed from a server: the app posts this itself the moment
+ * its own update check finds a newer build, and that check only runs while the app is open.
+ */
+object Notices {
+    const val CHANNEL = "imposter_updates"
+    const val CHANNEL_NAME = "تنبيهات التحديث"
+    const val TITLE = "فيه تحديث جديد"
+    const val UPDATE_TEXT = "ادخل نزّله وجربه"
+
+    private const val PREFS = "imposter_notices"
+
+    /** The whole decision, kept pure so a test can hold it: a newer build is announced once. */
+    fun shouldAnnounce(foundVersion: Int, currentVersion: Int, alreadyAnnounced: Boolean): Boolean =
+        foundVersion > currentVersion && !alreadyAnnounced
+
+    fun key(versionCode: Int) = "update:$versionCode"
+
+    fun alreadyAnnounced(ctx: Context, versionCode: Int): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(key(versionCode), false)
+
+    fun markAnnounced(ctx: Context, versionCode: Int) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(key(versionCode), true).apply()
+    }
+
+    /** Android 13 and up shows nothing at all until the player allows notifications. */
+    fun allowed(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** The permission was asked once already, whatever the answer was. */
+    fun asked(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("asked", false)
+
+    fun markAsked(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+    }
+
+    /** Title and body of the update notice, in one place, so the exact words can be checked. */
+    fun updatePayload(): Pair<String, String> = TITLE to UPDATE_TEXT
+
+    /** Posts the update notice once per version. Returns true only when it actually posted. */
+    fun announceUpdate(ctx: Context, versionCode: Int, versionName: String): Boolean {
+        if (!shouldAnnounce(versionCode, BuildConfig.VERSION_CODE, alreadyAnnounced(ctx, versionCode))) return false
+        if (!allowed(ctx)) return false
+        ensureChannel(ctx)
+        val open = PendingIntent.getActivity(
+            ctx, 0,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val (title, text) = updatePayload()
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notice)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        return try {
+            NotificationManagerCompat.from(ctx).notify(1000 + versionCode, n)
+            markAnnounced(ctx, versionCode)
+            true
+        } catch (e: SecurityException) {
+            android.util.Log.e("imposter", "update notice refused", e)
+            false
+        }
+    }
+
+    private fun ensureChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val mgr = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (mgr.getNotificationChannel(CHANNEL) != null) return
+        mgr.createNotificationChannel(
+            NotificationChannel(CHANNEL, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "لما تنزل نسخة جديدة من اللعبة"
+            }
+        )
+    }
+}

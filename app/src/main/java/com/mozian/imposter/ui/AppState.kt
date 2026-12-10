@@ -8,6 +8,8 @@ import com.mozian.imposter.data.Sounds
 import com.mozian.imposter.data.ApiException
 import com.mozian.imposter.data.Friend
 import com.mozian.imposter.data.FriendsData
+import com.mozian.imposter.data.MyRoom
+import com.mozian.imposter.data.Invite
 import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Parse
 import com.mozian.imposter.data.PublicRoom
@@ -500,6 +502,73 @@ class AppState(val api: Api) {
         loadFriends()
     }
 
+    // Inviting a friend into a room: the server holds the invite, the friend answers it in the app.
+    var myRooms by mutableStateOf<List<MyRoom>>(emptyList())
+    var invites by mutableStateOf<List<Invite>>(emptyList())
+    var invitePickerFor by mutableStateOf<Friend?>(null)
+    var invitePickerRooms by mutableStateOf<List<MyRoom>>(emptyList())
+
+    fun inviteFriend(f: Friend) {
+        // A friend already sitting in a room hears that instead of an invite.
+        if (f.inRoom) {
+            friendNote = "${f.name} في روم دلوقتي، مش هينفع تدعوه."
+            return
+        }
+        inviteFriendInRoom(f)
+    }
+
+    private fun inviteFriendInRoom(f: Friend) = run({
+        Parse.myRooms(api.rpcArray("imp_my_rooms", JSONObject()))
+    }, { rooms ->
+        myRooms = rooms
+        when {
+            rooms.isEmpty() -> friendNote = "اعمل روم الأول، وبعدين ابعتله دعوة."
+            rooms.size == 1 -> sendInvite(f.id, rooms[0].id, f.name)
+            else -> { invitePickerRooms = rooms; invitePickerFor = f }
+        }
+    })
+
+    fun sendInvite(friendId: String, roomId: String, friendName: String = "") = run({
+        api.rpc("imp_invite_send", JSONObject().put("p_room_id", roomId).put("p_to_id", friendId))
+    }, { r ->
+        invitePickerFor = null
+        val err = r.optString("error")
+        friendNote = when {
+            err == "in_room" -> "${r.str("name") ?: friendName} في روم دلوقتي، مش هينفع تدعوه."
+            err.isNotEmpty() -> "معرفناش نبعت الدعوة. جرّب تاني."
+            else -> "بعتنا الدعوة لـ ${r.str("name") ?: friendName}."
+        }
+    })
+
+    fun loadInvites() = run({
+        Parse.invites(api.rpcArray("imp_invites_pending", JSONObject()))
+    }, { invites = it })
+
+    fun answerInvite(id: Long, accept: Boolean) = run({
+        api.rpc("imp_invite_answer", JSONObject().put("p_id", id).put("p_accept", accept))
+    }, { r ->
+        invites = invites.filter { it.id != id }
+        if (accept) {
+            val roomId = r.optString("room_id")
+            if (roomId.isNotBlank()) { api.saveRoom(roomId); enter(roomId) }
+            else friendNote = when (r.optString("error")) {
+                "in_room" -> "إنت في روم تانية خلاص."
+                "room_full" -> "الروم اتملت."
+                else -> "الروم خلصت خلاص."
+            }
+        } else friendNote = "رفضت الدعوة."
+    })
+
+    fun loadInviteOutcomes() = run({
+        api.rpcArray("imp_invite_outcomes", JSONObject())
+    }, { a ->
+        val o = if (a.length() > 0) a.optJSONObject(0) else null
+        if (o != null) {
+            val nm = o.str("name") ?: "صاحبك"
+            friendNote = if (o.optString("status") == "accepted") "$nm قبل الدعوة ودخل الروم." else "$nm رفض الدعوة."
+        }
+    })
+
     fun backToHome() {
         stopPolling()
         state = null
@@ -565,8 +634,11 @@ class AppState(val api: Api) {
     }
 
     fun loadFriends() = run({
-        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
-    }, { applyFriends(it) })
+        val data = Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+        // the invite button only exists while he has a room open, so the rooms come with the list
+        val rooms = try { Parse.myRooms(api.rpcArray("imp_my_rooms", JSONObject())) } catch (e: Throwable) { myRooms }
+        data to rooms
+    }, { (data, rooms) -> myRooms = rooms; applyFriends(data) })
 
     /** Looks players up by name as he types; two letters is the shortest useful search. */
     fun searchPlayers(q: String) {

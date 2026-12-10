@@ -104,6 +104,11 @@ fun UpdateGate(app: AppState) {
         }
         val found = result.getOrNull()
         release = found
+        // The shade gets the same news as the card, once per build.
+        if (found != null) {
+            runCatching { com.mozian.imposter.data.Notices.announceUpdate(ctx, found.versionCode, found.versionName) }
+                .onFailure { android.util.Log.e("imposter", "update notice failed", it) }
+        }
         app.updateCheckFailed = result.isFailure
         app.updateFailToken = if (result.isFailure) failureToken(result.exceptionOrNull()) else ""
         if (result.isFailure) {

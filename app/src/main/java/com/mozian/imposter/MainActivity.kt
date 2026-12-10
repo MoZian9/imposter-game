@@ -24,6 +24,7 @@ import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.HomeScreen
+import com.mozian.imposter.ui.InviteNotice
 import com.mozian.imposter.ui.ProfileScreen
 import com.mozian.imposter.ui.ImposterTheme
 import com.mozian.imposter.ui.Palette
@@ -60,6 +61,25 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
     // The Google round trip comes back on imposter://auth/callback and the tab that opened it
     // is launched with NO_HISTORY, so it is not kept behind the app.
     var booting by remember { mutableStateOf(true) }
+
+    // The notification permission is asked once, after he is signed in and the app has a reason to
+    // speak. Never on a cold first launch, and never again once he has answered.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val askNotifications = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        com.mozian.imposter.data.Notices.markAsked(ctx)
+        // He said yes: ask the server again now, so the notice can post this second instead of
+        // waiting for the ten-minute check that already ran without permission.
+        if (granted) app.requestUpdateCheck()
+    }
+    LaunchedEffect(booting, app.signedIn) {
+        if (!booting && app.signedIn && android.os.Build.VERSION.SDK_INT >= 33 &&
+            !com.mozian.imposter.data.Notices.allowed(ctx) && !com.mozian.imposter.data.Notices.asked(ctx)
+        ) {
+            askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     LaunchedEffect(authUri.value) {
         val u = authUri.value ?: return@LaunchedEffect
         authUri.value = null
@@ -112,5 +132,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
             }
             }
         }
+        // an invite sits over whatever screen he is on until he answers it
+        app.invites.firstOrNull()?.let { InviteNotice(app, it) }
     }
 }

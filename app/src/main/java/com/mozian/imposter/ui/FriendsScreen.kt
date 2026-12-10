@@ -1,5 +1,15 @@
 package com.mozian.imposter.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,12 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mozian.imposter.data.Friend
+import com.mozian.imposter.data.MyRoom
 import com.mozian.imposter.data.PlayerHit
 import kotlinx.coroutines.delay
 
@@ -230,8 +244,11 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                         f = f,
                         selected = f.id in app.selectedFriends,
                         busy = app.busy,
+                        // no room of his own means no invite button at all, just the status
+                        showInvite = app.myRooms.isNotEmpty(),
                         onSelect = { app.toggleFriend(f.id) },
                         onSend = { app.sendCoinsTo(f.id) },
+                        onInvite = { app.inviteFriend(f) },
                         onRemove = { app.removeFriend(f.id) },
                         onBlock = { app.blockFriend(f.id) }
                     )
@@ -255,6 +272,17 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
             }
         }
     }
+
+    app.invitePickerFor?.let { f ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { if (!app.busy) app.invitePickerFor = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+                InviteRoomPickerSheet(app, f, app.invitePickerRooms) { app.invitePickerFor = null }
+            }
+        }
+    }
 }
 
 @Composable
@@ -262,79 +290,171 @@ private fun FriendRow(
     f: Friend,
     selected: Boolean,
     busy: Boolean,
+    showInvite: Boolean,
     onSelect: () -> Unit,
     onSend: () -> Unit,
+    onInvite: () -> Unit,
     onRemove: () -> Unit,
     onBlock: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Palette.Surface).clickable(enabled = !busy) { onSelect() }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // On a narrow phone the status and the invite chip stack, so the name keeps room to breathe.
+        val narrow = maxWidth < 360.dp
+        Row(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                .background(Palette.Surface).clickable(enabled = !busy) { onSelect() }
+                .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(24.dp).clip(CircleShape)
+                    .background(if (selected) Palette.Gold else Color.Transparent)
+                    .border(2.dp, if (selected) Palette.Gold else Palette.SurfaceHi, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) Text("✓", color = Palette.BgDeep, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.width(10.dp))
+            Avatar(f.name, f.name.length, 38, url = f.avatar)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(6.dp))
+                    CopyChip(f.name, size = 12)
+                }
+                Spacer(Modifier.height(2.dp))
+                // The ID has this line to itself, so it shows in full beside its copy mark
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "استلم الكوينز النهاردة",
+                        style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1,
+                        softWrap = false, fontSize = 12.sp,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (!f.playerId.isNullOrBlank()) {
+                        Spacer(Modifier.width(4.dp))
+                        CopyChip(f.playerId, size = 12)
+                    }
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            // Status and invite, the coins under them, then the two actions. Every line has its own gap.
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (narrow) {
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusDot(f.inRoom, busy)
+                        if (showInvite) InviteChip(busy, f.inRoom, onInvite)
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusDot(f.inRoom, busy)
+                        if (showInvite) InviteChip(busy, f.inRoom, onInvite)
+                    }
+                }
+                if (f.canSend) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                            .background(Palette.Gold.copy(alpha = 0.18f))
+                            .clickable(enabled = !busy) { onSend() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        CoinIcon(14)
+                        Spacer(Modifier.width(4.dp))
+                        Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black)
+                    }
+                } else {
+                    Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                        modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
+                    Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
+                        modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * فاضي / في روم as a coloured dot: green free, red busy. A soft ring and a lit core give it depth,
+ * and while he is sitting in a room it pulses slowly so it reads alive. Tapping it shows the word
+ * for three seconds and then the label fades on its own.
+ */
+@Composable
+fun StatusDot(inRoom: Boolean, busy: Boolean, openOnStart: Boolean = false) {
+    val tint = if (inRoom) Palette.Crimson else Palette.Mint
+    var taps by remember { mutableStateOf(0) }
+    var tip by remember { mutableStateOf(openOnStart) }
+    LaunchedEffect(taps) {
+        if (taps > 0) {
+            tip = true
+            delay(3000)
+            tip = false
+        }
+    }
+    // The pulse belongs to the in-a-room state only; a free friend sits still.
+    val pulse = rememberInfiniteTransition(label = "statusDotPulse")
+    val pulseAlpha by pulse.animateFloat(
+        initialValue = 0.20f, targetValue = 0.80f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "statusDotPulseAlpha"
+    )
+    val ringAlpha = if (inRoom) pulseAlpha else 0.55f
+
+    Column(horizontalAlignment = Alignment.End) {
+        AnimatedVisibility(visible = tip, enter = fadeIn(tween(140)), exit = fadeOut(tween(420))) {
+            Box(
+                Modifier.padding(bottom = 2.dp).clip(RoundedCornerShape(10.dp))
+                    .background(Palette.SurfaceHi).padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    if (inRoom) "في روم" else "فاضي",
+                    style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1
+                )
+            }
+        }
+        // 48dp of touch area around a 14dp core, so it is easy to hit with a thumb
         Box(
-            modifier = Modifier.size(24.dp).clip(CircleShape)
-                .background(if (selected) Palette.Gold else Color.Transparent)
-                .border(2.dp, if (selected) Palette.Gold else Palette.SurfaceHi, CircleShape),
+            Modifier.size(48.dp).clip(CircleShape).clickable(enabled = !busy) { taps += 1 },
             contentAlignment = Alignment.Center
         ) {
-            if (selected) Text("✓", color = Palette.BgDeep, fontSize = 13.sp, fontWeight = FontWeight.Black)
-        }
-        Spacer(Modifier.width(10.dp))
-        Avatar(f.name, f.name.length, 38, url = f.avatar)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(6.dp))
-                CopyChip(f.name, size = 12)
-            }
-            // The ID has this line to itself, so it shows in full beside its copy mark
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    f.playerId ?: if (f.canSend) "تقدر تبعتله النهاردة" else "استلم الكوينز النهاردة",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, maxLines = 1,
-                    softWrap = false, fontSize = 12.sp,
-                    modifier = Modifier.weight(1f, fill = false)
+            Box(Modifier.size(34.dp).background(tint.copy(alpha = ringAlpha * 0.32f), CircleShape))
+            Box(Modifier.size(24.dp).border(1.5.dp, tint.copy(alpha = ringAlpha), CircleShape))
+            Box(
+                Modifier.size(14.dp).background(
+                    Brush.linearGradient(listOf(lerp(tint, Color.White, 0.45f), tint)), CircleShape
                 )
-                if (!f.playerId.isNullOrBlank()) {
-                    Spacer(Modifier.width(4.dp))
-                    CopyChip(f.playerId, size = 12)
-                }
-            }
+            )
         }
-        Spacer(Modifier.width(8.dp))
-        // Coins on top, and the two actions on their own line under it
-        Column(horizontalAlignment = Alignment.End) {
-            if (f.canSend) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(Palette.Gold.copy(alpha = 0.18f))
-                        .clickable(enabled = !busy) { onSend() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    CoinIcon(14)
-                    Spacer(Modifier.width(4.dp))
-                    Text("٢٠", color = Palette.Gold, style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Black)
-                }
-            } else {
-                Text("استلم النهاردة", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                    maxLines = 1)
-            }
-            RowSpacer(4)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                    modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
-                    modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
-            }
-        }
+    }
+}
+
+/** The invite chip. Hidden entirely when he has no room to invite into, dimmed when the friend is busy. */
+@Composable
+private fun InviteChip(busy: Boolean, inRoom: Boolean, onInvite: () -> Unit) {
+    Box(
+        modifier = Modifier.clip(RoundedCornerShape(10.dp))
+            .background(if (inRoom) Palette.SurfaceHi else Palette.Mint.copy(alpha = 0.18f))
+            .clickable(enabled = !busy) { onInvite() }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("دعوة", color = if (inRoom) Palette.TextDim else Palette.Mint,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, maxLines = 1)
     }
 }
 
@@ -367,5 +487,71 @@ private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) { Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black) }
+    }
+}
+
+/** More than one open room: he picks which one the invite is for. */
+@Composable
+fun InviteRoomPickerSheet(app: AppState, friend: Friend, rooms: List<MyRoom>, close: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Palette.Surface).padding(20.dp)
+    ) {
+        Text("تبعت الدعوة على أنهي روم؟", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+        RowSpacer(8)
+        Text("${friend.name} هيشوف اسمك واسم الروم وكوده.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(14)
+        rooms.forEach { r ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(Palette.SurfaceHi)
+                    .clickable(enabled = !app.busy) { app.sendInvite(friend.id, r.id, friend.name) }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                    Text("كود ${r.code} · ${arabicNum(r.players)} من ${arabicNum(r.maxPlayers)} لاعب",
+                        style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                }
+                Text("دعوة", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
+                    fontWeight = FontWeight.Black)
+            }
+            RowSpacer(8)
+        }
+        RowSpacer(6)
+        GhostButton("إلغاء") { close() }
+    }
+}
+
+/** The invite as the friend receives it: who sent it, which room, and the two answers. */
+@Composable
+fun InviteNotice(app: AppState, invite: com.mozian.imposter.data.Invite) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Palette.SurfaceHi, Palette.Surface)))
+                .padding(20.dp)
+        ) {
+            Text("دعوة لروم", style = MaterialTheme.typography.headlineSmall, color = Palette.Gold)
+            RowSpacer(10)
+            Text("${invite.fromName} باعتلك دعوة تدخل معاه الروم.",
+                style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
+            RowSpacer(10)
+            Text(
+                "${invite.roomName} · كود ${invite.roomCode} · ${arabicNum(invite.players)} من ${arabicNum(invite.maxPlayers)} لاعب",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
+            )
+            RowSpacer(16)
+            PrimaryButton(if (app.busy) "لحظة…" else "قبول", enabled = !app.busy, color = Palette.Gold) {
+                app.answerInvite(invite.id, true)
+            }
+            RowSpacer(8)
+            GhostButton("رفض") { app.answerInvite(invite.id, false) }
+        }
     }
 }
