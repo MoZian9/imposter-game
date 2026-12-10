@@ -109,4 +109,71 @@ object Notices {
             }
         )
     }
+
+    // ---------------------------------------------------------------------------------------
+    // A gift sent from outside the game. The words are the server's, the tap goes straight to the
+    // gift itself, and the notification sits in its own channel so he can mute gifts without
+    // muting update notices.
+    // ---------------------------------------------------------------------------------------
+
+    const val GIFT_CHANNEL = "imposter_gifts"
+    const val GIFT_CHANNEL_NAME = "تنبيهات الهدايا"
+
+    /** Notification id range for gifts, kept away from the update ids (1000 + version code). */
+    const val GIFT_ID = 2001
+
+    /** The words he asked for, used when the push carries no title of its own. */
+    const val GIFT_TITLE = "هدية مستنياك"
+
+    /** The gift notice as one place, so the exact words can be checked before a build ships. */
+    fun giftPayload(title: String, body: String): Pair<String, String> =
+        title.ifBlank { GIFT_TITLE } to body
+
+    /**
+     * Posts a gift notice. Returns true only when it actually posted. Nothing is pushed here: the
+     * caller decides that a gift is waiting, this only makes it visible in the shade.
+     */
+    fun announceGift(ctx: Context, title: String, body: String, messageId: Long = 0L): Boolean {
+        if (!allowed(ctx)) return false
+        ensureGiftChannel(ctx)
+        val open = PendingIntent.getActivity(
+            ctx, 1,
+            Intent(ctx, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_GIFT, true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val (t, b) = giftPayload(title, body)
+        val n = NotificationCompat.Builder(ctx, GIFT_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notice_small)
+            .setLargeIcon(
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.ic_launcher_large)
+            )
+            .setColor(0xFF9B4DFF.toInt())
+            .setContentTitle(t)
+            .setContentText(b)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(b))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        return try {
+            NotificationManagerCompat.from(ctx).notify((GIFT_ID + messageId % 100).toInt(), n)
+            true
+        } catch (e: SecurityException) {
+            android.util.Log.e("imposter", "gift notice refused", e)
+            false
+        }
+    }
+
+    private fun ensureGiftChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val mgr = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (mgr.getNotificationChannel(GIFT_CHANNEL) != null) return
+        mgr.createNotificationChannel(
+            NotificationChannel(GIFT_CHANNEL, GIFT_CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "لما يوصلك كوينز أو هدية من حد"
+            }
+        )
+    }
 }

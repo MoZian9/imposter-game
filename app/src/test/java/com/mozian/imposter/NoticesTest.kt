@@ -38,4 +38,22 @@ class NoticesTest {
         assertEquals("update:54", Notices.key(54))
         assertTrue(Notices.key(54) != Notices.key(55))
     }
+
+    /** The gift notice: his exact words, and an id that can never overwrite an update notice. */
+    @Test
+    fun theGiftWordsAreExactlyThese() {
+        assertEquals("هدية مستنياك", Notices.GIFT_TITLE)
+        val (title, body) = Notices.giftPayload("", "أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤")
+        assertEquals("هدية مستنياك", title)
+        assertEquals("أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤", body)
+    }
+
+    @Test
+    fun aGiftNeverTakesAnUpdateNoticeSlot() {
+        // update notices live at 1000 + version code; the gift ids start above 2000
+        val updateIds = (1..999).map { 1000 + it }
+        val giftIds = (0..99).map { Notices.GIFT_ID + it }
+        assertTrue(updateIds.intersect(giftIds.toSet()).isEmpty())
+        assertTrue(Notices.GIFT_ID > 1000 + 999)
+    }
 }

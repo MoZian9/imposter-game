@@ -673,6 +673,27 @@ class SnapshotTest {
         }
     }
 
+    /**
+     * A gift pushed from outside, seen while he is in a room: the real NoticeLayer the app draws at
+     * the root, over a room screen, not over home. This is what a tap on the gift notification lands
+     * on when he was already inside the game.
+     */
+    @Test
+    fun giftOverRoom() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.state = roomState(null)
+        a.balance = 1200
+        a.welcome = "هدية مستنياك يا بيمبو، 1000 كوين من أخوك ❤"
+        a.welcomeLeft = 58
+        ImposterTheme {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                RoomScreen(a, "r1")
+                NoticeLayer(a)
+            }
+        }
+    }
+
     /** Friends page with a room of his own: every friend shows فاضي/في روم and an invite chip. */
     @Test
     fun friendsInviteStatus() = paparazzi.snapshot {

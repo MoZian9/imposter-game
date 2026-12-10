@@ -230,6 +230,26 @@ class AppState(val api: Api) {
         welcome = null
     }
 
+    /**
+     * A gift sent from outside the game: a row on the server plus a notification. It is claimed the
+     * same way the welcome is, so both show through the same overlay. Only one notice is ever on
+     * screen, so if the welcome is still up the gift waits for it to go and then asks again. The
+     * server answers "show: false" when there is nothing waiting, so asking often is harmless.
+     */
+    private var giftWait: Job? = null
+
+    fun claimGift() {
+        if (welcome != null) {
+            giftWait?.cancel()
+            giftWait = scope.launch {
+                while (welcome != null) delay(500)
+                claimGift()
+            }
+            return
+        }
+        quiet({ api.rpc("imp_gift_claim", JSONObject()) }, { applyWelcome(it) })
+    }
+
     fun requestUpdateCheck() {
         updateChecked = false
         checkRequested++
@@ -266,6 +286,7 @@ class AppState(val api: Api) {
             applyGender(p.str("gender"))
             homeOrRoom()
             claimWelcomeQuietly()
+            claimGift()
         }
     }
 

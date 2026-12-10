@@ -36,24 +36,30 @@ import com.mozian.imposter.ui.Screen
 import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.SplashPreview
 import com.mozian.imposter.ui.UpdateGate
+import com.mozian.imposter.ui.WelcomeNotice
 
 class MainActivity : ComponentActivity() {
     companion object {
         /** Set when the player taps the update notification: he came here on purpose, show the card. */
         const val EXTRA_UPDATE = "show_update"
+
+        /** Set when the player taps a gift notification: open on the gift itself, whatever screen was open. */
+        const val EXTRA_GIFT = "show_gift"
     }
 
     // The answer from Google arrives as a deep link, on a cold start or into the running app.
     private val authUri = mutableStateOf<android.net.Uri?>(null)
     private val wantsUpdate = mutableStateOf(false)
+    private val wantsGift = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authUri.value = intent?.data
         wantsUpdate.value = intent?.getBooleanExtra(EXTRA_UPDATE, false) == true
+        wantsGift.value = intent?.getBooleanExtra(EXTRA_GIFT, false) == true
         val api = Api(applicationContext)
         com.mozian.imposter.data.Sounds.init(applicationContext)
-        setContent { ImposterTheme { Root(api, authUri, wantsUpdate) } }
+        setContent { ImposterTheme { Root(api, authUri, wantsUpdate, wantsGift) } }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -61,6 +67,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         authUri.value = intent.data
         if (intent.getBooleanExtra(EXTRA_UPDATE, false)) wantsUpdate.value = true
+        if (intent.getBooleanExtra(EXTRA_GIFT, false)) wantsGift.value = true
     }
 }
 
@@ -68,7 +75,8 @@ class MainActivity : ComponentActivity() {
 private fun Root(
     api: Api,
     authUri: androidx.compose.runtime.MutableState<android.net.Uri?>,
-    wantsUpdate: androidx.compose.runtime.MutableState<Boolean>
+    wantsUpdate: androidx.compose.runtime.MutableState<Boolean>,
+    wantsGift: androidx.compose.runtime.MutableState<Boolean>
 ) {
     val app = remember { AppState(api) }
 
@@ -97,6 +105,10 @@ private fun Root(
     // Tapping the shade notification opens the app on the update card, and only then.
     LaunchedEffect(wantsUpdate.value) {
         if (wantsUpdate.value) { app.showUpdateCard = true; app.autoStartUpdate = true; app.requestUpdateCheck() }
+    }
+    // Tapping a gift notification claims the gift right away, on whatever screen he was on.
+    LaunchedEffect(wantsGift.value) {
+        if (wantsGift.value) { wantsGift.value = false; app.claimGift() }
     }
     LaunchedEffect(authUri.value) {
         val u = authUri.value ?: return@LaunchedEffect
@@ -171,8 +183,20 @@ private fun Root(
             }
         }
         // an invite sits over whatever screen he is on until he answers it
-        app.invites.firstOrNull()?.let { InviteNotice(app, it) }
+        NoticeLayer(app)
         // the status word and the full friend name live here, above every screen, never clipped
         RevealLayer()
     }
+}
+
+/**
+ * Everything that has to reach him wherever he is: an invite he has to answer, and the welcome or
+ * gift notice with its coins. Drawn at the root, above the screens, so a gift that arrives while he
+ * is in a room is still seen. This is the exact layer the app draws, so the snapshot of it over a
+ * room screen is what he gets.
+ */
+@Composable
+internal fun NoticeLayer(app: AppState) {
+    app.invites.firstOrNull()?.let { InviteNotice(app, it) }
+    app.welcome?.let { text -> WelcomeNotice(text, app.welcomeLeft) { app.dismissWelcome() } }
 }
