@@ -130,6 +130,9 @@ class AppState(val api: Api) {
     /** The update card only appears when he asked for it (Settings, or tapping the notification).
      *  The news itself arrives as a system notification in the shade, never as a card in the game. */
     var showUpdateCard by mutableStateOf(false)
+    /** Set when the player came from the update notification: the download starts by itself,
+     *  exactly as if he had pressed the button inside the box. */
+    var autoStartUpdate by mutableStateOf(false)
 
     // Friends and Coins, as the server reports them: nothing here is computed in the app.
     var friends by mutableStateOf<List<Friend>>(emptyList())

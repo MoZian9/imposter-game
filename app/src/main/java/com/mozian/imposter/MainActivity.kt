@@ -96,7 +96,7 @@ private fun Root(
     }
     // Tapping the shade notification opens the app on the update card, and only then.
     LaunchedEffect(wantsUpdate.value) {
-        if (wantsUpdate.value) { app.showUpdateCard = true; app.requestUpdateCheck() }
+        if (wantsUpdate.value) { app.showUpdateCard = true; app.autoStartUpdate = true; app.requestUpdateCheck() }
     }
     LaunchedEffect(authUri.value) {
         val u = authUri.value ?: return@LaunchedEffect

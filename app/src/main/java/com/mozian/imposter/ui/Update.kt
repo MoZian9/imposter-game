@@ -156,6 +156,17 @@ fun UpdateGate(app: AppState) {
         return
     }
 
+    // Coming from the notification means he already chose to download: the transfer starts on its
+    // own, the same call the button inside the box makes.
+    LaunchedEffect(release?.versionCode, app.autoStartUpdate) {
+        val rel = release ?: return@LaunchedEffect
+        if (!app.autoStartUpdate) return@LaunchedEffect
+        app.autoStartUpdate = false
+        if (state.phase == UpdateRun.Phase.Idle && updater.readyApk(rel.versionCode, rel.sha256) == null) {
+            UpdateService.start(ctx, rel)
+        }
+    }
+
     // Two reminders, never zero: the card sits in the game as it always did, and the shade holds the
     // same news. Tapping the notification opens the card as a box straight away; dismissing the box
     // leaves the card in the game, so a player who swiped the notification still finds it.
