@@ -18,6 +18,7 @@ import com.mozian.imposter.data.Phrase
 import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Player
 import com.mozian.imposter.data.PublicRoom
+import com.mozian.imposter.ui.Say
 import com.mozian.imposter.data.RoomInfo
 import com.mozian.imposter.data.RoomState
 import com.mozian.imposter.data.RoundState
@@ -111,14 +112,24 @@ class SnapshotTest {
         ImposterTheme { HomeScreen(a) }
     }
 
+    /** The same home screen for a girl: the copy is the feminine form of every line. */
+    @Test
+    fun homeFemaleCopy() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.applyGender("female")
+        a.rooms = emptyList()
+        ImposterTheme { HomeScreen(a) }
+    }
+
     /** His own hidden room sits in the list with the marker; the public one has none. */
     @Test
     fun homeHiddenRoom() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.rooms = listOf(
-            com.mozian.imposter.data.PublicRoom("r1", "YSSP", "روم مخفي", "together", "lobby", 300, false, 1, "Zian", hidden = true),
-            com.mozian.imposter.data.PublicRoom("r2", "RUSF", "روم مفتوح", "together", "lobby", 300, false, 3, "سارة", hidden = false)
+            com.mozian.imposter.data.PublicRoom("r1", "YSSP", "لمة الجمعة", "together", "lobby", 300, false, 1, "Zian", hidden = true),
+            com.mozian.imposter.data.PublicRoom("r2", "RUSF", "أصحاب الشغل", "together", "lobby", 300, false, 3, "سارة", hidden = false)
         )
         ImposterTheme { HomeScreen(a) }
     }

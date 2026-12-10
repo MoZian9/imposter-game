@@ -1,5 +1,7 @@
 package com.mozian.imposter.data
 
+import com.mozian.imposter.ui.Say
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,7 +25,7 @@ object Notices {
     const val CHANNEL = "imposter_updates"
     const val CHANNEL_NAME = "تنبيهات التحديث"
     const val TITLE = "فيه تحديث جديد"
-    const val UPDATE_TEXT = "ادخل جرّبه وخد كوينز مكافأة"
+    val UPDATE_TEXT: String get() = Say.g("ادخل جرّبه وخد كوينز مكافأة", "ادخلي جرّبيه وخدي كوينز مكافأة")
 
     private const val PREFS = "imposter_notices"
 

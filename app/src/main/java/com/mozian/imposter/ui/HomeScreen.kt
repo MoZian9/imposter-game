@@ -78,9 +78,9 @@ fun HomeScreen(app: AppState) {
         ErrorBanner(app.error) { app.clearError() }
         RowSpacer(6)
 
-        PrimaryButton("اعمل روم", color = Palette.Gold) { app.clearError(); showCreate = true }
+        PrimaryButton(Say.g("اعمل روم", "اعملي روم"), color = Palette.Gold) { app.clearError(); showCreate = true }
         RowSpacer(10)
-        GhostButton("ادخل بكود") { app.clearError(); showJoin = true }
+        GhostButton(Say.g("ادخل بكود", "ادخلي بكود")) { app.clearError(); showJoin = true }
         RowSpacer(10)
         GhostButton("الأصدقاء") { app.openFriends() }
         RowSpacer(22)
@@ -93,7 +93,7 @@ fun HomeScreen(app: AppState) {
         RowSpacer(8)
 
         if (app.rooms.isEmpty()) {
-            Text("مفيش رومات مفتوحة دلوقتي. اعمل واحد وابعت الكود لأصحابك.",
+            Text(Say.g("مفيش رومات مفتوحة دلوقتي. اعمل واحد وابعت الكود لأصحابك.", "مفيش رومات مفتوحة دلوقتي. اعملي واحد وابعتي الكود لأصحابك."),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp))
         } else {
@@ -261,7 +261,7 @@ fun CreateRoomSheet(
             }
             RowSpacer(8)
             Field(customTime, { latinDigits(it).filter { ch -> ch.isDigit() }.take(3) },
-                "أو اكتب الوقت بالدقيقة", keyboard = 2)
+                Say.g("أو اكتب الوقت بالدقيقة", "أو اكتبي الوقت بالدقيقة"), keyboard = 2)
             // Every line under a field keeps its space whether or not it has something to say,
             // so the sheet never changes height while he types.
             NoteSpace(if (customTime.isNotBlank() && (minutes < 1 || minutes > 120))
@@ -281,7 +281,7 @@ fun CreateRoomSheet(
                 RowSpacer(6)
             }
             Text(
-                if (pickedCats.isEmpty()) "من غير ما تختار حاجة، الكلمات بتيجي من كل الفئات."
+                if (pickedCats.isEmpty()) Say.g("من غير ما تختار حاجة، الكلمات بتيجي من كل الفئات.", "من غير ما تختاري حاجة، الكلمات بتيجي من كل الفئات.")
                 else "هتلعب بكلمات ${arabicNum(pickedCats.size)} فئة.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(8)
@@ -295,7 +295,7 @@ fun CreateRoomSheet(
             }, "أقصى عدد لاعبين", keyboard = 2)
             // No room at all below three players: he cannot create it until the number changes.
             NoteSpace(if (playersText.isNotBlank() && maxPlayers < 3)
-                "الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر عشان تعمل الروم." else null,
+                Say.g("الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر عشان تعمل الروم.", "الروم محتاجة ٣ لاعبين على الأقل. غيّري الرقم لـ ٣ أو أكتر عشان تعملي الروم.") else null,
                 Palette.Crimson)
             RowSpacer(8)
 
@@ -316,10 +316,10 @@ fun CreateRoomSheet(
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
                 RowSpacer(6)
             }
-            PrimaryButton(if (app.busy) "لحظة…" else "اعمل الروم", enabled = !app.busy, color = Palette.Gold) {
+            PrimaryButton(if (app.busy) "لحظة…" else Say.g("اعمل الروم", "اعملي الروم"), enabled = !app.busy, color = Palette.Gold) {
                 // The minutes he types are the minutes the room runs: nothing rounds them.
                 if (maxPlayers < 3) {
-                    localError = "الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر."
+                    localError = Say.g("الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر.", "الروم محتاجة ٣ لاعبين على الأقل. غيّري الرقم لـ ٣ أو أكتر.")
                 } else if (minutes < 1 || minutes > 120) {
                     localError = "الوقت من دقيقة لـ ١٢٠ دقيقة."
                 } else {
@@ -361,7 +361,7 @@ private fun JoinRoomDialog(app: AppState, close: () -> Unit) {
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
                 .background(Palette.Surface).padding(20.dp)
         ) {
-            Text("ادخل بكود", style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
+            Text(Say.g("ادخل بكود", "ادخلي بكود"), style = MaterialTheme.typography.headlineMedium, color = Palette.Gold)
             RowSpacer(14)
             Field(code, { code = it.uppercase() }, "كود الروم")
             RowSpacer(10)

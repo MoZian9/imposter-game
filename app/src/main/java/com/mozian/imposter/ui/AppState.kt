@@ -35,27 +35,27 @@ sealed class Screen {
 
 fun arabicError(key: String): String = when (key) {
     "invalid_credentials", "invalid_grant" -> "الإيميل أو الباسورد غلط"
-    "user_already_exists", "account_exists" -> "فيه حساب بالإيميل ده بالفعل، اختار دخول"
+    "user_already_exists", "account_exists" -> Say.g("فيه حساب بالإيميل ده بالفعل، اختار دخول", "فيه حساب بالإيميل ده بالفعل، اختاري دخول")
     "sign_in_needed" -> "الحساب موجود، سجّل دخول"
     "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
     "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
     "wrong_password" -> "الباسورد غلط"
-    "wait_five" -> "استنى ٥ دقايق وجرب تاني"
+    "wait_five" -> Say.g("استنى ٥ دقايق وجرب تاني", "استني ٥ دقايق وجربي تاني")
     "room_not_found" -> "مفيش روم بالكود ده"
     "room_full" -> "الروم مليانة"
-    "room_expired" -> "الروم دي قفلت، اعمل روم جديدة"
-    "name_taken" -> "الاسم ده متاخد، اختار اسم تاني"
-    "name_similar" -> "الاسم ده قريب أوي من اسم موجود في اللعبة، اختار اسم مختلف"
-    "bad_avatar" -> "الصورة مش مظبوطة، جرّب صورة تانية"
-    "image_too_big" -> "الصورة كبيرة أوي، اختار صورة أصغر"
-    "no_image" -> "مقدرناش نقرا الصورة، جرّب تانية"
+    "room_expired" -> Say.g("الروم دي قفلت، اعمل روم جديدة", "الروم دي قفلت، اعملي روم جديدة")
+    "name_taken" -> Say.g("الاسم ده متاخد، اختار اسم تاني", "الاسم ده متاخد، اختاري اسم تاني")
+    "name_similar" -> Say.g("الاسم ده قريب أوي من اسم موجود في اللعبة، اختار اسم مختلف", "الاسم ده قريب أوي من اسم موجود في اللعبة، اختاري اسم مختلف")
+    "bad_avatar" -> Say.g("الصورة مش مظبوطة، جرّب صورة تانية", "الصورة مش مظبوطة، جرّبي صورة تانية")
+    "image_too_big" -> Say.g("الصورة كبيرة أوي، اختار صورة أصغر", "الصورة كبيرة أوي، اختاري صورة أصغر")
+    "no_image" -> Say.g("مقدرناش نقرا الصورة، جرّب تانية", "مقدرناش نقرا الصورة، جرّبي تانية")
     "already_in_game" -> "أنت في جولة شغالة في روم تانية"
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
     "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
     "not_your_turn" -> "مش دورك"
     "already_answered" -> "بعت جملتك خلاص، الدور عدّى"
-    "empty" -> "اكتب جملة الأول"
+    "empty" -> Say.g("اكتب جملة الأول", "اكتبي جملة الأول")
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"
     "too_long" -> "الطويل أوي، اختصر"
     "not_in_room" -> "أنت مش في الروم"
@@ -69,16 +69,16 @@ fun arabicError(key: String): String = when (key) {
     "not_enough_coins" -> "الـ \u2066Coin\u2069 مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
     "wait" -> "صاحبك ده استلم الكوينز النهاردة"
-    "over_email_send_rate_limit" -> "لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية"
-    "over_request_rate_limit", "rate_limit_exceeded" -> "طلبات كتير في وقت قصير، استنى شوية"
-    "email_not_confirmed" -> "الإيميل مش متأكد، اكتب الكود اللي وصلك"
+    "over_email_send_rate_limit" -> Say.g("لازم تستنى دقيقة بين كل كود والتاني، جرّب بعد شوية", "لازم تستني دقيقة بين كل كود والتاني، جرّبي بعد شوية")
+    "over_request_rate_limit", "rate_limit_exceeded" -> Say.g("طلبات كتير في وقت قصير، استنى شوية", "طلبات كتير في وقت قصير، استني شوية")
+    "email_not_confirmed" -> Say.g("الإيميل مش متأكد، اكتب الكود اللي وصلك", "الإيميل مش متأكد، اكتبي الكود اللي وصلك")
     "otp_expired" -> "الكود خلص وقته، اطلب كود جديد"
     "email_provider_disabled" -> "الإيميل مش متاح دلوقتي"
     else -> GENERIC_ERROR
 }
 
 /** The one sentence a failed call shows when its cause has no plainer wording. */
-const val GENERIC_ERROR = "حصلت مشكلة، جرّب تاني"
+val GENERIC_ERROR: String get() = Say.g("حصلت مشكلة، جرّب تاني", "حصلت مشكلة، جرّبي تاني")
 
 /**
  * Numbers inside an Arabic sentence, in Arabic-Indic digits. Latin digits and Latin words inside
@@ -109,6 +109,10 @@ class AppState(val api: Api) {
     var name by mutableStateOf(api.displayName ?: "")
     var avatar by mutableStateOf(api.avatar)
     var gender by mutableStateOf(api.gender)
+        private set
+
+    /** The copy follows the gender on the profile: every «اعمل» becomes «اعملي» for a girl. */
+    fun applyGender(g: String?) { gender = g; Say.sync(g) }
     var email by mutableStateOf(api.email ?: "")
     var balance by mutableStateOf(100)
     var needsCode by mutableStateOf(false)
@@ -160,18 +164,18 @@ class AppState(val api: Api) {
             } catch (e: Throwable) {
                 contactError = when {
                     e is com.mozian.imposter.data.ApiException && e.key.contains("too_many") ->
-                        "بعتها كتير. استنى شوية وجرّب تاني."
+                        Say.g("بعتها كتير. استنى شوية وجرّب تاني.", "بعتها كتير. استني شوية وجرّبي تاني.")
                     e is com.mozian.imposter.data.ApiException && e.key.contains("name_short") ->
-                        "اكتب اسمك."
+                        Say.g("اكتب اسمك.", "اكتبي اسمك.")
                     e is com.mozian.imposter.data.ApiException && e.key.contains("phone_bad") ->
                         "رقم الموبايل مش مظبوط."
                     e is com.mozian.imposter.data.ApiException && e.key.contains("body_short") ->
-                        "اكتب رسالتك."
+                        Say.g("اكتب رسالتك.", "اكتبي رسالتك.")
                     e is com.mozian.imposter.data.ApiException && e.key.contains("body_long") ->
                         "الرسالة طويلة أوي."
                     e is com.mozian.imposter.data.ApiException && (e.code == 502 || e.code == 503) ->
-                        "الرسالة اتسجلت بس مش اتبعتت دلوقتي. جرّب تاني بعد شوية."
-                    else -> "معرفناش نبعت الرسالة. جرّب تاني."
+                        Say.g("الرسالة اتسجلت بس مش اتبعتت دلوقتي. جرّب تاني بعد شوية.", "الرسالة اتسجلت بس مش اتبعتت دلوقتي. جرّبي تاني بعد شوية.")
+                    else -> Say.g("معرفناش نبعت الرسالة. جرّب تاني.", "معرفناش نبعت الرسالة. جرّبي تاني.")
                 }
             } finally {
                 contactSending = false
@@ -228,7 +232,7 @@ class AppState(val api: Api) {
             error = arabicError(e.key)
         } else {
             android.util.Log.e("imposter", "call failed ${failureToken(e)}", e)
-            error = "النت مش متاح، جرّب تاني"
+            error = Say.g("النت مش متاح، جرّب تاني", "النت مش متاح، جرّبي تاني")
         }
     }
 
@@ -241,7 +245,7 @@ class AppState(val api: Api) {
         } else {
             name = n
             avatar = p.str("avatar")
-            gender = p.str("gender")
+            applyGender(p.str("gender"))
             homeOrRoom()
         }
     }
@@ -295,7 +299,7 @@ class AppState(val api: Api) {
                 if (e is com.mozian.imposter.data.ApiException && e.key == "sign_in_needed") {
                     // the server wants the address confirmed first: the mail carries the code
                     needsCode = true
-                    error = "بعتنالك كود على إيميلك، اكتبه تحت."
+                    error = Say.g("بعتنالك كود على إيميلك، اكتبه تحت.", "بعتنالك كود على إيميلك، اكتبيه تحت.")
                 } else fail(e)
             } finally { busy = false }
         }
@@ -321,13 +325,13 @@ class AppState(val api: Api) {
                     .put("p_gender", newGender ?: JSONObject.NULL)
                     .put("p_avatar", newAvatar ?: JSONObject.NULL))
                 api.saveProfile(newName.trim(), newGender, newAvatar)
-                name = newName.trim(); gender = newGender; avatar = newAvatar
+                name = newName.trim(); applyGender(newGender); avatar = newAvatar
                 nameBlocked = false
                 done()
             } catch (e: Throwable) {
                 if (e is com.mozian.imposter.data.ApiException && e.key == "name_taken") {
                     nameBlocked = true
-                    error = "الاسم ده متاخد. اختار اسم تاني عشان تكمل."
+                    error = Say.g("الاسم ده متاخد. اختار اسم تاني عشان تكمل.", "الاسم ده متاخد. اختاري اسم تاني عشان تكملي.")
                 } else fail(e)
             } finally { busy = false }
         }
@@ -378,9 +382,9 @@ class AppState(val api: Api) {
         val raw = uri.fragment.orEmpty()
         val q = if (raw.isNotBlank()) android.net.Uri.parse("imposter://x?$raw") else uri
         val failure = q.getQueryParameter("error_description") ?: q.getQueryParameter("error")
-        if (!failure.isNullOrBlank()) { error = "جوجل ما وافقش على الدخول، جرّب تاني"; return }
+        if (!failure.isNullOrBlank()) { error = Say.g("جوجل ما وافقش على الدخول، جرّب تاني", "جوجل ما وافقش على الدخول، جرّبي تاني"); return }
         val access = q.getQueryParameter("access_token")
-        if (access.isNullOrBlank()) { error = "الدخول بجوجل ما رجعش كامل، جرّب تاني"; return }
+        if (access.isNullOrBlank()) { error = Say.g("الدخول بجوجل ما رجعش كامل، جرّب تاني", "الدخول بجوجل ما رجعش كامل، جرّبي تاني"); return }
         val refresh = q.getQueryParameter("refresh_token")
         run({
             api.adoptSession(access, refresh)
@@ -435,7 +439,7 @@ class AppState(val api: Api) {
     fun signOut() {
         stopPolling()
         api.signOut()
-        signedIn = false; state = null; rooms = emptyList(); screen = Screen.Auth
+        signedIn = false; state = null; rooms = emptyList(); applyGender(null); screen = Screen.Auth
     }
 
     // Deleting the account for good. The server removes the account and everything inside it, so
@@ -451,7 +455,7 @@ class AppState(val api: Api) {
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
         friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
-        avatar = null; gender = null; welcome = null
+        avatar = null; applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
     })
@@ -527,7 +531,7 @@ class AppState(val api: Api) {
     }, { rooms ->
         myRooms = rooms
         when {
-            rooms.isEmpty() -> friendNote = "اعمل روم الأول، وبعدين ابعتله دعوة."
+            rooms.isEmpty() -> friendNote = Say.g("اعمل روم الأول، وبعدين ابعتله دعوة.", "اعملي روم الأول، وبعدين ابعتيليه دعوة.")
             rooms.size == 1 -> sendInvite(f.id, rooms[0].id, f.name)
             else -> { invitePickerRooms = rooms; invitePickerFor = f }
         }
@@ -540,7 +544,7 @@ class AppState(val api: Api) {
         val err = r.optString("error")
         friendNote = when {
             err == "in_room" -> "${r.str("name") ?: friendName} في روم دلوقتي، مش هينفع تدعوه."
-            err.isNotEmpty() -> "معرفناش نبعت الدعوة. جرّب تاني."
+            err.isNotEmpty() -> Say.g("معرفناش نبعت الدعوة. جرّب تاني.", "معرفناش نبعت الدعوة. جرّبي تاني.")
             else -> "بعتنا الدعوة لـ ${r.str("name") ?: friendName}."
         }
     })

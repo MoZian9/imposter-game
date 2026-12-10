@@ -319,9 +319,9 @@ private fun Lobby(app: AppState, s: RoomState) {
             enabled = need <= 0, color = Palette.Gold
         ) { app.startRound() }
         RowSpacer(8)
-        GhostButton("اقفل الروم") { app.cancelRoom(); app.leaveRoom() }
+        GhostButton(Say.g("اقفل الروم", "اقفلي الروم")) { app.cancelRoom(); app.leaveRoom() }
     } else {
-        Text("استنى صاحب الروم يبدأ الجولة", style = MaterialTheme.typography.bodyLarge,
+        Text(Say.g("استنى صاحب الروم يبدأ الجولة", "استني صاحب الروم يبدأ الجولة"), style = MaterialTheme.typography.bodyLarge,
             color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
@@ -355,7 +355,7 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
                 Text("أنت الـ", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
                 Text("Imposter", style = MaterialTheme.typography.displayLarge, color = Palette.Gold, fontSize = 52.sp)
                 RowSpacer(10)
-                Text("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.",
+                Text(Say.g("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.", "متعرفيش الكلمة. اسمعي الناس كويس وادّي إجابة مقنعة."),
                     style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim, textAlign = TextAlign.Center)
             } else if (revealed) {
                 Text(r.category ?: "", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
@@ -364,7 +364,7 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
             } else {
                 Text("الكلمة", style = MaterialTheme.typography.headlineMedium, color = Palette.TextDim)
                 RowSpacer(8)
-                Text("اضغط باستمرار تشوفها", style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
+                Text(Say.g("اضغط باستمرار تشوفها", "اضغطي باستمرار تشوفيها"), style = MaterialTheme.typography.bodyLarge, color = Palette.Gold)
             }
         }
     }
@@ -443,7 +443,7 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
                 .background(Palette.Surface).padding(16.dp)
         ) {
             Column {
-                Text("قولها بصوت عالي", style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
+                Text(Say.g("قولها بصوت عالي", "قوليها بصوت عالي"), style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
                 Text("إنت معاهم في نفس المكان، مش لازم تكتب حاجة.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
@@ -452,12 +452,12 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         // He said the word out loud, so the turn moves on his tap instead of the clock.
         GhostButton("عدّي الدور", fontSize = 16.sp) { app.passTurn() }
         RowSpacer(4)
-        Text("دوس لو خلصت كلمتك، الدور بيروح للي بعدك.",
+        Text(Say.g("دوس لو خلصت كلمتك، الدور بيروح للي بعدك.", "دوسي لو خلصتي كلمتك، الدور بيروح للي بعدك."),
             style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
     } else if (mine) {
         // the turn comes back around, so he answers again on his next turn
         var answer by remember(r.id, r.turnIndex) { mutableStateOf("") }
-        Text("اكتب جملتك قبل ما الوقت يخلص", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        Text(Say.g("اكتب جملتك قبل ما الوقت يخلص", "اكتبي جملتك قبل ما الوقت يخلص"), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         RowSpacer(6)
         Field(answer, { answer = it }, "إجابتك")
         RowSpacer(10)
@@ -523,7 +523,7 @@ private fun GuessPhase(app: AppState, s: RoomState, remaining: Long) {
         RowSpacer(14)
         Field(g, { g = it }, "تخمينك")
         RowSpacer(10)
-        PrimaryButton("ابعت التخمين", enabled = g.isNotBlank(), color = Palette.Gold) { app.guess(g.trim()) }
+        PrimaryButton(Say.g("ابعت التخمين", "ابعتي التخمين"), enabled = g.isNotBlank(), color = Palette.Gold) { app.guess(g.trim()) }
     } else {
         Text("${s.nameOf(r.result?.imposterId)} اتكشف وبيحاول يخمّن الكلمة…",
             style = MaterialTheme.typography.headlineMedium, color = Palette.Text, textAlign = TextAlign.Center,
@@ -633,11 +633,11 @@ private fun ResultPhase(app: AppState, s: RoomState) {
                 PrimaryButton("العب تاني", color = Palette.Gold) { app.startRound() }
             }
             Box(Modifier.weight(1f)) {
-                GhostButton("اقفل الروم", fontSize = 16.sp) { app.cancelRoom(); app.leaveRoom() }
+                GhostButton(Say.g("اقفل الروم", "اقفلي الروم"), fontSize = 16.sp) { app.cancelRoom(); app.leaveRoom() }
             }
         }
     } else {
-        Text("استنى صاحب الروم يبدأ لعبة جديدة", style = MaterialTheme.typography.bodyMedium,
+        Text(Say.g("استنى صاحب الروم يبدأ لعبة جديدة", "استني صاحب الروم يبدأ لعبة جديدة"), style = MaterialTheme.typography.bodyMedium,
             color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
@@ -687,7 +687,7 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
             RowSpacer(10)
             when (req.myConsent) {
                 true -> Text("وافقت ✓", style = MaterialTheme.typography.titleMedium, color = Palette.Mint)
-                false -> Text("رفضت · لو غيرت رأيك دوس موافق", style = MaterialTheme.typography.bodyMedium,
+                false -> Text(Say.g("رفضت · لو غيرت رأيك دوس موافق", "رفضت · لو غيرتي رأيك دوسي موافق"), style = MaterialTheme.typography.bodyMedium,
                     color = Palette.TextDim)
                 null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
@@ -775,7 +775,7 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                Box(Modifier.weight(1f)) { Field(text, { text = it }, "اكتب رسالة") }
+                Box(Modifier.weight(1f)) { Field(text, { text = it }, Say.g("اكتب رسالة", "اكتبي رسالة")) }
                 Spacer(Modifier.width(8.dp))
                 // A compact send mark next to the field, not the full width button.
                 Box(
@@ -789,7 +789,7 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("ابعت", style = MaterialTheme.typography.labelLarge, fontSize = 16.sp,
+                    Text(Say.g("ابعت", "ابعتي"), style = MaterialTheme.typography.labelLarge, fontSize = 16.sp,
                         color = if (text.isNotBlank()) Palette.BgDeep else Palette.TextDim)
                 }
             }

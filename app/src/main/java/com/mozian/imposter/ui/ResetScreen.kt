@@ -46,12 +46,12 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
         }
         RowSpacer(18)
         if (step == 1) {
-            Text("اكتب إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام.",
+            Text(Say.g("اكتب إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام.", "اكتبي إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام."),
                 style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
             RowSpacer(14)
             Field(mail, { mail = it }, "الإيميل")
             RowSpacer(16)
-            PrimaryButton(if (app.busy) "بنبعت…" else "ابعت الكود",
+            PrimaryButton(if (app.busy) "بنبعت…" else Say.g("ابعت الكود", "ابعتي الكود"),
                 enabled = mail.contains("@") && !app.busy) {
                 app.clearError()
                 app.requestReset(mail) { step = 2 }
@@ -73,7 +73,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
                 app.resetPassword(mail, code, pass) { }
             }
             RowSpacer(12)
-            GhostButton("ابعت الكود تاني") { app.clearError(); app.requestReset(mail) {} }
+            GhostButton(Say.g("ابعت الكود تاني", "ابعتي الكود تاني")) { app.clearError(); app.requestReset(mail) {} }
         }
         RowSpacer(16)
         ErrorBanner(app.error) { app.clearError() }

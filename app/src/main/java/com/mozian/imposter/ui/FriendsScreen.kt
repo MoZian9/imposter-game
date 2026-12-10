@@ -214,7 +214,7 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                     Text("الأصدقاء (${arabicNum(app.friends.size)})", style = MaterialTheme.typography.titleMedium,
                         color = Palette.Text, modifier = Modifier.weight(1f))
                     Text(
-                        if (app.selectedFriends.isEmpty()) "اختار الكل" else "إلغاء التحديد",
+                        if (app.selectedFriends.isEmpty()) Say.g("اختار الكل", "اختاري الكل") else "إلغاء التحديد",
                         style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
                         modifier = Modifier.clickable {
                             if (app.selectedFriends.isEmpty()) app.selectAllFriends() else app.clearFriendSelection()
@@ -235,7 +235,7 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
             if (app.friends.isEmpty()) {
                 item {
                     Text(
-                        if (app.friendsLoaded) "لسه مفيش أصدقاء. اكتب يوزر صاحبك فوق وضيفه."
+                        if (app.friendsLoaded) Say.g("لسه مفيش أصدقاء. اكتب يوزر صاحبك فوق وضيفه.", "لسه مفيش أصدقاء. اكتبي يوزر صاحبك فوق وضيفيه.")
                         else "بنجيب القايمة…",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim,
                         textAlign = TextAlign.Center,
@@ -412,7 +412,7 @@ private fun FriendRow(
                     InviteChip(busy, f.inRoom, onInvite)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("امسح", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+                Text(Say.g("امسح", "امسحي"), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
                     modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
                 Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
                     modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))

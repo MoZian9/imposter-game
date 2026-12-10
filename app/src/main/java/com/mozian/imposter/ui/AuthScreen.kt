@@ -66,7 +66,7 @@ fun AuthScreen(app: AppState) {
                         .background(Palette.Mint.copy(alpha = 0.14f)).padding(12.dp)
                 ) {
                     Text(
-                        "اتمسح حسابك خلاص. لو سجلت تاني بنفس الإيميل، هتبقى حساب جديد من الأول.",
+                        Say.g("اتمسح حسابك خلاص. لو سجلت تاني بنفس الإيميل، هتبقى حساب جديد من الأول.", "اتمسح حسابك خلاص. لو سجلتي تاني بنفس الإيميل، هتبقى حساب جديد من الأول."),
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Mint
                     )
                 }
@@ -101,7 +101,7 @@ fun AuthScreen(app: AppState) {
             PrimaryButton(
                 when {
                     app.busy -> "لحظة…"
-                    newAccount -> "اعمل حساب"
+                    newAccount -> Say.g("اعمل حساب", "اعملي حساب")
                     else -> "دخول"
                 },
                 enabled = canSubmit && !app.busy,
@@ -191,7 +191,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(name.ifBlank { "؟" }, 0, size = 56, ring = Palette.Gold, url = avatar)
             RowSpacer(10)
-            GhostButton(if (app.busy) "بنرفع…" else "اختار صورة من الموبايل") {
+            GhostButton(if (app.busy) "بنرفع…" else Say.g("اختار صورة من الموبايل", "اختاري صورة من الموبايل")) {
                 picker?.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
             if (avatar != null) {
@@ -215,7 +215,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
         Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
         RowSpacer(8)
-        GhostButton(if (!app.updateChecked) "اتأكد من التحديثات" else "اتأكد تاني") {
+        GhostButton(if (!app.updateChecked) Say.g("اتأكد من التحديثات", "اتأكدي من التحديثات") else Say.g("اتأكد تاني", "اتأكدي تاني")) {
             app.clearError(); app.requestUpdateCheck()
         }
         RowSpacer(6)
@@ -223,7 +223,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             when {
                 !app.updateChecked -> "بندور على أحدث نسخة…"
                 app.updateCheckFailed ->
-                    "معرفناش نتأكد من التحديث. اتأكد من النت ودوس اتأكد تاني."
+                    Say.g("معرفناش نتأكد من التحديث. اتأكد من النت ودوس اتأكد تاني.", "معرفناش نتأكد من التحديث. اتأكدي من النت ودوسي اتأكدي تاني.")
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
                     "فيه نسخة أحدث (${app.latestName}). كارت التحديث فوق، دوس عليه."
                 else -> "إنت على أحدث نسخة."
@@ -238,10 +238,10 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
         RowSpacer(24)
         Text("اتصل بالمطور", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        Text("لو عندك مشكلة أو اقتراح، ابعت رسالة لصاحب اللعبة.",
+        Text(Say.g("لو عندك مشكلة أو اقتراح، ابعت رسالة لصاحب اللعبة.", "لو عندك مشكلة أو اقتراح، ابعتي رسالة لصاحب اللعبة."),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
-        GhostButton("ابعت رسالة") { app.clearContact(); showContact = true }
+        GhostButton(Say.g("ابعت رسالة", "ابعتي رسالة")) { app.clearContact(); showContact = true }
         RowSpacer(24)
         Text("تغيير الباسورد", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
@@ -307,13 +307,13 @@ fun DeleteAccountSheet(app: AppState, close: () -> Unit) {
         )
         RowSpacer(10)
         Text(
-            "لو سجلت تاني بنفس الإيميل بعد كده، هتبقى حساب جديد من الأول، مش الحساب ده.",
+            Say.g("لو سجلت تاني بنفس الإيميل بعد كده، هتبقى حساب جديد من الأول، مش الحساب ده.", "لو سجلتي تاني بنفس الإيميل بعد كده، هتبقى حساب جديد من الأول، مش الحساب ده."),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
         )
         RowSpacer(16)
         ErrorBanner(app.error) { app.clearError() }
         PrimaryButton(
-            if (app.busy) "بنمسح…" else "امسح الحساب للأبد",
+            if (app.busy) "بنمسح…" else Say.g("امسح الحساب للأبد", "امسحي الحساب للأبد"),
             enabled = !app.busy, color = Palette.Crimson
         ) { app.deleteAccount() }
         RowSpacer(8)

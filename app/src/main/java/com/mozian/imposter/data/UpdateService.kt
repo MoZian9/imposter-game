@@ -1,5 +1,7 @@
 package com.mozian.imposter.data
 
+import com.mozian.imposter.ui.Say
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -180,7 +182,7 @@ class UpdateService : Service() {
             nm().notify(
                 NOTIF_ID,
                 b.setContentTitle("التنزيل وقف")
-                    .setContentText("افتح اللعبة وجرّب تكمّل التنزيل")
+                    .setContentText(Say.g("افتح اللعبة وجرّب تكمّل التنزيل", "افتحي اللعبة وجرّبي تكمّلي التنزيل"))
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
                     .setAutoCancel(true)
                     .build()

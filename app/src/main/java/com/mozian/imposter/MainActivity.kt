@@ -92,7 +92,7 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
             runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
                 app.name = it.str("display_name") ?: ""
                 app.avatar = it.str("avatar")
-                app.gender = it.str("gender")
+                app.applyGender(it.str("gender"))
                 app.email = api.email ?: ""
                 app.balance = it.optInt("balance", 100)
             }

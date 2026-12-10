@@ -225,7 +225,7 @@ fun UpdateCard(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Palette.Gold)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("التنزيل بيكمّل لو خرجت من الشاشة أو قفلت التطبيق.",
+                Text(Say.g("التنزيل بيكمّل لو خرجت من الشاشة أو قفلت التطبيق.", "التنزيل بيكمّل لو خرجتي من الشاشة أو قفلتي التطبيق."),
                     color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
             }
 
@@ -237,7 +237,7 @@ fun UpdateCard(
                 if (!canInstall) {
                     Text("لازم تسمح للتطبيق إنه يثبّت التحديث.", color = Palette.Text,
                         style = MaterialTheme.typography.bodyMedium)
-                    GhostButton("افتح الإعدادات") { onOpenSettings() }
+                    GhostButton(Say.g("افتح الإعدادات", "افتحي الإعدادات")) { onOpenSettings() }
                 }
                 PrimaryButton("ثبّت التحديث", color = Palette.Gold) { onInstall() }
             }
@@ -249,7 +249,7 @@ fun UpdateCard(
                     Text("عندنا ${human(partialBytes)} نازلة خلاص، ونقدر نكمّل من هناك.",
                         color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
-                PrimaryButton(if (partialBytes > 0) "كمّل التنزيل" else "جرّب تاني", color = Palette.Gold) {
+                PrimaryButton(if (partialBytes > 0) Say.g("كمّل التنزيل", "كمّلي التنزيل") else Say.g("جرّب تاني", "جرّبي تاني"), color = Palette.Gold) {
                     onStart()
                 }
                 if (partialBytes > 0) {
@@ -258,7 +258,7 @@ fun UpdateCard(
             }
 
             UpdateRun.Phase.Idle -> {
-                PrimaryButton(if (partialBytes > 0) "كمّل التنزيل" else "حدّث دلوقتي", color = Palette.Gold) {
+                PrimaryButton(if (partialBytes > 0) Say.g("كمّل التنزيل", "كمّلي التنزيل") else "حدّث دلوقتي", color = Palette.Gold) {
                     onStart()
                 }
                 if (partialBytes > 0) {

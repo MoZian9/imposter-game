@@ -55,7 +55,7 @@ fun ContactSheet(app: AppState, close: () -> Unit) {
                 RowSpacer(16)
                 PrimaryButton("تمام", color = Palette.Gold) { app.contactSent = false; close() }
             } else {
-                Text("اكتب اللي إنت عايزه، والرسالة توصل لصاحب اللعبة.",
+                Text(Say.g("اكتب اللي إنت عايزه، والرسالة توصل لصاحب اللعبة.", "اكتبي اللي إنتي عايزة، والرسالة توصل لصاحب اللعبة."),
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 RowSpacer(10)
                 Field(name, { name = it }, "الاسم")
