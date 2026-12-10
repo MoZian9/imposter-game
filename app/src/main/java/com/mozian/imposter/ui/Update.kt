@@ -156,39 +156,42 @@ fun UpdateGate(app: AppState) {
         return
     }
 
-    // The shade carries the news; the card is only for a player who came looking for it.
+    // Two reminders, never zero: the card sits in the game as it always did, and the shade holds the
+    // same news. Tapping the notification opens the card as a box straight away; dismissing the box
+    // leaves the card in the game, so a player who swiped the notification still finds it.
     val r = release ?: return
-    if (!app.showUpdateCard) return
-    androidx.compose.ui.window.Dialog(onDismissRequest = { app.showUpdateCard = false }) {
-      Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Surface).padding(16.dp)) {
-        UpdateCard(
-        r = r,
-        state = state,
-        canInstall = canInstall,
-        partialBytes = if (state.phase == UpdateRun.Phase.Idle) partial else Updater.partialBytes(ctx, r.versionCode),
-        onStart = { UpdateService.start(ctx, r) },
-        onInstall = {
-            val f = state.file ?: updater.readyApk(r.versionCode, r.sha256)
-            if (f == null) {
-                UpdateRun.reset()
-            } else {
-                prefs.edit().putInt("asked_version", r.versionCode).apply()
-                if (!updater.canInstall()) {
-                    canInstall = false
-                    runCatching { ctx.startActivity(updater.openInstallPermission()) }
-                } else {
-                    runCatching { ctx.startActivity(updater.installIntent(f)) }
-                }
-            }
-        },
-        onOpenSettings = { runCatching { ctx.startActivity(updater.openInstallPermission()) } },
-        onRestart = {
-            Updater.forgetPartial(ctx, r.versionCode)
+    val onInstall = {
+        val f = state.file ?: updater.readyApk(r.versionCode, r.sha256)
+        if (f == null) {
             UpdateRun.reset()
-            UpdateService.start(ctx, r)
+        } else {
+            prefs.edit().putInt("asked_version", r.versionCode).apply()
+            if (!updater.canInstall()) {
+                canInstall = false
+                runCatching { ctx.startActivity(updater.openInstallPermission()) }
+            } else {
+                runCatching { ctx.startActivity(updater.installIntent(f)) }
+            }
         }
-        )
-      }
+        Unit
+    }
+    val onRestart = {
+        Updater.forgetPartial(ctx, r.versionCode)
+        UpdateRun.reset()
+        UpdateService.start(ctx, r)
+    }
+    val bytes = { if (state.phase == UpdateRun.Phase.Idle) partial else Updater.partialBytes(ctx, r.versionCode) }
+
+    if (app.showUpdateCard) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { app.showUpdateCard = false }) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Surface).padding(16.dp)) {
+                UpdateCard(r, state, canInstall, bytes(), { UpdateService.start(ctx, r) }, onInstall,
+                    { runCatching { ctx.startActivity(updater.openInstallPermission()) } }, onRestart)
+            }
+        }
+    } else {
+        UpdateCard(r, state, canInstall, bytes(), { UpdateService.start(ctx, r) }, onInstall,
+            { runCatching { ctx.startActivity(updater.openInstallPermission()) } }, onRestart)
     }
 }
 
