@@ -23,7 +23,7 @@ object Notices {
     const val CHANNEL = "imposter_updates"
     const val CHANNEL_NAME = "تنبيهات التحديث"
     const val TITLE = "فيه تحديث جديد"
-    const val UPDATE_TEXT = "ادخل نزّله وجربه"
+    const val UPDATE_TEXT = "ادخل جرّبه وخد كوينز مكافأة"
 
     private const val PREFS = "imposter_notices"
 
@@ -70,7 +70,12 @@ object Notices {
         )
         val (title, text) = updatePayload()
         val n = NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notice)
+            .setSmallIcon(R.drawable.ic_notice_small)
+            // the app's own artwork in colour, and the violet accent for the shade
+            .setLargeIcon(
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.ic_launcher_foreground)
+            )
+            .setColor(0xFF9B4DFF.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

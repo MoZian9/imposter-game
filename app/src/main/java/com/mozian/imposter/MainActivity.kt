@@ -96,6 +96,13 @@ private fun Root(api: Api, authUri: androidx.compose.runtime.MutableState<androi
                 app.balance = it.optInt("balance", 100)
             }
         }
+        // 40 coins for each version he lands on, once: the server holds the grant, the app only asks.
+        if (api.signedIn && api.configured) {
+            runCatching {
+                val r = api.rpc("imp_update_reward", org.json.JSONObject().put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
+                if (r.optBoolean("paid")) app.balance = r.optInt("balance", app.balance)
+            }
+        }
         if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }
         booting = false
     }

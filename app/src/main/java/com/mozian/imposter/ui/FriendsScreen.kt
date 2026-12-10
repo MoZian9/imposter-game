@@ -323,8 +323,10 @@ private fun FriendRow(
             // The name owns this column: name, then the player id, then what can be sent today.
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
-                        maxLines = if (narrow) 3 else 2,
+                    // Two words at most, so the row keeps its shape; the full name stays on the copy chip.
+                    Text(f.name.split(" ").take(2).joinToString(" ") + if (f.name.count { it == ' ' } > 1) "…" else "",
+                        style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                        maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(6.dp))

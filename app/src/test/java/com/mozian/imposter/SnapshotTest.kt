@@ -37,6 +37,7 @@ import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.StatusDot
 import com.mozian.imposter.ui.UpdateCard
 import com.mozian.imposter.ui.WelcomeNotice
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +46,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.mozian.imposter.ui.Palette
 import org.junit.Rule
@@ -817,4 +822,66 @@ class SnapshotTest {
 
     @Test
     fun statusDotWideLight() = renderDotsAt(480, 480, false)
+
+    /** The notification as it will look: the real strings, the real icons, drawn here as a mock of
+     *  the shade because no device or emulator exists in this environment. */
+    @Test
+    fun noticeIcons() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        ImposterTheme {
+            Column(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF17171B)).padding(14.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+            ) {
+                // the shade card
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                        .background(androidx.compose.ui.graphics.Color(0xFF2A2A30)).padding(14.dp)
+                ) {
+                    Image(
+                        painterResource(R.drawable.ic_notice_small), contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                            androidx.compose.ui.graphics.Color(0xFF9B4DFF))
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.material3.Text("لعبة المحتال",
+                            color = androidx.compose.ui.graphics.Color(0xFF9B4DFF), fontSize = 12.sp)
+                        androidx.compose.material3.Text("فيه تحديث جديد",
+                            color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        androidx.compose.material3.Text("ادخل جرّبه وخد كوينز مكافأة",
+                            color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
+                    }
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
+                        modifier = Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    )
+                }
+                // the 24dp status-bar mark, on the violet ground and on white
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(48.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color.White))
+                    }
+                    Box(Modifier.size(48.dp).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color(0xFF310272)))
+                    }
+                    // the same glyph blown up eight times, to judge its shape
+                    Box(Modifier.size(192.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(192.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color.White))
+                    }
+                }
+            }
+        }
+    }
 }

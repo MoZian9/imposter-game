@@ -39,6 +39,15 @@ object Palette {
     val Danger = Crimson
 }
 
+/** The display face: Lemonada, bundled so every phone draws the same letterforms. Headings and the
+ *  key labels use it; body copy stays on Cairo, which reads better small. */
+val Display = FontFamily(
+    Font(R.font.lemonada_medium, FontWeight.Medium),
+    Font(R.font.lemonada_semibold, FontWeight.SemiBold),
+    Font(R.font.lemonada_bold, FontWeight.Bold),
+    Font(R.font.lemonada_bold, FontWeight.Black)
+)
+
 val Cairo = FontFamily(
     Font(R.font.cairo, FontWeight.Normal),
     Font(R.font.cairo, FontWeight.Medium),
@@ -48,15 +57,16 @@ val Cairo = FontFamily(
 )
 
 private val AppTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 44.sp),
-    displayMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 34.sp),
-    headlineLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 28.sp),
-    headlineMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 23.sp),
-    titleLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 20.sp),
-    titleMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
+    displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 42.sp),
+    displayMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 32.sp),
+    headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp),
+    headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp),
+    titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 19.sp),
+    titleMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+    titleSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
     bodyLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 16.sp),
     bodyMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Normal, fontSize = 14.sp),
-    labelLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 17.sp),
+    labelLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 16.sp),
     labelMedium = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
 )
 
