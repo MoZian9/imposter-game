@@ -267,7 +267,8 @@ fun UpdateCard(
                 Text(state.message ?: "التنزيل وقف", color = Palette.Crimson,
                     style = MaterialTheme.typography.bodyMedium)
                 if (partialBytes > 0) {
-                    Text("عندنا ${human(partialBytes)} نازلة خلاص، ونقدر نكمّل من هناك.",
+                    Text(Say.g("نزّلنا ${human(partialBytes)} خلاص، وتقدر تكمّل من هناك.",
+                             "نزّلنا ${human(partialBytes)} خلاص، وتقدري تكمّلي من هناك."),
                         color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
                 PrimaryButton(if (partialBytes > 0) Say.g("كمّل التنزيل", "كمّلي التنزيل") else Say.g("جرّب تاني", "جرّبي تاني"), color = Palette.Gold) {
@@ -283,7 +284,8 @@ fun UpdateCard(
                     onStart()
                 }
                 if (partialBytes > 0) {
-                    Text("عندنا ${human(partialBytes)} من التحديث نازلة خلاص.",
+                    Text(Say.g("نزّلنا ${human(partialBytes)} من التحديث خلاص.",
+                             "نزّلنا ${human(partialBytes)} من التحديث خلاص."),
                         color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
             }

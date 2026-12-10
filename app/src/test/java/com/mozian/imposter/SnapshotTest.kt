@@ -434,7 +434,7 @@ class SnapshotTest {
                     canInstall = true, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
                 UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Ready, 17, "0.1.17", 20_184_317, 20_184_317),
                     canInstall = false, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
-                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Failed, 17, "0.1.17", 0, -1, message = "التنزيل كان واقف بعد 8.0 ميجا"),
+                UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Failed, 17, "0.1.17", 0, -1, message = "التنزيل وقف"),
                     canInstall = true, partialBytes = 8_400_000, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
                 UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Idle, 17, "0.1.17", 0, -1),
                     canInstall = true, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
