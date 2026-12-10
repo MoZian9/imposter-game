@@ -870,6 +870,8 @@ class SnapshotTest {
                         androidx.compose.material3.Text("Imposter",
                             color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        androidx.compose.material3.Text("فيه تحديث جديد",
+                            color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
                         androidx.compose.material3.Text("ادخل جرّبه وخد كوينز مكافأة",
                             color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
                     }
