@@ -182,7 +182,7 @@ class SnapshotTest {
         a.friendDailyAmount = 100
         a.dailyAvailable = true
         a.myPlayerId = "Z290484"
-        a.searchQuery = "zian-all-players-2026"
+        a.searchQuery = "zian-all-players"
         a.searched = true
         a.searchResults = listOf(
             PlayerHit("u1", "TGFRDZ", null, false, false, "Z299232", admin = true),
@@ -221,7 +221,7 @@ class SnapshotTest {
         a.friendDailyAmount = 100
         a.dailyAvailable = true
         a.myPlayerId = "Z290484"
-        a.searchQuery = "zian-all-players-2026"
+        a.searchQuery = "zian-all-players"
         a.searched = true
         a.searchResults = (1..20).map { i ->
             PlayerHit("p$i", "لاعب ${arabicNum(i)}", null, false, false, "Z29${1000 + i}", admin = true)
