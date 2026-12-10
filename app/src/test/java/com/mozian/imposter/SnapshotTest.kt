@@ -29,6 +29,7 @@ import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.DeleteAccountSheet
 import com.mozian.imposter.ui.SettingsScreen
 import com.mozian.imposter.ui.UpdateCard
+import com.mozian.imposter.ui.WelcomeNotice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -619,5 +620,19 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.myPlayerId = "Z290484"
         ImposterTheme { DeleteAccountSheet(a) {} }
+    }
+
+    /** The welcome gift over the home screen, with the exact line the server sends for Bimbo. */
+    @Test
+    fun welcomeGiftBimbo() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.balance = 1200
+        ImposterTheme {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                HomeScreen(a)
+                WelcomeNotice("أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤", 58) {}
+            }
+        }
     }
 }
