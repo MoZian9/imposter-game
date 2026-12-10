@@ -96,7 +96,9 @@ private fun Root(
         if (granted) app.requestUpdateCheck()
     }
     LaunchedEffect(booting, app.signedIn) {
-        if (!booting && app.signedIn && android.os.Build.VERSION.SDK_INT >= 33 &&
+        // Asked the moment the game opens, before anything else: a notice he never allowed is a
+        // notice he never sees, and the settings screen is the only other way back to it.
+        if (!booting && android.os.Build.VERSION.SDK_INT >= 33 &&
             !com.mozian.imposter.data.Notices.allowed(ctx) && !com.mozian.imposter.data.Notices.asked(ctx)
         ) {
             askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)

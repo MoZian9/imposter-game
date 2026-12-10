@@ -1,5 +1,6 @@
 package com.mozian.imposter.ui
 
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -140,6 +141,7 @@ fun TabButton(text: String, selected: Boolean, modifier: Modifier = Modifier, on
 @Composable
 fun SettingsScreen(app: AppState, preview: Boolean = false,
                    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
+                   previewNotifAllowed: Boolean? = null,
                    onDone: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var pass by remember { mutableStateOf("") }
@@ -158,6 +160,30 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
     }
     val picker = if (preview) null else rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) app.uploadAvatar(uri) { avatar = it }
+    }
+
+    // Notifications: the switch lives in the phone's settings, so the screen reads it again every
+    // time he comes back instead of remembering an old answer.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var notifAllowed by remember {
+        mutableStateOf(previewNotifAllowed ?: com.mozian.imposter.data.Notices.allowed(ctx))
+    }
+    var notifAsked by remember { mutableStateOf(com.mozian.imposter.data.Notices.asked(ctx)) }
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    LaunchedEffect(life) {
+        life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            if (previewNotifAllowed == null) {
+                notifAllowed = com.mozian.imposter.data.Notices.allowed(ctx)
+                notifAsked = com.mozian.imposter.data.Notices.asked(ctx)
+            }
+        }
+    }
+    val askNotifications = if (preview) null else rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        com.mozian.imposter.data.Notices.markAsked(ctx)
+        notifAsked = true
+        notifAllowed = granted
     }
 
     Column(
@@ -235,6 +261,27 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                 else -> Palette.Gold
             }
         )
+        RowSpacer(24)
+        Text("الإشعارات", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Text(
+            if (notifAllowed) "الإشعارات مفتوحة. الهدايا والدعوات بتوصلك حتى والتطبيق مقفول."
+            else "الإشعارات مقفولة. افتحها عشان الهدايا والدعوات توصلك.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (notifAllowed) Palette.Mint else Palette.Danger
+        )
+        RowSpacer(8)
+        if (!notifAllowed && android.os.Build.VERSION.SDK_INT >= 33 && !notifAsked) {
+            GhostButton("اسمح بالإشعارات") {
+                askNotifications?.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            RowSpacer(8)
+        }
+        if (!notifAllowed) {
+            GhostButton("افتح إعدادات الإشعارات") {
+                com.mozian.imposter.data.Notices.openSettings(ctx)
+            }
+        }
         RowSpacer(24)
         Text("اتصل بالمطور", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)

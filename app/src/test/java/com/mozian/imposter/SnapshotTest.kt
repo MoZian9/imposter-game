@@ -142,6 +142,13 @@ class SnapshotTest {
     }
 
     @Test
+    fun settingsNotificationsOff() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewNotifAllowed = false) }
+    }
+
+    @Test
     fun roomLobby() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
