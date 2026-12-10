@@ -319,7 +319,9 @@ private fun FriendRow(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1,
+                    // A long name gets two lines on a narrow phone instead of being cut to a stub.
+                    Text(f.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text,
+                        maxLines = if (narrow) 2 else 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(6.dp))
