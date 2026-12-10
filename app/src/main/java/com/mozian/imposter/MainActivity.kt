@@ -132,6 +132,8 @@ private fun Root(
                 if (r.optBoolean("paid")) app.balance = r.optInt("balance", app.balance)
             }
         }
+        // Tell the server where to reach this phone, so a gift sent while the app is closed arrives.
+        if (api.signedIn && api.configured) com.mozian.imposter.data.Push.syncToken(ctx)
         if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }
         booting = false
     }
