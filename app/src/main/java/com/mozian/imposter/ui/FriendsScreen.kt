@@ -1,5 +1,7 @@
 package com.mozian.imposter.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -63,7 +65,7 @@ import kotlinx.coroutines.delay
  * register of every player can be reached to its last row.
  */
 @Composable
-fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListState()) {
+fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListState(), previewNameOpen: Boolean = false) {
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
     // Both sides of a friendship see it without closing the screen: the other player accepting
@@ -250,7 +252,8 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                         onSend = { app.sendCoinsTo(f.id) },
                         onInvite = { app.inviteFriend(f) },
                         onRemove = { app.removeFriend(f.id) },
-                        onBlock = { app.blockFriend(f.id) }
+                        onBlock = { app.blockFriend(f.id) },
+                        previewNameOpen = previewNameOpen
                     )
                 }
             }
@@ -295,8 +298,18 @@ private fun FriendRow(
     onSend: () -> Unit,
     onInvite: () -> Unit,
     onRemove: () -> Unit,
-    onBlock: () -> Unit
+    onBlock: () -> Unit,
+    previewNameOpen: Boolean = false
 ) {
+    var nameTaps by remember { mutableStateOf(0) }
+    var nameOpen by remember { mutableStateOf(previewNameOpen) }
+    LaunchedEffect(nameTaps) {
+        if (nameTaps > 0) {
+            nameOpen = true
+            delay(3000)
+            nameOpen = false
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The narrowest phone still has to show a long name in full. Everything that is not the
         // name lives on its own line or in a fixed-width rail, so nothing squeezes it.
@@ -322,19 +335,33 @@ private fun FriendRow(
             Spacer(Modifier.width(gap))
             // The name owns this column: name, then the player id, then what can be sent today.
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                AnimatedVisibility(visible = nameOpen, enter = fadeIn(tween(140)), exit = fadeOut(tween(420))) {
+                    Box(
+                        Modifier.padding(bottom = 3.dp).clip(RoundedCornerShape(10.dp))
+                            .background(Palette.SurfaceHi).padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(f.name, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                            maxLines = 1)
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Two words at most, so the row keeps its shape; the full name stays on the copy chip.
-                    // The dots are their own element: in an RTL row that puts them after the words, on
-                    // the left, instead of letting the bidi algorithm park them before the first word.
-                    val words = f.name.trim().split(" ")
-                    val kept = words.take(2).joinToString(" ")
+                    // A long name keeps its first word and gets dots; tapping shows the whole name
+                    // above the row for three seconds, the same way the status dot shows its word.
+                    val words = f.name.trim().split(" ").filter { it.isNotBlank() }
+                    val kept = if (words.size > 2) words.first() else words.joinToString(" ")
                     val cut = words.size > 2
-                    Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false))
-                    if (cut) Text("…", style = MaterialTheme.typography.titleSmall, color = Palette.Text,
-                        maxLines = 1, modifier = Modifier.padding(start = 2.dp))
+                    val nameTap: () -> Unit = { if (cut) nameTaps += 1 }
+                    // Only the name itself is tappable, never the row: the tap shows the whole name
+                    // above it for the same three seconds the status dot gives its word, then it goes.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                                .clickable(enabled = cut) { nameTap() })
+                        if (cut) Text("…", style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                            maxLines = 1, modifier = Modifier.padding(start = 2.dp).clickable { nameTap() })
+                    }
                     // On a narrow phone the name gets this line to itself; the id below still copies.
                     if (!narrow) {
                         Spacer(Modifier.width(6.dp))

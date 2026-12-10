@@ -22,8 +22,8 @@ import com.mozian.imposter.R
 object Notices {
     const val CHANNEL = "imposter_updates"
     const val CHANNEL_NAME = "تنبيهات التحديث"
-    const val TITLE = "فيه تحديث جديد"
-    const val UPDATE_TEXT = "ادخل جرّبه وخد كوينز مكافأة"
+    const val TITLE = "Imposter"
+    const val UPDATE_TEXT = "فيه تحديث جديد\nادخل جرّبه وخد كوينز مكافأة"
 
     private const val PREFS = "imposter_notices"
 
@@ -72,8 +72,10 @@ object Notices {
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice_small)
             // the app's own artwork in colour, and the violet accent for the shade
+            // the exact artwork he sees as the app icon on his phone, as a bitmap: the mipmap entry is
+            // an adaptive-icon XML on API 26+, which BitmapFactory cannot decode
             .setLargeIcon(
-                android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.ic_launcher_foreground)
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.ic_launcher_large)
             )
             .setColor(0xFF9B4DFF.toInt())
             .setContentTitle(title)

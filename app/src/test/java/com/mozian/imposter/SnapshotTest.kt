@@ -823,17 +823,36 @@ class SnapshotTest {
     @Test
     fun statusDotWideLight() = renderDotsAt(480, 480, false)
 
-    /** The notification as it will look: the real strings, the real icons, drawn here as a mock of
-     *  the shade because no device or emulator exists in this environment. */
+    /** The notification as it will look, beside the app icon and the home-screen logo, so the match shows. */
     @Test
     fun noticeIcons() = paparazzi.snapshot {
-        val ctx = LocalContext.current
         ImposterTheme {
             Column(
                 Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF17171B)).padding(14.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
             ) {
-                // the shade card
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // what he sees on his phone
+                    Image(painterResource(R.drawable.ic_launcher_large), null, Modifier.size(64.dp))
+                    // what sits at the top of the home screen
+                    Image(painterResource(R.drawable.wordmark), null, Modifier.height(48.dp))
+                    // the 24dp status-bar mark, on the violet ground and blown up eight times
+                    Box(Modifier.size(48.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(24.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color.White))
+                    }
+                    Box(Modifier.size(192.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(192.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color.White))
+                    }
+                }
+                // the shade card, with the app icon as the large icon
                 androidx.compose.foundation.layout.Row(
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                         .background(androidx.compose.ui.graphics.Color(0xFF2A2A30)).padding(14.dp)
@@ -846,46 +865,21 @@ class SnapshotTest {
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        androidx.compose.material3.Text("لعبة المحتال",
+                        androidx.compose.material3.Text("Imposter",
                             color = androidx.compose.ui.graphics.Color(0xFF9B4DFF), fontSize = 12.sp)
-                        androidx.compose.material3.Text("فيه تحديث جديد",
+                        androidx.compose.material3.Text("Imposter",
                             color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                         androidx.compose.material3.Text("ادخل جرّبه وخد كوينز مكافأة",
                             color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
                     }
-                    Image(
-                        painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
-                        modifier = Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    )
-                }
-                // the 24dp status-bar mark, on the violet ground and on white
-                androidx.compose.foundation.layout.Row(
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(48.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
-                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(24.dp),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                androidx.compose.ui.graphics.Color.White))
-                    }
-                    Box(Modifier.size(48.dp).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
-                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(24.dp),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                androidx.compose.ui.graphics.Color(0xFF310272)))
-                    }
-                    // the same glyph blown up eight times, to judge its shape
-                    Box(Modifier.size(192.dp).background(Palette.Bg), contentAlignment = Alignment.Center) {
-                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(192.dp),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                androidx.compose.ui.graphics.Color.White))
-                    }
+                    Image(painterResource(R.drawable.ic_launcher_large), null, Modifier.size(44.dp))
                 }
             }
         }
     }
 
-    /** A name whose first two words differ from its last two, so the cut direction is unmistakable. */
+    /** A long friend name: first word plus dots, and only the name itself is tappable. */
     @Test
     fun friendsNarrowTruncation() {
         paparazzi.unsafeUpdateConfig(
@@ -895,18 +889,43 @@ class SnapshotTest {
             )
         )
         paparazzi.snapshot {
-        val ctx = LocalContext.current
-        val a = remember { app(ctx) }
-        a.friendsLoaded = true
-        a.friendDailyAmount = 100
-        a.dailyAvailable = true
-        a.myPlayerId = "Z292929"
-        a.myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
-        a.friends = listOf(
-            Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
-            Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
+            val ctx = LocalContext.current
+            val a = remember { app(ctx) }
+            a.friendsLoaded = true
+            a.friendDailyAmount = 100
+            a.dailyAvailable = true
+            a.myPlayerId = "Z292929"
+            a.myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
+            a.friends = listOf(
+                Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
+                Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
+            )
+            ImposterTheme { FriendsScreen(a) }
+        }
+    }
+
+    /** The same row mid-reveal: the whole name sits above it, then goes on its own. */
+    @Test
+    fun friendsNarrowNameOpen() {
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL_5.copy(
+                screenWidth = 640, screenHeight = 1280, density = Density.XHIGH,
+                softButtons = false, nightMode = NightMode.NIGHT
+            )
         )
-        ImposterTheme { FriendsScreen(a) }
+        paparazzi.snapshot {
+            val ctx = LocalContext.current
+            val a = remember { app(ctx) }
+            a.friendsLoaded = true
+            a.friendDailyAmount = 100
+            a.dailyAvailable = true
+            a.myPlayerId = "Z292929"
+            a.myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
+            a.friends = listOf(
+                Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
+                Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
+            )
+            ImposterTheme { FriendsScreen(a, previewNameOpen = true) }
         }
     }
 }
