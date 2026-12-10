@@ -884,4 +884,29 @@ class SnapshotTest {
             }
         }
     }
+
+    /** A name whose first two words differ from its last two, so the cut direction is unmistakable. */
+    @Test
+    fun friendsNarrowTruncation() {
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.PIXEL_5.copy(
+                screenWidth = 640, screenHeight = 1280, density = Density.XHIGH,
+                softButtons = false, nightMode = NightMode.NIGHT
+            )
+        )
+        paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z292929"
+        a.myRooms = listOf(MyRoom("r1", "CTNB", "روم التجربة", 3, 8))
+        a.friends = listOf(
+            Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
+            Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
+        )
+        ImposterTheme { FriendsScreen(a) }
+        }
+    }
 }

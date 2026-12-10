@@ -324,13 +324,22 @@ private fun FriendRow(
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Two words at most, so the row keeps its shape; the full name stays on the copy chip.
-                    Text(f.name.split(" ").take(2).joinToString(" ") + if (f.name.count { it == ' ' } > 1) "…" else "",
-                        style = MaterialTheme.typography.titleSmall, color = Palette.Text,
-                        maxLines = 2,
+                    // The dots are their own element: in an RTL row that puts them after the words, on
+                    // the left, instead of letting the bidi algorithm park them before the first word.
+                    val words = f.name.trim().split(" ")
+                    val kept = words.take(2).joinToString(" ")
+                    val cut = words.size > 2
+                    Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                        maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
-                    Spacer(Modifier.width(6.dp))
-                    CopyChip(f.name, size = 12)
+                    if (cut) Text("…", style = MaterialTheme.typography.titleSmall, color = Palette.Text,
+                        maxLines = 1, modifier = Modifier.padding(start = 2.dp))
+                    // On a narrow phone the name gets this line to itself; the id below still copies.
+                    if (!narrow) {
+                        Spacer(Modifier.width(6.dp))
+                        CopyChip(f.name, size = 12)
+                    }
                 }
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
