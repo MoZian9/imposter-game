@@ -284,6 +284,26 @@ class SnapshotTest {
         ImposterTheme { RoomScreen(a, "r1") }
     }
 
+    /** Together room, someone else's turn: the chat bar is closed, no field and no ready-made lines. */
+    @Test
+    fun roomChatClosedNotMyTurn() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null).copy(currentTurnUserId = "u2"))
+        a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u1", false, 80))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
+    /** Together room, my turn, already sent once: closed again until my next turn. */
+    @Test
+    fun roomChatClosedAfterSending() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null).copy(currentTurnUserId = "u2", mySentThisTurn = true))
+        a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u2", false, 80))
+        ImposterTheme { RoomScreen(a, "r1") }
+    }
+
     /** The in-room settings: the sound switch and the price of leaving before he confirms it. */
     @Test
     fun roomSettings() = paparazzi.snapshot {
