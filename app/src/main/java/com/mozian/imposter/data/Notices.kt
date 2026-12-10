@@ -22,8 +22,8 @@ import com.mozian.imposter.R
 object Notices {
     const val CHANNEL = "imposter_updates"
     const val CHANNEL_NAME = "تنبيهات التحديث"
-    const val TITLE = "Imposter"
-    const val UPDATE_TEXT = "فيه تحديث جديد\nادخل جرّبه وخد كوينز مكافأة"
+    const val TITLE = "فيه تحديث جديد"
+    const val UPDATE_TEXT = "ادخل جرّبه وخد كوينز مكافأة"
 
     private const val PREFS = "imposter_notices"
 

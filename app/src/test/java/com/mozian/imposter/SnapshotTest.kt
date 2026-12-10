@@ -852,6 +852,25 @@ class SnapshotTest {
                                 androidx.compose.ui.graphics.Color.White))
                     }
                 }
+                // a status bar at true device scale: the small icon at 24dp, nothing blown up
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().height(24.dp)
+                        .background(androidx.compose.ui.graphics.Color(0xFF0E0E12))
+                ) {
+                    androidx.compose.material3.Text("٩:٤١", color = androidx.compose.ui.graphics.Color.White,
+                        fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp))
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 10.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(painterResource(R.drawable.ic_notice_small), null, Modifier.size(18.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                androidx.compose.ui.graphics.Color.White))
+                        androidx.compose.material3.Text("▮▮", color = androidx.compose.ui.graphics.Color.White,
+                            fontSize = 9.sp)
+                    }
+                }
                 // the shade card, with the app icon as the large icon
                 androidx.compose.foundation.layout.Row(
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
@@ -867,11 +886,9 @@ class SnapshotTest {
                     Column(Modifier.weight(1f)) {
                         androidx.compose.material3.Text("Imposter",
                             color = androidx.compose.ui.graphics.Color(0xFF9B4DFF), fontSize = 12.sp)
-                        androidx.compose.material3.Text("Imposter",
+                        androidx.compose.material3.Text("فيه تحديث جديد",
                             color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                        androidx.compose.material3.Text("فيه تحديث جديد",
-                            color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
                         androidx.compose.material3.Text("ادخل جرّبه وخد كوينز مكافأة",
                             color = androidx.compose.ui.graphics.Color(0xFFD6C4F0), fontSize = 13.sp)
                     }

@@ -26,8 +26,8 @@ class NoticesTest {
     @Test
     fun thePayloadIsExactlyTheseWords() {
         val (title, text) = Notices.updatePayload()
-        assertEquals("Imposter", title)
-        assertEquals("فيه تحديث جديد\nادخل جرّبه وخد كوينز مكافأة", text)
+        assertEquals("فيه تحديث جديد", title)
+        assertEquals("ادخل جرّبه وخد كوينز مكافأة", text)
         println("title codepoints: " + title.codePoints().toArray().joinToString(" "))
         println("text codepoints:  " + text.codePoints().toArray().joinToString(" "))
         println("text chars: ${text.length}")
