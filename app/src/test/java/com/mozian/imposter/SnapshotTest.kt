@@ -19,6 +19,7 @@ import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Player
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.ui.Say
+import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.data.RoomInfo
 import com.mozian.imposter.data.RoomState
 import com.mozian.imposter.data.RoundState
@@ -103,6 +104,31 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.signedIn = false
         ImposterTheme { com.mozian.imposter.ui.AuthScreen(a) }
+    }
+
+    @Test
+    fun authReady() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { AuthScreen(a, previewEmail = "mozian29@gmail.com", previewBiometric = true) }
+    }
+
+    @Test
+    fun authNewAccount() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { AuthScreen(a, previewNewAccount = true) }
+    }
+
+    @Test
+    fun settingsNewPassword() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        ImposterTheme {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
+                previewMethods = listOf("google"), previewPassword = true)
+        }
     }
 
     @Test

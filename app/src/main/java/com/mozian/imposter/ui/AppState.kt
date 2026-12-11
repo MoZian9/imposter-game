@@ -418,6 +418,26 @@ class AppState(val api: Api) {
         api.changePassword(newPass)
     }, { done() })
 
+    /** True when the phone can unlock a saved session with a fingerprint. */
+    fun biometricReady(ctx: android.content.Context): Boolean =
+        runCatching { com.mozian.imposter.data.Biometric.usable(ctx) }.getOrDefault(false)
+
+    /** A fingerprint unlocks the saved session and signs in exactly as the password would. */
+    fun biometricSignIn(activity: androidx.fragment.app.FragmentActivity) {
+        clearError()
+        com.mozian.imposter.data.Biometric.prompt(activity) { rt ->
+            if (rt == null) return@prompt
+            run({
+                api.signInWithRefresh(rt)
+                api.rpc("imp_profile", JSONObject())
+            }, {
+                signedIn = true
+                email = api.email ?: email
+                applyProfile(it)
+            })
+        }
+    }
+
     /** Opens Google in the browser; the answer comes back on imposter://auth/callback. */
     /** Set by the activity: an auth tab that closes itself and hands the redirect back. */
     var googleAuthLauncher: ((String) -> Unit)? = null

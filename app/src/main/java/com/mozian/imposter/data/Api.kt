@@ -39,10 +39,20 @@ class Api(private val ctx: Context) {
     val signedIn: Boolean get() = !token.isNullOrBlank()
 
 
+    /** The session's refresh token, for the fingerprint lock. Never shown, never logged. */
+    val savedRefreshToken: String? get() = refreshToken
+
+    /** The last address that signed in. Kept across sign-out on purpose: the field is ready next time. */
+    var lastEmail: String? = prefs.getString("last_email", null); private set
+
     private fun save(tok: String?, uid: String?, mail: String?, rt: String? = refreshToken) {
         token = tok; userId = uid; email = mail; refreshToken = rt
         prefs.edit().putString("token", tok).putString("uid", uid).putString("email", mail)
             .putString("rtoken", rt).apply()
+        if (!mail.isNullOrBlank()) {
+            lastEmail = mail
+            prefs.edit().putString("last_email", mail).apply()
+        }
     }
 
     /** Exchanges the stored refresh token for a fresh access token. Returns true on success. */
@@ -121,6 +131,19 @@ class Api(private val ctx: Context) {
             throw when {
                 e.code == 400 || e.key == "invalid_grant" || e.key == "invalid_credentials" ->
                     ApiException(400, "wrong_password")
+                else -> e
+            }
+        }
+    }
+
+    /** Signs in with the refresh token a fingerprint unlocked. Same session as any other sign-in. */
+    fun signInWithRefresh(rt: String) {
+        try {
+            authSession(post("/auth/v1/token?grant_type=refresh_token",
+                JSONObject().put("refresh_token", rt)))
+        } catch (e: ApiException) {
+            throw when {
+                e.code == 400 || e.key == "invalid_grant" -> ApiException(400, "session_expired")
                 else -> e
             }
         }

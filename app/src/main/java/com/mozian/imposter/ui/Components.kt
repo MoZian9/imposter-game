@@ -20,6 +20,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,7 +97,7 @@ fun CreditLine() {
             Text("Developed By", style = MaterialTheme.typography.labelLarge, color = Palette.TextDim,
                 fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp)
             androidx.compose.foundation.layout.Spacer(Modifier.size(7.dp))
-            Text("Zian", style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
+            Text("FRTS Apps", style = MaterialTheme.typography.titleLarge, color = Palette.Gold,
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         }
     }
@@ -133,7 +136,19 @@ fun GhostButton(text: String, fontSize: androidx.compose.ui.unit.TextUnit = andr
 
 @Composable
 fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0,
-          paste: Boolean = false) {
+          paste: Boolean = false, autofill: String = "", eye: Boolean = false) {
+    var shown by remember { mutableStateOf(false) }
+    val masked = password && !shown
+    val options = androidx.compose.foundation.text.KeyboardOptions(
+        keyboardType = when {
+            autofill == "username" -> androidx.compose.ui.text.input.KeyboardType.Email
+            password -> androidx.compose.ui.text.input.KeyboardType.Password
+            else -> androidx.compose.ui.text.input.KeyboardType.Text
+        },
+        imeAction = if (autofill == "username") androidx.compose.ui.text.input.ImeAction.Next
+                    else androidx.compose.ui.text.input.ImeAction.Done,
+        autoCorrectEnabled = false
+    )
     Column(Modifier.fillMaxWidth()) {
         if (label.isNotBlank()) {
             Text(
@@ -149,7 +164,8 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge,
             shape = RoundedCornerShape(14.dp),
-            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+            keyboardOptions = options,
+            visualTransformation = if (masked) androidx.compose.ui.text.input.PasswordVisualTransformation()
                                    else androidx.compose.ui.text.input.VisualTransformation.None,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Palette.Gold,
@@ -160,7 +176,22 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
                 unfocusedTextColor = Palette.Text,
                 cursorColor = Palette.Gold
             ),
-            trailingIcon = if (paste) {
+            trailingIcon = if (eye && password) {
+                {
+                    Box(
+                        Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp))
+                            .clickable { shown = !shown }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = if (shown) Icons.Filled.VisibilityOff
+                                          else Icons.Filled.Visibility,
+                            contentDescription = if (shown) "إخفاء الباسورد" else "إظهار الباسورد",
+                            tint = Palette.Gold
+                        )
+                    }
+                }
+            } else if (paste) {
                 {
                     // The code arrived by mail: one tap puts it in the field.
                     val cb = LocalClipboardManager.current

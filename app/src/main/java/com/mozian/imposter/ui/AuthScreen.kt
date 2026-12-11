@@ -46,10 +46,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
-fun AuthScreen(app: AppState) {
+fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Boolean = false,
+               previewBiometric: Boolean = false) {
     var showTerms by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var newAccount by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
+    var newAccount by remember { mutableStateOf(previewNewAccount) }
+    var email by remember { mutableStateOf(previewEmail.ifBlank { app.api.lastEmail ?: "" }) }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -89,9 +90,10 @@ fun AuthScreen(app: AppState) {
             }
             RowSpacer(18)
 
-            Field(email, { email = it }, "الإيميل")
+            Field(email, { email = it }, "الإيميل", autofill = "username")
             RowSpacer(12)
-            Field(password, { password = it }, "الباسورد")
+            Field(password, { password = it }, "الباسورد", password = true, eye = true,
+                autofill = if (newAccount) "newpassword" else "password")
             if (app.needsCode) {
                 RowSpacer(12)
                 Field(code, { code = it }, "الكود اللي وصلك على الإيميل", paste = true)
@@ -117,6 +119,13 @@ fun AuthScreen(app: AppState) {
                 if (newAccount) app.signUpEmail(email, password) else app.signInEmail(email, password)
             }
             RowSpacer(14)
+            // Only on a phone that has a fingerprint or face enrolled, and only when a session was
+            // saved behind the Keystore key. Otherwise the button does not exist at all.
+            val bioActivity = ctx as? androidx.fragment.app.FragmentActivity
+            if (email.isNotBlank() && (previewBiometric || (bioActivity != null && app.biometricReady(ctx)))) {
+                GhostButton("الدخول بالبصمة") { if (bioActivity != null) app.biometricSignIn(bioActivity) }
+                RowSpacer(10)
+            }
             GoogleButton { app.clearError(); app.startGoogleAuth(ctx) }
             RowSpacer(6)
             Box(Modifier.fillMaxWidth().clickable { app.screen = Screen.Reset }.padding(10.dp),

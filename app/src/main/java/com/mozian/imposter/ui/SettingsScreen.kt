@@ -53,6 +53,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                    previewNotifAllowed: Boolean? = null,
                    previewPage: String? = null,
                    previewMethods: List<String>? = null,
+                   previewPassword: Boolean = false,
                    previewDialog: String? = null,
                    onDone: () -> Unit) {
     var page by remember { mutableStateOf<String?>(previewPage) }
@@ -63,7 +64,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             app = app, preview = preview, scrollState = scrollState,
             previewNotifAllowed = previewNotifAllowed, startDialog = previewDialog, onDone = onDone,
             open = { page = it })
-        "account" -> AccountPage(app, preview, previewMethods, rememberScrollState()) { page = null }
+        "account" -> AccountPage(app, preview, previewMethods, previewPassword, rememberScrollState()) { page = null }
         "sounds" -> SoundsPage(app, rememberScrollState()) { page = null }
         "notifications" -> NotificationsPage(app, preview, previewNotifAllowed, rememberScrollState()) { page = null }
         "updates" -> UpdatesPage(app, rememberScrollState()) { page = null }
@@ -190,7 +191,7 @@ private fun PageShell(scrollState: ScrollState, title: String, onBack: () -> Uni
 
 @Composable
 private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<String>?,
-                        scrollState: ScrollState, onBack: () -> Unit) {
+                        previewPassword: Boolean, scrollState: ScrollState, onBack: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
@@ -206,7 +207,7 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
     // Which ways in this account already has. Read from the server, never guessed from the app.
     val ctx = LocalContext.current
     var methods by remember { mutableStateOf<List<String>?>(previewMethods) }
-    var showPassword by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(previewPassword) }
     var newPass by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         if (!preview) {

@@ -38,7 +38,7 @@ import com.mozian.imposter.ui.SplashPreview
 import com.mozian.imposter.ui.UpdateGate
 import com.mozian.imposter.ui.WelcomeNotice
 
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
     companion object {
         /** Set when the player taps the update notification: he came here on purpose, show the card. */
         const val EXTRA_UPDATE = "show_update"
@@ -136,6 +136,11 @@ private fun Root(
         }
         // Tell the server where to reach this phone, so a gift sent while the app is closed arrives.
         if (api.signedIn && api.configured) com.mozian.imposter.data.Push.syncToken(ctx)
+        // A real sign-in leaves a fingerprint-locked copy of the session behind, so the next visit
+        // can be opened without typing anything.
+        if (api.signedIn && api.configured) {
+            com.mozian.imposter.data.Biometric.remember(ctx, api.savedRefreshToken)
+        }
         if (api.sessionLost) { app.signedIn = false; app.screen = Screen.Auth }
         booting = false
     }
