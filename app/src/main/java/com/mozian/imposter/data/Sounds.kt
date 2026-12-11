@@ -40,7 +40,7 @@ object Sounds {
         }
         pool = p
         listOf(R.raw.s_start, R.raw.s_end, R.raw.s_turn, R.raw.s_phrase, R.raw.s_msg,
-            R.raw.s_join, R.raw.s_friend, R.raw.s_gift, R.raw.s_myturn).forEach {
+            R.raw.s_join, R.raw.s_friend, R.raw.s_request, R.raw.s_gift, R.raw.s_myturn).forEach {
             ids[it] = p.load(ctx, it, 1)
         }
     }

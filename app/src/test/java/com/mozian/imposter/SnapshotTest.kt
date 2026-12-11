@@ -851,7 +851,7 @@ class SnapshotTest {
             val ctx = LocalContext.current
             val a = remember { app(ctx) }
             com.mozian.imposter.ui.RevealState.show(
-                "فاضي", Palette.Mint,
+                "فاتح اللعبة", Palette.Online,
                 androidx.compose.ui.geometry.Rect(300f, 150f, 400f, 200f)
             )
             ImposterTheme {
@@ -860,7 +860,7 @@ class SnapshotTest {
                     Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
                 ) {
-                    // فاضي: green, label open
+                    // فاتح اللعبة: green, label open
                     Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         .background(Palette.Surface).padding(12.dp)) {
                         androidx.compose.foundation.layout.Row(
@@ -868,11 +868,11 @@ class SnapshotTest {
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            androidx.compose.material3.Text("فاضي", color = Palette.Text)
-                            StatusDot(inRoom = false, busy = false, openOnStart = true)
+                            androidx.compose.material3.Text("فاتح اللعبة", color = Palette.Text)
+                            StatusDot(state = "on", busy = false, openOnStart = true)
                         }
                     }
-                    // في روم: red, pulsing, label open
+                    // في روم: orange, pulsing, label open
                     Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         .background(Palette.Surface).padding(12.dp)) {
                         androidx.compose.foundation.layout.Row(
@@ -881,7 +881,7 @@ class SnapshotTest {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             androidx.compose.material3.Text("في روم", color = Palette.Text)
-                            StatusDot(inRoom = true, busy = false)
+                            StatusDot(state = "room", busy = false)
                         }
                     }
                     // the two dots alone, no label
@@ -890,8 +890,8 @@ class SnapshotTest {
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatusDot(inRoom = false, busy = false)
-                        StatusDot(inRoom = true, busy = false)
+                        StatusDot(state = "off", busy = false)
+                        StatusDot(state = "room", busy = false)
                     }
                 }
                 RevealLayer(static = true)

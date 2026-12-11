@@ -40,11 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The owner's wordmark, drawn at its own aspect ratio, never stretched or recoloured. */
-/**
- * The little circle before a player's name: green when his game is open, orange when he is sitting
- * in a room, red when he is not in the game. One composable, one set of colours, so every list in
- * the app shows the same three states.
- */
 @Composable
 fun PresenceDot(state: String, size: Int = 8) {
     val color = when (state) {

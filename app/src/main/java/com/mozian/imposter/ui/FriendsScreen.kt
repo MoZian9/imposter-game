@@ -88,6 +88,14 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
         if (known == null) knownFriends = ids
         else if (ids.minus(known).isNotEmpty()) { knownFriends = ids; Sounds.play(R.raw.s_friend) }
     }
+    // Someone asking to be his friend: a new face in the requests, heard as its own knock.
+    var knownRequests by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(app.friendRequests.map { it.id }) {
+        val ids = app.friendRequests.map { it.id }.toSet()
+        val known = knownRequests
+        if (known == null) knownRequests = ids
+        else if (ids.minus(known).isNotEmpty()) { knownRequests = ids; Sounds.play(R.raw.s_request) }
+    }
     LaunchedEffect(app.friendNote) {
         if (app.friendNote != null) { delay(5000); app.friendNote = null }
     }
@@ -362,8 +370,6 @@ private fun FriendRow(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.onGloballyPositioned { nameAnchor = it.boundsInWindow() }
                     ) {
-                        PresenceDot(f.state, size = 9)
-                        Spacer(Modifier.width(6.dp))
                         Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -418,7 +424,7 @@ private fun FriendRow(
                 modifier = Modifier.width(if (narrow) 58.dp else 72.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                StatusDot(f.inRoom, busy)
+                StatusDot(f.state, busy)
                 if (showInvite) {
                     Spacer(Modifier.height(2.dp))
                     InviteChip(busy, f.inRoom, onInvite)
@@ -434,16 +440,26 @@ private fun FriendRow(
 }
 
 /**
- * فاضي / في روم as a coloured dot: green free, red busy. A soft ring and a lit core give it depth,
- * and while he is sitting in a room it pulses slowly so it reads alive. Tapping it shows the word
- * for three seconds and then the label fades on its own.
+ * Where a friend is, as one coloured dot: green when his game is open, orange when he is sitting in
+ * a room, red when he is not in the game. A soft ring and a lit core give it depth, and the in-a-room
+ * state pulses slowly so it reads alive. Tapping it shows the word above the row for three seconds
+ * and then the label fades on its own, the same reveal the full name uses.
  */
 @Composable
-fun StatusDot(inRoom: Boolean, busy: Boolean, openOnStart: Boolean = false) {
-    val tint = if (inRoom) Palette.Crimson else Palette.Mint
+fun StatusDot(state: String, busy: Boolean, openOnStart: Boolean = false) {
+    val inRoom = state == "room"
+    val tint = when (state) {
+        "room" -> Palette.InRoom
+        "on" -> Palette.Online
+        else -> Palette.Offline
+    }
     var taps by remember { mutableStateOf(0) }
     var dotAnchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    val word = if (inRoom) "في روم" else "فاضي"
+    val word = when (state) {
+        "room" -> "في روم"
+        "on" -> "فاتح اللعبة"
+        else -> "قافل"
+    }
     LaunchedEffect(taps, dotAnchor) {
         if ((taps > 0 || openOnStart) && dotAnchor != androidx.compose.ui.geometry.Rect.Zero) {
             RevealState.show(word, tint, dotAnchor)
