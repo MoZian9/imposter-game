@@ -145,7 +145,32 @@ class SnapshotTest {
     fun settingsNotificationsOff() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewNotifAllowed = false) }
+        ImposterTheme {
+            SettingsScreen(a, onDone = {}, preview = true, previewNotifAllowed = false,
+                previewPage = "notifications")
+        }
+    }
+
+    @Test
+    fun settingsAccount() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "account") }
+    }
+
+    @Test
+    fun settingsDeleteConfirm() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "delete") }
+    }
+
+    @Test
+    fun settingsLogoutConfirm() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "logout") }
     }
 
     @Test
