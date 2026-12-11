@@ -1,5 +1,8 @@
 package com.mozian.imposter.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -186,6 +189,29 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
         notifAllowed = granted
     }
 
+    // The switch for "a friend is on" lives on the account, not the phone, so it is read from the
+    // server when this screen opens and written straight back when he flips it.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var friendOnlineNotif by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        if (!preview) {
+            val on = withContext(Dispatchers.IO) {
+                runCatching {
+                    app.api.rpc("imp_push_prefs", org.json.JSONObject()).optBoolean("friend_online", true)
+                }.getOrDefault(true)
+            }
+            friendOnlineNotif = on
+        }
+    }
+    val setFriendOnlineNotif: (Boolean) -> Unit = { on ->
+        friendOnlineNotif = on
+        if (!preview) scope.launch(Dispatchers.IO) {
+            runCatching {
+                app.api.rpc("imp_push_prefs_set", org.json.JSONObject().put("p_friend_online", on))
+            }
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
             .navigationBarsPadding().verticalScroll(scrollState).padding(24.dp)
@@ -280,6 +306,19 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
         if (!notifAllowed) {
             GhostButton("افتح إعدادات الإشعارات") {
                 com.mozian.imposter.data.Notices.openSettings(ctx)
+            }
+        }
+        RowSpacer(24)
+        Text("إشعارات لما صاحبك يفتح", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Text("لما صاحبك يفتح اللعبة وإنت قافل، يوصلك إشعار بيه.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(true to "مفتوح", false to "مقفول").forEach { (on, label) ->
+                Box(modifier = Modifier.clickable { setFriendOnlineNotif(on) }) {
+                    Pill(label, if (friendOnlineNotif == on) Palette.Gold else Palette.TextDim)
+                }
             }
         }
         RowSpacer(24)
