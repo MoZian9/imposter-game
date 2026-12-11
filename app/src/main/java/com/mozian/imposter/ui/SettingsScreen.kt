@@ -54,6 +54,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                    previewPage: String? = null,
                    previewMethods: List<String>? = null,
                    previewPassword: Boolean = false,
+                   previewPasswordText: String = "",
                    previewDialog: String? = null,
                    onDone: () -> Unit) {
     var page by remember { mutableStateOf<String?>(previewPage) }
@@ -64,7 +65,8 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             app = app, preview = preview, scrollState = scrollState,
             previewNotifAllowed = previewNotifAllowed, startDialog = previewDialog, onDone = onDone,
             open = { page = it })
-        "account" -> AccountPage(app, preview, previewMethods, previewPassword, rememberScrollState()) { page = null }
+        "account" -> AccountPage(app, preview, previewMethods, previewPassword, previewPasswordText,
+            rememberScrollState()) { page = null }
         "sounds" -> SoundsPage(app, rememberScrollState()) { page = null }
         "notifications" -> NotificationsPage(app, preview, previewNotifAllowed, rememberScrollState()) { page = null }
         "updates" -> UpdatesPage(app, rememberScrollState()) { page = null }
@@ -191,7 +193,8 @@ private fun PageShell(scrollState: ScrollState, title: String, onBack: () -> Uni
 
 @Composable
 private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<String>?,
-                        previewPassword: Boolean, scrollState: ScrollState, onBack: () -> Unit) {
+                        previewPassword: Boolean, previewPasswordText: String,
+                        scrollState: ScrollState, onBack: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
@@ -208,7 +211,7 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
     val ctx = LocalContext.current
     var methods by remember { mutableStateOf<List<String>?>(previewMethods) }
     var showPassword by remember { mutableStateOf(previewPassword) }
-    var newPass by remember { mutableStateOf("") }
+    var newPass by remember { mutableStateOf(previewPasswordText) }
     LaunchedEffect(Unit) {
         if (!preview) {
             methods = withContext(Dispatchers.IO) { runCatching { app.api.identities() }.getOrNull() }
@@ -307,7 +310,8 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
                 Text("بعد كده تقدر تدخل بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 RowSpacer(12)
-                Field(newPass, { newPass = it }, "الباسورد الجديد", password = true)
+                Field(newPass, { newPass = it }, "الباسورد الجديد", password = true, eye = true,
+                    eyeOpen = previewPasswordText.isNotEmpty())
                 RowSpacer(12)
                 ErrorBanner(app.error) { app.clearError() }
                 PrimaryButton(if (app.busy) "بنحفظ…" else "احفظ الباسورد", enabled = !app.busy && newPass.length >= 6) {

@@ -136,8 +136,8 @@ fun GhostButton(text: String, fontSize: androidx.compose.ui.unit.TextUnit = andr
 
 @Composable
 fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0,
-          paste: Boolean = false, autofill: String = "", eye: Boolean = false) {
-    var shown by remember { mutableStateOf(false) }
+          paste: Boolean = false, autofill: String = "", eye: Boolean = false, eyeOpen: Boolean = false) {
+    var shown by remember { mutableStateOf(eyeOpen) }
     val masked = password && !shown
     val options = androidx.compose.foundation.text.KeyboardOptions(
         keyboardType = when {

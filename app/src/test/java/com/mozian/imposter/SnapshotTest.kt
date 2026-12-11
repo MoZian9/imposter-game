@@ -127,7 +127,8 @@ class SnapshotTest {
         a.myPlayerId = "Z292929"
         ImposterTheme {
             SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
-                previewMethods = listOf("google"), previewPassword = true)
+                previewMethods = listOf("google"), previewPassword = true,
+                previewPasswordText = "Zian2026!")
         }
     }
 
