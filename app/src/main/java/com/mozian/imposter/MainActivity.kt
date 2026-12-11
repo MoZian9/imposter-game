@@ -145,9 +145,13 @@ private fun Root(
     LaunchedEffect(app.signedIn) {
         if (!app.signedIn) return@LaunchedEffect
         life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            var tick = 0
             while (true) {
                 app.loadInvites()
                 app.loadInviteOutcomes()
+                // the server needs to know the game is open right now, so it can stay quiet and
+                // tell his friends he is here: one ping a minute is enough for both
+                if (tick++ % 40 == 0) runCatching { api.rpc("imp_ping", org.json.JSONObject()) }
                 kotlinx.coroutines.delay(1500)
             }
         }
