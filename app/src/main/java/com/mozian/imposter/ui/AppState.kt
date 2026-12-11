@@ -173,6 +173,9 @@ class AppState(val api: Api) {
     var friendDailyAmount by mutableStateOf(100)
     var dailyAvailable by mutableStateOf(false)
     var friendsLoaded by mutableStateOf(false)
+    /** The one sounds setting. Settings and the room both read this and both write it, so turning
+     *  the sound off anywhere turns it off everywhere. */
+    var soundsOn by mutableStateOf(api.soundsOn); private set
     var selectedFriends by mutableStateOf<Set<String>>(emptySet())
     var friendNote by mutableStateOf<String?>(null)
     // The public id every player has, his own shown on his profile.
@@ -277,7 +280,10 @@ class AppState(val api: Api) {
             }
             return
         }
-        quiet({ api.rpc("imp_gift_claim", JSONObject()) }, { applyWelcome(it) })
+        quiet({ api.rpc("imp_gift_claim", JSONObject()) }, {
+            if (it.optBoolean("show")) Sounds.play(com.mozian.imposter.R.raw.s_gift)
+            applyWelcome(it)
+        })
     }
 
     fun requestUpdateCheck() {
@@ -893,5 +899,5 @@ class AppState(val api: Api) {
     fun passTurn() = act { api.rpc("imp_pass_turn", JSONObject().put("p_room", it)) }
 
     /** The in-room switch: all five sounds off, or back on. */
-    fun setSounds(on: Boolean) { api.saveSounds(on); Sounds.enabled = on }
+    fun setSounds(on: Boolean) { soundsOn = on; api.saveSounds(on); Sounds.enabled = on }
 }

@@ -117,7 +117,9 @@ data class PublicRoom(
 
 data class Friend(
     val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?,
-    val playerId: String? = null, val inRoom: Boolean = false
+    val playerId: String? = null, val inRoom: Boolean = false,
+    /** "on" (game open), "room" (sitting in a room) or "off", as the server sees it right now. */
+    val state: String = "off"
 )
 
 /** A room I own that can still be invited into. */
@@ -274,7 +276,8 @@ object Parse {
                 val f = a.optJSONObject(i) ?: continue
                 out.add(Friend(f.optString("id"), f.str("name") ?: "لاعب", f.str("avatar"),
                     f.optBoolean("can_send"), f.str("last_sent_at"), f.str("player_id"),
-                    f.optBoolean("in_room")))
+                    f.optBoolean("in_room"),
+                    f.str("state") ?: if (f.optBoolean("in_room")) "room" else "off"))
             }
             return out
         }

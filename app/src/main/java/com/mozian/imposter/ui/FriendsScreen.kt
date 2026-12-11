@@ -54,7 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mozian.imposter.R
 import com.mozian.imposter.data.Friend
+import com.mozian.imposter.data.Sounds
 import com.mozian.imposter.data.MyRoom
 import com.mozian.imposter.data.PlayerHit
 import kotlinx.coroutines.delay
@@ -77,6 +79,14 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
             kotlinx.coroutines.delay(6000)
             if (!app.busy) app.loadFriends()
         }
+    }
+    // A friend request being answered: someone he had asked shows up in the list for the first time.
+    var knownFriends by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(app.friends.map { it.id }) {
+        val ids = app.friends.map { it.id }.toSet()
+        val known = knownFriends
+        if (known == null) knownFriends = ids
+        else if (ids.minus(known).isNotEmpty()) { knownFriends = ids; Sounds.play(R.raw.s_friend) }
     }
     LaunchedEffect(app.friendNote) {
         if (app.friendNote != null) { delay(5000); app.friendNote = null }
@@ -352,6 +362,8 @@ private fun FriendRow(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.onGloballyPositioned { nameAnchor = it.boundsInWindow() }
                     ) {
+                        PresenceDot(f.state, size = 9)
+                        Spacer(Modifier.width(6.dp))
                         Text(kept, style = MaterialTheme.typography.titleSmall, color = Palette.Text,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

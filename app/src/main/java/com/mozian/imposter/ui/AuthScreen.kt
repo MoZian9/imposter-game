@@ -288,6 +288,20 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             }
         )
         RowSpacer(24)
+        Text("الأصوات", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(6)
+        Text("أصوات الروم والأحداث. نفس الإعداد اللي جوه الروم، مفتوح هنا يفتح هناك.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(true to "مفتوحة", false to "مقفولة").forEach { (on, label) ->
+                Box(modifier = Modifier.clickable { app.setSounds(on) }) {
+                    Pill(label, if (app.soundsOn == on) Palette.Gold else Palette.TextDim)
+                }
+            }
+        }
+
+        RowSpacer(24)
         Text("الإشعارات", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
         Text(

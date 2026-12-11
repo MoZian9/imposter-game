@@ -6,7 +6,7 @@ import android.media.SoundPool
 import com.mozian.imposter.R
 
 /**
- * The five room sounds, in one place so the in-room switch turns all of them off together:
+ * Every sound in the game, in one place so one switch turns all of them off together:
  * the room starting, the room ending, the turn moving, a preset line sent, a written line sent.
  *
  * SoundPool decodes a sample in the background, and a play() that lands before the sample is
@@ -39,7 +39,8 @@ object Sounds {
             }
         }
         pool = p
-        listOf(R.raw.s_start, R.raw.s_end, R.raw.s_turn, R.raw.s_phrase, R.raw.s_msg).forEach {
+        listOf(R.raw.s_start, R.raw.s_end, R.raw.s_turn, R.raw.s_phrase, R.raw.s_msg,
+            R.raw.s_join, R.raw.s_friend, R.raw.s_gift, R.raw.s_myturn).forEach {
             ids[it] = p.load(ctx, it, 1)
         }
     }

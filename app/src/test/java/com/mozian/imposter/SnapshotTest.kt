@@ -175,8 +175,9 @@ class SnapshotTest {
         a.dailyAvailable = true
         a.myPlayerId = "Z292929"
         a.friends = listOf(
-            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2"),
-            Friend("u3", "أحمد", null, true, null, "AH-7734")
+            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2", state = "on"),
+            Friend("u3", "أحمد", null, true, null, "AH-7734", state = "room"),
+            Friend("u4", "كريم", null, true, null, "KR-9012", state = "off")
         )
         ImposterTheme { FriendsScreen(a) }
     }

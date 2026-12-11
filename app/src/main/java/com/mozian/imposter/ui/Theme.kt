@@ -37,6 +37,11 @@ object Palette {
     val Text = Color(0xFFFFFFFF)
     val TextDim = Color(0xFFD6C4F0)
     val Danger = Crimson
+    // A player's state next to their name in a list. Offline is the one colour to change if it ever
+    // needs to read as grey: nothing else in the app names it.
+    val Online = Color(0xFF37D67A)    // green: the game is open
+    val InRoom = Color(0xFFFDA743)    // orange: sitting in a room
+    val Offline = Color(0xFFDF070E)   // red: not in the game
 }
 
 val Cairo = FontFamily(

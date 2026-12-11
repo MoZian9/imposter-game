@@ -122,8 +122,19 @@ fun RoomScreen(app: AppState, roomId: String) {
         }
         if (r.phase == "turns" && r.currentTurnUserId != null && r.currentTurnUserId != lastTurnId) {
             lastTurnId = r.currentTurnUserId
-            Sounds.play(R.raw.s_turn)
+            // The turn moving is one sound; the turn landing on him is another, so he hears it
+            // from across the room without looking at the phone.
+            Sounds.play(if (r.currentTurnUserId == s.me.userId) R.raw.s_myturn else R.raw.s_turn)
         }
+    }
+
+    // Someone walking into the room: the first look only records who is already here.
+    var knownPlayers by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(s.players.map { it.userId }) {
+        val ids = s.players.map { it.userId }.toSet()
+        val known = knownPlayers
+        if (known == null) knownPlayers = ids
+        else if (ids.minus(known).isNotEmpty()) { knownPlayers = ids; Sounds.play(R.raw.s_join) }
     }
 
     Box(Modifier.fillMaxSize().background(Palette.Bg)) {
@@ -830,7 +841,7 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
 @Composable
 internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, startConfirm: Boolean = false) {
     var confirmLeave by remember { mutableStateOf(startConfirm) }
-    var sounds by remember { mutableStateOf(Sounds.enabled) }
+    val sounds = app.soundsOn
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)).clickable { close() },
         contentAlignment = Alignment.Center
@@ -856,7 +867,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
                 }
                 Switch(
                     checked = sounds,
-                    onCheckedChange = { sounds = it; app.setSounds(it) },
+                    onCheckedChange = { app.setSounds(it) },
                     colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold)
                 )
             }
