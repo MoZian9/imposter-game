@@ -17,7 +17,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+      # No artifact upload: the APK that is actually handed out is the release asset, and a copy
+      # per push only piles up in the account's storage.
