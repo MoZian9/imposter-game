@@ -80,6 +80,31 @@ private fun Root(
 ) {
     val app = remember { AppState(api) }
 
+    // Five minutes away and the session is gone: the game asks for the password again, while the
+    // fingerprint copy of the token stays where it is so one tap brings him back. The time is
+    // recorded when the app leaves the screen, never by a timer running in the background.
+    val appLife = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(appLife) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> api.markBackground()
+                androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                    if (api.signedIn && com.mozian.imposter.data.Session.expired(
+                            api.backgroundStopAt(), System.currentTimeMillis())) {
+                        api.clearBackground()
+                        app.signOut()
+                        app.screen = Screen.Auth
+                    } else if (api.signedIn) {
+                        api.clearBackground()
+                    }
+                }
+                else -> {}
+            }
+        }
+        appLife.lifecycle.addObserver(observer)
+        onDispose { appLife.lifecycle.removeObserver(observer) }
+    }
+
     // The Google round trip comes back on imposter://auth/callback and the tab that opened it
     // is launched with NO_HISTORY, so it is not kept behind the app.
     var booting by remember { mutableStateOf(true) }

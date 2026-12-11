@@ -212,9 +212,20 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
     var methods by remember { mutableStateOf<List<String>?>(previewMethods) }
     var showPassword by remember { mutableStateOf(previewPassword) }
     var newPass by remember { mutableStateOf(previewPasswordText) }
+    var current by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         if (!preview) {
-            methods = withContext(Dispatchers.IO) { runCatching { app.api.identities() }.getOrNull() }
+            // The server says what actually works: a password is a password even when the account
+            // was made with Google, which the identities list alone cannot tell.
+            val m = withContext(Dispatchers.IO) {
+                runCatching { app.api.rpc("imp_signin_methods", JSONObject()) }.getOrNull()
+            }
+            if (m != null) {
+                val out = ArrayList<String>()
+                if (m.optBoolean("password", false)) out.add("email")
+                if (m.optBoolean("google", false)) out.add("google")
+                methods = out
+            }
         }
     }
     val picker = if (preview) null else rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -278,6 +289,8 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
                 GhostButton("اربط جوجل بالحساب ده") { app.linkGoogle(ctx) }
                 RowSpacer(8)
             }
+            // Only an account without a password is offered one here. Changing an existing one
+            // lives in the password section below, so nobody thinks they are adding a new way in.
             if (!linked.contains("email")) {
                 GhostButton("حدد باسورد للدخول من غير جوجل") { app.clearError(); showPassword = true }
                 RowSpacer(8)
@@ -286,7 +299,14 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         RowSpacer(14)
         Text("كلمة السر", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
-        GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
+        Text(
+            if (methods?.contains("email") == true) "غيّر باسوردك من غير كود على الإيميل: اكتب الحالي والجديد."
+            else "مفيش باسورد على الحساب ده. حدد واحد عشان تدخل من غير جوجل.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        GhostButton(if (methods?.contains("email") == true) "غيّر الباسورد" else "حدد باسورد") {
+            app.clearError(); showPassword = true
+        }
         RowSpacer(14)
         ErrorBanner(app.error) { app.clearError() }
         val saveLabel = when {
@@ -305,17 +325,25 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
                 modifier = Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp))
                     .background(Palette.Surface).padding(20.dp)
             ) {
-                Text("حدد باسورد", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+                Text(if (methods?.contains("email") == true) "غيّر الباسورد" else "حدد باسورد",
+                    style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
                 RowSpacer(8)
                 Text("بعد كده تقدر تدخل بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 RowSpacer(12)
+                if (methods?.contains("email") == true) {
+                    Field(current, { current = it }, "الباسورد الحالي", password = true, eye = true,
+                        autofill = "password")
+                    RowSpacer(12)
+                }
                 Field(newPass, { newPass = it }, "الباسورد الجديد", password = true, eye = true,
-                    eyeOpen = previewPasswordText.isNotEmpty())
+                    eyeOpen = previewPasswordText.isNotEmpty(), autofill = "newpassword")
                 RowSpacer(12)
                 ErrorBanner(app.error) { app.clearError() }
-                PrimaryButton(if (app.busy) "بنحفظ…" else "احفظ الباسورد", enabled = !app.busy && newPass.length >= 6) {
-                    app.changePassword(newPass) {
+                val needCurrent = methods?.contains("email") == true
+                PrimaryButton(if (app.busy) "بنحفظ…" else "احفظ الباسورد",
+                    enabled = !app.busy && newPass.length >= 6 && (!needCurrent || current.isNotBlank())) {
+                    app.changePasswordNow(if (needCurrent) current else "", newPass) {
                         showPassword = false; newPass = ""
                         methods = methods?.let { if (it.contains("email")) it else it + "email" }
                     }

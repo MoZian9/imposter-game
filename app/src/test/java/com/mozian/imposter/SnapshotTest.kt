@@ -130,6 +130,29 @@ class SnapshotTest {
     }
 
     @Test
+    fun settingsChangePassword() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        ImposterTheme {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
+                previewMethods = listOf("email", "google"), previewPassword = true,
+                previewPasswordText = "Zian2026!")
+        }
+    }
+
+    @Test
+    fun settingsAccountLinked() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        ImposterTheme {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
+                previewMethods = listOf("email", "google"))
+        }
+    }
+
+    @Test
     fun settingsNewPassword() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }

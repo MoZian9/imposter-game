@@ -252,6 +252,15 @@ class Api(private val ctx: Context) {
         prefs.edit().putString("name", name).putString("gender", gender).putString("avatar", avatar).apply()
     }
 
+    /** When the app last went to the background. 0 means it never did since the last sign-in. */
+    fun markBackground(at: Long = System.currentTimeMillis()) {
+        prefs.edit().putLong("bg_at", at).apply()
+    }
+
+    fun backgroundStopAt(): Long = prefs.getLong("bg_at", 0L)
+
+    fun clearBackground() { prefs.edit().remove("bg_at").apply() }
+
     fun saveSounds(on: Boolean) {
         soundsOn = on
         prefs.edit().putBoolean("sounds", on).apply()

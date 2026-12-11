@@ -40,6 +40,7 @@ fun arabicError(key: String): String = when (key) {
     "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
     "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
     "wrong_password" -> "الباسورد غلط"
+    "current_password_wrong" -> "الباسورد الحالي مش صح"
     "wait_five" -> Say.g("استنى ٥ دقايق وجرب تاني", "استني ٥ دقايق وجربي تاني")
     "room_not_found" -> "مفيش روم بالكود ده"
     "room_full" -> "الروم مليانة"
@@ -415,6 +416,25 @@ class AppState(val api: Api) {
     }
 
     fun changePassword(newPass: String, done: () -> Unit) = run({
+        api.changePassword(newPass)
+    }, { done() })
+
+    /**
+     * Changing the password while signed in: no code to the email at all. When the account already
+     * has a password, the old one has to be right first - that is the proof it is him, and it is
+     * checked by signing in with it, which is the only check the server offers.
+     */
+    fun changePasswordNow(current: String, newPass: String, done: () -> Unit) = run({
+        if (current.isNotBlank()) {
+            val mail = api.email ?: throw ApiException(400, "no_email")
+            try {
+                api.signIn(mail, current)
+            } catch (e: ApiException) {
+                // the only thing that can fail here is the old password itself
+                if (e.key == "wrong_password") throw ApiException(400, "current_password_wrong")
+                throw e
+            }
+        }
         api.changePassword(newPass)
     }, { done() })
 
