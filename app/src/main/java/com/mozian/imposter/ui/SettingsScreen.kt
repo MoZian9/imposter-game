@@ -106,7 +106,7 @@ private fun SettingsHome(app: AppState, preview: Boolean, scrollState: ScrollSta
         RowSpacer(8)
         SectionRow("الخصوصية", "مين يبعتلك دعوة، ومين يلاقيك في البحث") { open("privacy") }
         RowSpacer(8)
-        SectionRow("التحديثات", "النسخة الحالية ${com.mozian.imposter.BuildConfig.VERSION_NAME}") { open("updates") }
+        SectionRow("التحديثات", "النسخة الحالية ${appVersion(LocalContext.current)}") { open("updates") }
         RowSpacer(8)
         SectionRow("عن اللعبة", "الإصدار ومين عملها") { open("about") }
         RowSpacer(8)
@@ -132,6 +132,15 @@ private fun SettingsHome(app: AppState, preview: Boolean, scrollState: ScrollSta
 }
 
 /** One row of the list: what the section is, and a short word about what is inside it. */
+/**
+ * The version of the build that is actually installed, read from the phone itself. BuildConfig says
+ * the same thing, but this cannot drift from the package that is running.
+ */
+fun appVersion(ctx: android.content.Context): String =
+    runCatching {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: com.mozian.imposter.BuildConfig.VERSION_NAME
+
 @Composable
 private fun SectionRow(title: String, subtitle: String?, tint: Color = Palette.Text, onClick: () -> Unit) {
     Row(
@@ -472,7 +481,7 @@ private fun PrivacyPage(app: AppState, preview: Boolean, scrollState: ScrollStat
 @Composable
 private fun UpdatesPage(app: AppState, scrollState: ScrollState, onBack: () -> Unit) {
     PageShell(scrollState, "التحديثات", onBack) {
-        Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
+        Text("النسخة الحالية: ${appVersion(LocalContext.current)}",
             style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
         RowSpacer(10)
         GhostButton(if (!app.updateChecked) Say.g("اتأكد من التحديثات", "اتأكدي من التحديثات")
@@ -505,7 +514,7 @@ private fun AboutPage(scrollState: ScrollState, open: (String) -> Unit, onBack: 
     PageShell(scrollState, "عن اللعبة", onBack) {
         Text("Imposter", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
         RowSpacer(6)
-        Text("النسخة ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
+        Text("النسخة ${appVersion(LocalContext.current)}",
             style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         RowSpacer(14)
         if (legalText(LocalContext.current).isNotEmpty()) {
