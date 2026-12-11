@@ -47,6 +47,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
 fun AuthScreen(app: AppState) {
+    var showTerms by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var newAccount by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -122,10 +123,17 @@ fun AuthScreen(app: AppState) {
                 contentAlignment = Alignment.Center) {
                 Text("نسيت كلمة السر؟", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
             }
-            RowSpacer(18)
+            RowSpacer(10)
+            // Reachable before any account exists, so nobody has to play first to read the rules.
+            Box(Modifier.fillMaxWidth().clickable { showTerms = true }.padding(10.dp),
+                contentAlignment = Alignment.Center) {
+                Text("الشروط وسياسة الخصوصية", style = MaterialTheme.typography.labelLarge, color = Palette.TextDim)
+            }
+            RowSpacer(8)
             CreditLine()
         }
     }
+    if (showTerms) TermsDialog { showTerms = false }
 }
 
 @Composable

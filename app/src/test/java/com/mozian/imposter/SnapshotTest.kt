@@ -163,6 +163,20 @@ class SnapshotTest {
     }
 
     @Test
+    fun settingsTerms() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "terms") }
+    }
+
+    @Test
+    fun settingsAbout() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "about") }
+    }
+
+    @Test
     fun settingsPrivacy() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }

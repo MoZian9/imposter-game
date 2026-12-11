@@ -508,7 +508,6 @@ private fun AboutPage(scrollState: ScrollState, open: (String) -> Unit, onBack: 
         Text("النسخة ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         RowSpacer(14)
-        Text("Developed By Zian", style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         if (legalText(LocalContext.current).isNotEmpty()) {
             RowSpacer(22)
             SectionRow("الشروط وسياسة الخصوصية", "اقرأها في أي وقت") { open("terms") }
@@ -526,10 +525,54 @@ fun legalText(ctx: android.content.Context): String =
         .bufferedReader().use { it.readText() }.trim() }.getOrDefault("")
 
 @Composable
+private fun TermsBody(text: String) {
+    val lines = text.split("\n")
+    lines.forEachIndexed { i, raw ->
+        val line = raw.trimEnd()
+        if (line.isBlank()) {
+            RowSpacer(8)
+        } else if (i == 0) {
+            Text(line, style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+            RowSpacer(6)
+        } else {
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        }
+    }
+}
+
+@Composable
 private fun TermsPage(scrollState: ScrollState, onBack: () -> Unit) {
     val text = legalText(LocalContext.current)
     PageShell(scrollState, "الشروط وسياسة الخصوصية", onBack) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        TermsBody(text)
+    }
+}
+
+/**
+ * The same text for someone who has not made an account yet: the sign-up screen opens it here,
+ * so the terms can be read before playing anything.
+ */
+@Composable
+fun TermsDialog(close: () -> Unit) {
+    val text = legalText(LocalContext.current)
+    androidx.compose.ui.window.Dialog(onDismissRequest = { close() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
+                .navigationBarsPadding().padding(20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                        .background(Palette.Surface).clickable { close() },
+                    contentAlignment = Alignment.Center
+                ) { Text("→", color = Palette.Text, fontSize = 20.sp) }
+                Text("الشروط وسياسة الخصوصية", style = MaterialTheme.typography.headlineMedium,
+                    color = Palette.Text, modifier = Modifier.padding(start = 12.dp))
+            }
+            RowSpacer(14)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { TermsBody(text) }
+        }
     }
 }
 
