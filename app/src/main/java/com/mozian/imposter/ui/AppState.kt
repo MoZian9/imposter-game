@@ -424,8 +424,19 @@ class AppState(val api: Api) {
 
     fun startGoogleAuth(ctx: android.content.Context) {
         clearError()
+        openAuth(ctx, runCatching { api.googleAuthUrl() }.getOrNull())
+    }
+
+    /** Attaches Google to the account already signed in. The same browser round trip, same deep link. */
+    fun linkGoogle(ctx: android.content.Context) {
+        clearError()
+        val url = try { api.linkGoogleUrl() } catch (e: Throwable) { fail(e); null }
+        if (url != null) openAuth(ctx, url)
+    }
+
+    private fun openAuth(ctx: android.content.Context, urlIn: String?) {
+        val url = urlIn ?: return
         try {
-            val url = api.googleAuthUrl()
             val launch = googleAuthLauncher
             if (launch != null) {
                 // An auth tab closes itself when the redirect lands. If the browser on this
@@ -444,7 +455,7 @@ class AppState(val api: Api) {
         } catch (e: Throwable) {
             try {
                 val i = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(api.googleAuthUrl()))
+                    android.net.Uri.parse(url))
                 i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 ctx.startActivity(i)
             } catch (e2: Throwable) {
@@ -621,6 +632,8 @@ class AppState(val api: Api) {
         val err = r.optString("error")
         friendNote = when {
             err == "in_room" -> "${r.str("name") ?: friendName} في روم دلوقتي، مش هينفع تدعوه."
+            err == "invites_off" -> Say.g("${r.str("name") ?: friendName} قافل الدعوات دلوقتي.",
+                                          "${r.str("name") ?: friendName} قافلة الدعوات دلوقتي.")
             err.isNotEmpty() -> Say.g("معرفناش نبعت الدعوة. جرّب تاني.", "معرفناش نبعت الدعوة. جرّبي تاني.")
             else -> "بعتنا الدعوة لـ ${r.str("name") ?: friendName}."
         }

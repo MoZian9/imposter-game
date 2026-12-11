@@ -156,7 +156,17 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z292929"
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "account") }
+        ImposterTheme {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
+                previewMethods = listOf("email"))
+        }
+    }
+
+    @Test
+    fun settingsPrivacy() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "privacy") }
     }
 
     @Test

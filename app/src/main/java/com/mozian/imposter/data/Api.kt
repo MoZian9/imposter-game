@@ -167,6 +167,38 @@ class Api(private val ctx: Context) {
         put("/auth/v1/user", JSONObject().put("password", newPassword))
     }
 
+    /** The sign-in methods this account already carries: "email" (a password) and/or "google". */
+    fun identities(): List<String> {
+        val tok = token ?: throw ApiException(401, "not_authenticated")
+        val b = Request.Builder().url("$base/auth/v1/user")
+            .header("apikey", anon).header("Authorization", "Bearer $tok")
+        val o = exec(b.get().build())
+        val out = ArrayList<String>()
+        val a = o.optJSONArray("identities") ?: return out
+        for (i in 0 until a.length()) {
+            val p = a.optJSONObject(i)?.optString("provider").orEmpty()
+            if (p.isNotEmpty()) out.add(p)
+        }
+        return out
+    }
+
+    /**
+     * The Google round trip that attaches Google to the account already signed in, instead of
+     * signing in with it. The callback lands on the same imposter://auth/callback, carrying the
+     * same account, so the app only has to look at its methods again afterwards.
+     */
+    fun linkGoogleUrl(): String {
+        val tok = token ?: throw ApiException(401, "not_authenticated")
+        val b = Request.Builder()
+            .url("$base/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true")
+            .header("apikey", anon).header("Authorization", "Bearer $tok")
+            .header("Content-Type", "application/json")
+        val o = exec(b.post("{}".toRequestBody(json)).build())
+        val url = o.optString("url")
+        if (url.isBlank()) throw ApiException(400, "link_unavailable")
+        return url
+    }
+
     /** The browser round trip to Google, landing back on this app's own scheme. */
     fun googleAuthUrl(): String =
         "$base/auth/v1/authorize?provider=google&redirect_to=" +

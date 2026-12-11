@@ -52,6 +52,7 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                    scrollState: ScrollState = rememberScrollState(),
                    previewNotifAllowed: Boolean? = null,
                    previewPage: String? = null,
+                   previewMethods: List<String>? = null,
                    previewDialog: String? = null,
                    onDone: () -> Unit) {
     var page by remember { mutableStateOf<String?>(previewPage) }
@@ -62,11 +63,13 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
             app = app, preview = preview, scrollState = scrollState,
             previewNotifAllowed = previewNotifAllowed, startDialog = previewDialog, onDone = onDone,
             open = { page = it })
-        "account" -> AccountPage(app, preview, rememberScrollState()) { page = null }
+        "account" -> AccountPage(app, preview, previewMethods, rememberScrollState()) { page = null }
         "sounds" -> SoundsPage(app, rememberScrollState()) { page = null }
         "notifications" -> NotificationsPage(app, preview, previewNotifAllowed, rememberScrollState()) { page = null }
         "updates" -> UpdatesPage(app, rememberScrollState()) { page = null }
-        "about" -> AboutPage(rememberScrollState()) { page = null }
+        "privacy" -> PrivacyPage(app, preview, rememberScrollState()) { page = null }
+        "about" -> AboutPage(rememberScrollState(), open = { page = it }) { page = null }
+        "terms" -> TermsPage(rememberScrollState()) { page = null }
         "help" -> HelpPage(app, rememberScrollState()) { page = null }
     }
 }
@@ -100,6 +103,8 @@ private fun SettingsHome(app: AppState, preview: Boolean, scrollState: ScrollSta
         SectionRow("الأصوات", if (app.soundsOn) "مفتوحة" else "مقفولة") { open("sounds") }
         RowSpacer(8)
         SectionRow("الإشعارات", "إشعارات صاحبك فاتح، وإعدادات التليفون") { open("notifications") }
+        RowSpacer(8)
+        SectionRow("الخصوصية", "مين يبعتلك دعوة، ومين يلاقيك في البحث") { open("privacy") }
         RowSpacer(8)
         SectionRow("التحديثات", "النسخة الحالية ${com.mozian.imposter.BuildConfig.VERSION_NAME}") { open("updates") }
         RowSpacer(8)
@@ -175,7 +180,8 @@ private fun PageShell(scrollState: ScrollState, title: String, onBack: () -> Uni
 }
 
 @Composable
-private fun AccountPage(app: AppState, preview: Boolean, scrollState: ScrollState, onBack: () -> Unit) {
+private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<String>?,
+                        scrollState: ScrollState, onBack: () -> Unit) {
     var name by remember { mutableStateOf(app.name) }
     var gender by remember { mutableStateOf(app.gender) }
     var avatar by remember { mutableStateOf(app.avatar) }
@@ -187,6 +193,16 @@ private fun AccountPage(app: AppState, preview: Boolean, scrollState: ScrollStat
     LaunchedEffect(name, gender, avatar) {
         kotlinx.coroutines.delay(700)
         if (name.trim().length >= 2) app.saveProfile(name, gender, avatar) { saved = true }
+    }
+    // Which ways in this account already has. Read from the server, never guessed from the app.
+    val ctx = LocalContext.current
+    var methods by remember { mutableStateOf<List<String>?>(previewMethods) }
+    var showPassword by remember { mutableStateOf(false) }
+    var newPass by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        if (!preview) {
+            methods = withContext(Dispatchers.IO) { runCatching { app.api.identities() }.getOrNull() }
+        }
     }
     val picker = if (preview) null else rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) app.uploadAvatar(uri) { avatar = it }
@@ -233,7 +249,28 @@ private fun AccountPage(app: AppState, preview: Boolean, scrollState: ScrollStat
             RowSpacer(10)
             CopyChip(app.myPlayerId, size = 14)
         }
-        RowSpacer(18)
+        RowSpacer(22)
+        Text("طرق الدخول", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
+        RowSpacer(4)
+        Text("أي طريقة مربوطة تقدر تدخل بيها على نفس الحساب ده.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        val linked = methods
+        if (linked != null) {
+            MethodRow("الإيميل والباسورد", linked.contains("email"))
+            RowSpacer(6)
+            MethodRow("جوجل", linked.contains("google"))
+            RowSpacer(10)
+            if (!linked.contains("google")) {
+                GhostButton("اربط جوجل بالحساب ده") { app.linkGoogle(ctx) }
+                RowSpacer(8)
+            }
+            if (!linked.contains("email")) {
+                GhostButton("حدد باسورد للدخول من غير جوجل") { app.clearError(); showPassword = true }
+                RowSpacer(8)
+            }
+        }
+        RowSpacer(14)
         Text("كلمة السر", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
         GhostButton("غيّر الباسورد بكود على الإيميل") { app.clearError(); app.screen = Screen.Reset }
@@ -248,6 +285,42 @@ private fun AccountPage(app: AppState, preview: Boolean, scrollState: ScrollStat
             Text(saveLabel, color = if (saved) Palette.Mint else Palette.TextDim,
                 style = MaterialTheme.typography.titleMedium)
         }
+    }
+    if (showPassword) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { if (!app.busy) showPassword = false }) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp))
+                    .background(Palette.Surface).padding(20.dp)
+            ) {
+                Text("حدد باسورد", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+                RowSpacer(8)
+                Text("بعد كده تقدر تدخل بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب.",
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                RowSpacer(12)
+                Field(newPass, { newPass = it }, "الباسورد الجديد", password = true)
+                RowSpacer(12)
+                ErrorBanner(app.error) { app.clearError() }
+                PrimaryButton(if (app.busy) "بنحفظ…" else "احفظ الباسورد", enabled = !app.busy && newPass.length >= 6) {
+                    app.changePassword(newPass) {
+                        showPassword = false; newPass = ""
+                        methods = methods?.let { if (it.contains("email")) it else it + "email" }
+                    }
+                }
+                RowSpacer(8)
+                GhostButton("إلغاء") { showPassword = false }
+            }
+        }
+    }
+}
+
+/** One way into the account, with a tick when it is already set up. */
+@Composable
+private fun MethodRow(label: String, on: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (on) "✓" else "—", color = if (on) Palette.Mint else Palette.TextDim,
+            style = MaterialTheme.typography.titleMedium)
+        RowSpacer(8)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
     }
 }
 
@@ -344,6 +417,59 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
 }
 
 @Composable
+private fun PrivacyPage(app: AppState, preview: Boolean, scrollState: ScrollState, onBack: () -> Unit) {
+    var invite by remember { mutableStateOf("all") }
+    var discoverable by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        if (!preview) {
+            val o = withContext(Dispatchers.IO) {
+                runCatching { app.api.rpc("imp_privacy", JSONObject()) }.getOrNull()
+            }
+            if (o != null) {
+                invite = o.optString("invite_policy", "all")
+                discoverable = o.optBoolean("discoverable", true)
+            }
+        }
+    }
+    // Both choices live on the account, so they follow him to any phone, and the server is what
+    // enforces them: the search and the invite call check them before they answer.
+    val save: (String, Boolean) -> Unit = { policy, found ->
+        invite = policy; discoverable = found
+        if (!preview) scope.launch(Dispatchers.IO) {
+            runCatching {
+                app.api.rpc("imp_privacy_set",
+                    JSONObject().put("p_invite_policy", policy).put("p_discoverable", found))
+            }
+        }
+    }
+    PageShell(scrollState, "الخصوصية", onBack) {
+        Text("مين يقدر يبعتلك دعوة للروم", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("all" to "الكل", "friends" to "الأصدقاء بس", "none" to "محدش").forEach { (k, label) ->
+                Box(modifier = Modifier.clickable { save(k, discoverable) }) {
+                    Pill(label, if (invite == k) Palette.Gold else Palette.TextDim)
+                }
+            }
+        }
+        RowSpacer(22)
+        Text("مين يقدر يلاقيك في البحث", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+        RowSpacer(4)
+        Text("لو قفلتها، اسمك ورقمك مش هيظهروا في بحث حد.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+        RowSpacer(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(true to "الكل", false to "محدش").forEach { (k, label) ->
+                Box(modifier = Modifier.clickable { save(invite, k) }) {
+                    Pill(label, if (discoverable == k) Palette.Gold else Palette.TextDim)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun UpdatesPage(app: AppState, scrollState: ScrollState, onBack: () -> Unit) {
     PageShell(scrollState, "التحديثات", onBack) {
         Text("النسخة الحالية: ${com.mozian.imposter.BuildConfig.VERSION_NAME}",
@@ -375,7 +501,7 @@ private fun UpdatesPage(app: AppState, scrollState: ScrollState, onBack: () -> U
 }
 
 @Composable
-private fun AboutPage(scrollState: ScrollState, onBack: () -> Unit) {
+private fun AboutPage(scrollState: ScrollState, open: (String) -> Unit, onBack: () -> Unit) {
     PageShell(scrollState, "عن اللعبة", onBack) {
         Text("Imposter", style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
         RowSpacer(6)
@@ -383,6 +509,27 @@ private fun AboutPage(scrollState: ScrollState, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         RowSpacer(14)
         Text("Developed By Zian", style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
+        if (legalText(LocalContext.current).isNotEmpty()) {
+            RowSpacer(22)
+            SectionRow("الشروط وسياسة الخصوصية", "اقرأها في أي وقت") { open("terms") }
+        }
+    }
+}
+
+/**
+ * The terms and the privacy policy, as the owner writes them: the text is one file in the app
+ * (`res/raw/terms.txt`). While that file is empty the row does not appear at all, so there is
+ * never a screen with nothing in it.
+ */
+fun legalText(ctx: android.content.Context): String =
+    runCatching { ctx.resources.openRawResource(com.mozian.imposter.R.raw.terms)
+        .bufferedReader().use { it.readText() }.trim() }.getOrDefault("")
+
+@Composable
+private fun TermsPage(scrollState: ScrollState, onBack: () -> Unit) {
+    val text = legalText(LocalContext.current)
+    PageShell(scrollState, "الشروط وسياسة الخصوصية", onBack) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
     }
 }
 
