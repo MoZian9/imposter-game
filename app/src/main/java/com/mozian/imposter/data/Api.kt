@@ -261,6 +261,18 @@ class Api(private val ctx: Context) {
 
     fun clearBackground() { prefs.edit().remove("bg_at").apply() }
 
+    /** The last category list the server sent, kept so the game opens offline with the same chips. */
+    fun cachedCategories(): List<String> =
+        runCatching {
+            val raw = prefs.getString("cats", null) ?: return emptyList()
+            val a = org.json.JSONArray(raw)
+            (0 until a.length()).mapNotNull { a.optString(it).takeIf { s -> s.isNotBlank() } }
+        }.getOrDefault(emptyList())
+
+    fun saveCategories(list: List<String>) {
+        prefs.edit().putString("cats", org.json.JSONArray(list).toString()).apply()
+    }
+
     fun saveSounds(on: Boolean) {
         soundsOn = on
         prefs.edit().putBoolean("sounds", on).apply()

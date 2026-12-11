@@ -177,6 +177,8 @@ class AppState(val api: Api) {
     /** The one sounds setting. Settings and the room both read this and both write it, so turning
      *  the sound off anywhere turns it off everywhere. */
     var soundsOn by mutableStateOf(api.soundsOn); private set
+    /** The categories the server actually has words for. Read from the server, remembered offline. */
+    var wordCategories by mutableStateOf(api.cachedCategories())
     var selectedFriends by mutableStateOf<Set<String>>(emptySet())
     var friendNote by mutableStateOf<String?>(null)
     // The public id every player has, his own shown on his profile.
@@ -586,6 +588,22 @@ class AppState(val api: Api) {
         avatar = null; applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
+    })
+
+    /**
+     * The chips come from the server, so a category can be added or dropped without a new build.
+     * Names and counts only; the words themselves never travel until a round draws one.
+     */
+    fun loadCategories() = quiet({
+        val a = api.rpcArray("imp_categories", JSONObject())
+        val out = ArrayList<String>()
+        for (i in 0 until a.length()) {
+            val n = a.optJSONObject(i)?.optString("name").orEmpty()
+            if (n.isNotBlank()) out.add(n)
+        }
+        out
+    }, { list ->
+        if (list.isNotEmpty()) { wordCategories = list; api.saveCategories(list) }
     })
 
     fun refreshRooms() = run({

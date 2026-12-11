@@ -485,6 +485,20 @@ class SnapshotTest {
     }
 
     @Test
+    fun createRoomServerCats() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        // exactly what imp_categories() answers once the owner's six categories are in place
+        a.wordCategories = listOf("حاجات في المطبخ", "حاجات في البيت", "أجهزة كهربائية",
+            "ملابس وحاجات بنلبسها", "مواصلات وعربيات", "أدوات مدرسية ومكتبية")
+        ImposterTheme {
+            Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
+                com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
+            }
+        }
+    }
+
+    @Test
     fun createRoomFirst() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }

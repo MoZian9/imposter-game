@@ -51,7 +51,10 @@ fun HomeScreen(app: AppState) {
     var showJoin by remember { mutableStateOf(false) }
     var askPassword by remember { mutableStateOf<PublicRoom?>(null) }
 
-    LaunchedEffect(Unit) { app.refreshRooms(); app.refreshBalance(); app.claimWelcome(); app.claimGift() }
+    LaunchedEffect(Unit) {
+        app.refreshRooms(); app.refreshBalance(); app.claimWelcome(); app.claimGift()
+        app.loadCategories()
+    }
 
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -214,6 +217,9 @@ fun CreateRoomSheet(
     var customTime by remember { mutableStateOf(initialCustomTime) }
     // No pick means every category; the server draws from the whole list then.
     var pickedCats by remember { mutableStateOf(setOf<String>()) }
+    // Whatever the server has words for right now; the built-in list is only a first-run stand-in
+    // for a phone that has never reached the server.
+    val cats = if (app.wordCategories.isNotEmpty()) app.wordCategories else WordCategories
     var locked by remember { mutableStateOf(initialLocked) }
     var localError by remember { mutableStateOf<String?>(null) }
     val maxPlayers = playersText.trim().toIntOrNull() ?: 0
@@ -268,7 +274,7 @@ fun CreateRoomSheet(
             RowSpacer(8)
 
             Label("الفئات")
-            WordCategories.chunked(2).forEach { pair ->
+            cats.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { c ->
                         CategoryChip(c, c in pickedCats, Modifier.weight(1f)) {
@@ -326,7 +332,8 @@ fun CreateRoomSheet(
                     localError = null
                     app.createRoom(roomName, mode, minutes * 60,
                         if (locked) password.ifBlank { null } else null, isPublic, maxPlayers, impCount,
-                        pickedCats.toList())
+                        // a category that vanished from the server is dropped, not sent
+                        pickedCats.filter { it in cats })
                     close()
                 }
             }
