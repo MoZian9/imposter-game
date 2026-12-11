@@ -52,7 +52,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
             Field(mail, { mail = it }, "الإيميل")
             RowSpacer(16)
             PrimaryButton(if (app.busy) "بنبعت…" else Say.g("ابعت الكود", "ابعتي الكود"),
-                enabled = mail.contains("@") && !app.busy) {
+                enabled = validEmail(mail) && !app.busy) {
                 app.clearError()
                 app.requestReset(mail) { step = 2 }
             }
@@ -65,7 +65,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
             RowSpacer(14)
             Field(code, { code = it }, "الكود", paste = true)
             RowSpacer(12)
-            Field(pass, { pass = it }, "الباسورد الجديد", password = true)
+            Field(pass, { pass = it }, "الباسورد الجديد", password = true, eye = true, autofill = "newpassword")
             RowSpacer(16)
             PrimaryButton(if (app.busy) "بنحفظ…" else "غيّر الباسورد",
                 enabled = code.trim().length >= 4 && pass.length >= 6 && !app.busy) {

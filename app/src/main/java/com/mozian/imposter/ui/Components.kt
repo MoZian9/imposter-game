@@ -63,6 +63,16 @@ fun Wordmark(widthDp: Int = 120, modifier: Modifier = Modifier) {
     )
 }
 
+/** One rule for "is this an address yet": one @, something before it, and a real domain after it. */
+fun validEmail(s: String): Boolean {
+    val t = s.trim()
+    if (t.length < 5 || t.any { it.isWhitespace() } || t.count { it == '@' } != 1) return false
+    val user = t.substringBefore('@')
+    val domain = t.substringAfter('@')
+    return user.isNotEmpty() && domain.length >= 4 && domain.contains('.') &&
+        !domain.startsWith('.') && !domain.endsWith('.') && !domain.contains("..")
+}
+
 val AvatarColors = listOf(Palette.Magenta, Palette.Sky, Palette.Mint, Palette.Amber, Palette.Plum, Palette.Gold)
 
 @Composable

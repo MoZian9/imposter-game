@@ -315,7 +315,8 @@ fun CreateRoomSheet(
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Crimson)
                 RowSpacer(6)
             }
-            PrimaryButton(if (app.busy) "لحظة…" else Say.g("اعمل الروم", "اعملي الروم"), enabled = !app.busy, color = Palette.Gold) {
+            PrimaryButton(if (app.busy) "لحظة…" else Say.g("اعمل الروم", "اعملي الروم"),
+                enabled = !app.busy && maxPlayers >= 3 && minutes in 1..120, color = Palette.Gold) {
                 // The minutes he types are the minutes the room runs: nothing rounds them.
                 if (maxPlayers < 3) {
                     localError = Say.g("الروم محتاجة ٣ لاعبين على الأقل. غيّر الرقم لـ ٣ أو أكتر.", "الروم محتاجة ٣ لاعبين على الأقل. غيّري الرقم لـ ٣ أو أكتر.")
@@ -367,7 +368,8 @@ private fun JoinRoomDialog(app: AppState, close: () -> Unit) {
             Field(password, { password = it }, "باسورد الروم (لو فيه)", password = true)
             RowSpacer(14)
             ErrorBanner(app.error) { app.clearError() }
-            PrimaryButton(if (app.busy) "لحظة…" else "دخول", enabled = !app.busy, color = Palette.Gold) {
+            PrimaryButton(if (app.busy) "لحظة…" else "دخول",
+                enabled = !app.busy && code.trim().length >= 4, color = Palette.Gold) {
                 app.joinRoom(code, password.ifBlank { null })
                 close()
             }

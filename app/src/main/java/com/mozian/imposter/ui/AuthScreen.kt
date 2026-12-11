@@ -47,14 +47,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 
 @Composable
 fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Boolean = false,
-               previewBiometric: Boolean = false) {
+               previewBiometric: Boolean = false, previewPassword: String = "") {
     var showTerms by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var newAccount by remember { mutableStateOf(previewNewAccount) }
     var email by remember { mutableStateOf(previewEmail.ifBlank { app.api.lastEmail ?: "" }) }
-    var password by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf(previewPassword) }
     var code by remember { mutableStateOf("") }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val canSubmit = password.length >= 6 && email.contains("@")
+    // The button lights only when the two fields could actually be sent: a real-looking address and
+    // six characters. Nothing is sent to find that out.
+    val canSubmit = password.length >= 6 && validEmail(email)
 
     Box(modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding()) {
         Column(
@@ -127,10 +129,13 @@ fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Bool
                 RowSpacer(10)
             }
             GoogleButton { app.clearError(); app.startGoogleAuth(ctx) }
-            RowSpacer(6)
-            Box(Modifier.fillMaxWidth().clickable { app.screen = Screen.Reset }.padding(10.dp),
-                contentAlignment = Alignment.Center) {
-                Text("نسيت كلمة السر؟", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
+            if (!newAccount) {
+                // Only where it makes sense: someone signing in, not someone making an account.
+                RowSpacer(6)
+                Box(Modifier.fillMaxWidth().clickable { app.screen = Screen.Reset }.padding(10.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text("نسيت كلمة السر؟", style = MaterialTheme.typography.titleMedium, color = Palette.Gold)
+                }
             }
             RowSpacer(10)
             // Reachable before any account exists, so nobody has to play first to read the rules.

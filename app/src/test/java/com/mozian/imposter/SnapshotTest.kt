@@ -114,6 +114,15 @@ class SnapshotTest {
     }
 
     @Test
+    fun authFilled() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        ImposterTheme {
+            AuthScreen(a, previewEmail = "mozian29@gmail.com", previewPassword = "secret123")
+        }
+    }
+
+    @Test
     fun authNewAccount() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
