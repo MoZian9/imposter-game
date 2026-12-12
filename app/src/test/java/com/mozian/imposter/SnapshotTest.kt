@@ -338,7 +338,7 @@ class SnapshotTest {
         Shot {
             Box(Modifier.fillMaxSize().background(Palette.BgDeep)) {
                 HomeScreen(a)
-                WelcomeNotice("خدت ٤٠ كوين عشان حدّثت اللعبة 🎉", 30) {}
+                WelcomeNotice("خدت ٤٠ كوين عشان حدّثت اللعبة 🎉", 30, 30) {}
             }
         }
     }
@@ -351,7 +351,7 @@ class SnapshotTest {
         Shot {
             Box(Modifier.fillMaxSize().background(Palette.BgDeep)) {
                 HomeScreen(a)
-                WelcomeNotice("خدت هدية النهاردة: ١٠٠ كوين 🎁", 5) {}
+                WelcomeNotice("خدت هدية النهاردة: ٦٠ كوين 🎁", 5, 5) {}
             }
         }
     }
@@ -1592,7 +1592,7 @@ class SnapshotTest {
         Shot {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 HomeScreen(a)
-                WelcomeNotice("أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤", 58) {}
+                WelcomeNotice("أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤", 58, 60) {}
             }
         }
     }

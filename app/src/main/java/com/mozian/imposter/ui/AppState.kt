@@ -302,6 +302,8 @@ class AppState(val api: Api) {
     // shows what it was told, and the notice closes itself a minute later or when it is tapped away.
     var welcome by mutableStateOf<String?>(null)
     var welcomeLeft by mutableStateOf(60)
+    /** How long the notice was set for, so the bar starts full whatever the length is. */
+    var welcomeTotal by mutableStateOf(60)
     private var welcomeJob: Job? = null
 
     fun claimWelcome() = run({
@@ -346,6 +348,7 @@ class AppState(val api: Api) {
     fun showNotice(text: String, seconds: Int) {
         welcome = text
         welcomeLeft = seconds
+        welcomeTotal = seconds
         refreshBalance()
         welcomeJob?.cancel()
         welcomeJob = scope.launch {
@@ -376,11 +379,18 @@ class AppState(val api: Api) {
                     api.rpc("imp_update_reward", JSONObject().put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
                 } catch (_: Throwable) { null }
                 if (r != null) {
+                    val version = com.mozian.imposter.BuildConfig.VERSION_CODE
                     val paid = r.optBoolean("paid")
+                    val already = r.optString("reason") == "already_paid"
                     val coins = r.optInt("coins", 0)
                     if (sessions.accepts(gen, api.signedIn)) {
                         balance = r.optInt("balance", balance)
-                        if (RewardRules.shouldNotify(paid, coins)) rewardNotice(coins)
+                        // A credit whose answer was lost still gets its one message on the next
+                        // launch: the server says already_paid, the phone says it never said it.
+                        if (RewardNoticeRule.announce(paid, already, coins, api.rewardShownVersion() == version)) {
+                            rewardNotice(coins)
+                            api.markRewardShown(version)
+                        }
                     }
                     return@launch
                 }
@@ -1373,8 +1383,14 @@ object IdentityGate {
  * real amount. "Already paid" and a lost answer both stay silent - the coins are not lost, the
  * server has the row.
  */
-object RewardRules {
-    fun shouldNotify(paid: Boolean, coins: Int): Boolean = paid && coins > 0
+object RewardNoticeRule {
+    /**
+     * Whether the update reward is worth one message. Paid, it is. Already paid, it is only worth it
+     * when this phone never announced that version - which is exactly the case where the credit
+     * landed and the answer was lost. Never twice for the same version, and never for zero coins.
+     */
+    fun announce(paid: Boolean, alreadyPaid: Boolean, coins: Int, shownForThisVersion: Boolean): Boolean =
+        coins > 0 && (paid || (alreadyPaid && !shownForThisVersion))
 }
 
 class ProfileMarks {

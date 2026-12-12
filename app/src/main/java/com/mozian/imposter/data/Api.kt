@@ -276,6 +276,10 @@ class Api(private val ctx: Context) {
             .putString("name_uid", userId).apply()
     }
 
+    /** The version whose update reward was already announced on this phone, 0 when none was. */
+    fun rewardShownVersion(): Int = prefs.getInt("reward_shown_v", 0)
+    fun markRewardShown(version: Int) { prefs.edit().putInt("reward_shown_v", version).apply() }
+
     /** When the app last went to the background. 0 means it never did since the last sign-in. */
     fun markBackground(at: Long = System.currentTimeMillis()) {
         prefs.edit().putLong("bg_at", at).apply()

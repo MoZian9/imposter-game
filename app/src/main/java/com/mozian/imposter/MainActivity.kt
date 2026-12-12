@@ -306,5 +306,5 @@ private fun Root(
 internal fun NoticeLayer(app: AppState) {
     app.invites.firstOrNull()?.let { InviteNotice(app, it) }
     LaunchedEffect(app.screen) { app.flushDailyNotice() }
-    app.welcome?.let { text -> WelcomeNotice(text, app.welcomeLeft) { app.dismissWelcome() } }
+    app.welcome?.let { text -> WelcomeNotice(text, app.welcomeLeft, app.welcomeTotal) { app.dismissWelcome() } }
 }

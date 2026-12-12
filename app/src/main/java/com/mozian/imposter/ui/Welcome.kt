@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
  * Nothing underneath changes, and it never blocks a player who taps past it.
  */
 @Composable
-fun WelcomeNotice(text: String, secondsLeft: Int, close: () -> Unit) {
+fun WelcomeNotice(text: String, secondsLeft: Int, totalSeconds: Int = 60, close: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).padding(20.dp),
         contentAlignment = Alignment.Center
@@ -66,13 +66,15 @@ fun WelcomeNotice(text: String, secondsLeft: Int, close: () -> Unit) {
                     .background(Palette.BgDeep)
             ) {
                 Box(
-                    Modifier.fillMaxWidth((secondsLeft.coerceIn(0, 60) / 60f)).height(6.dp)
+                    Modifier.fillMaxWidth(
+                        (secondsLeft.coerceIn(0, totalSeconds).toFloat() / totalSeconds.coerceAtLeast(1))
+                    ).height(6.dp)
                         .clip(RoundedCornerShape(6.dp)).background(Palette.Gold)
                 )
             }
             RowSpacer(8)
             Text(
-                "بتقفل لوحدها بعد ${secondsText(secondsLeft)}",
+                "بيقفل لوحده بعد ${secondsText(secondsLeft)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = Palette.TextDim,
                 modifier = Modifier.fillMaxWidth(),

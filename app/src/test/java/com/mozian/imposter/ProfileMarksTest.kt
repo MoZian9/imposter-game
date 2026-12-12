@@ -5,7 +5,7 @@ import com.mozian.imposter.ui.ProfileBoot
 import com.mozian.imposter.ui.ProfileFailure
 import com.mozian.imposter.ui.SessionGen
 import com.mozian.imposter.ui.ProfileMarks
-import com.mozian.imposter.ui.RewardRules
+import com.mozian.imposter.ui.RewardNoticeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -166,22 +166,30 @@ class IdentityGateTest {
     }
 }
 
-/** The update reward's one rule: a message only for a real credit. */
-class RewardRulesTest {
+/**
+ * The update reward's message, including the case the server proved on 12 December: the credit
+ * lands, the answer is lost, and the next launch hears "already paid".
+ */
+class RewardNoticeRuleTest {
 
     @Test
-    fun aPaidRewardSpeaksWithTheServersOwnAmount() {
-        assertTrue(RewardRules.shouldNotify(paid = true, coins = 40))
+    fun aPaidRewardSpeaksOnce() {
+        assertTrue(RewardNoticeRule.announce(paid = true, alreadyPaid = false, coins = 40, shownForThisVersion = false))
     }
 
     @Test
-    fun alreadyPaidStaysSilent() {
-        // the second report of the same version: the row is already there, nothing is paid
-        assertFalse(RewardRules.shouldNotify(paid = false, coins = 0))
+    fun aCreditWhoseAnswerWasLostStillSpeaksOnTheNextLaunch() {
+        // the coins are already in the balance; the phone never announced this version
+        assertTrue(RewardNoticeRule.announce(paid = false, alreadyPaid = true, coins = 40, shownForThisVersion = false))
+    }
+
+    @Test
+    fun theSameVersionIsNeverAnnouncedTwice() {
+        assertFalse(RewardNoticeRule.announce(paid = false, alreadyPaid = true, coins = 40, shownForThisVersion = true))
     }
 
     @Test
     fun aZeroAmountIsNeverAnnounced() {
-        assertFalse(RewardRules.shouldNotify(paid = true, coins = 0))
+        assertFalse(RewardNoticeRule.announce(paid = true, alreadyPaid = false, coins = 0, shownForThisVersion = false))
     }
 }
