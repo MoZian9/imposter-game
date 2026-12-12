@@ -24,7 +24,12 @@ class Api(private val ctx: Context) {
     var sessionLost: Boolean = false; private set
     var userId: String? = prefs.getString("uid", null); private set
     var email: String? = prefs.getString("email", null); private set
-    var displayName: String? = prefs.getString("name", null); private set
+    // The cached name is kept with the account that wrote it: a phone that has held two accounts
+    // must never show the other one's name while the session is still being read.
+    private var nameOwner: String? = prefs.getString("name_uid", null)
+    var displayName: String? = prefs.getString("name", null)
+        .takeIf { nameOwner != null && nameOwner == prefs.getString("uid", null) }
+        private set
     var avatar: String? = prefs.getString("avatar", null); private set
     var gender: String? = prefs.getString("gender", null); private set
     var lastRoom: String? = prefs.getString("room", null); private set
@@ -266,7 +271,9 @@ class Api(private val ctx: Context) {
 
     fun saveProfile(name: String, gender: String?, avatar: String?) {
         displayName = name; this.gender = gender; this.avatar = avatar
-        prefs.edit().putString("name", name).putString("gender", gender).putString("avatar", avatar).apply()
+        nameOwner = userId
+        prefs.edit().putString("name", name).putString("gender", gender).putString("avatar", avatar)
+            .putString("name_uid", userId).apply()
     }
 
     /** When the app last went to the background. 0 means it never did since the last sign-in. */

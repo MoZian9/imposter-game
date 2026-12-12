@@ -48,13 +48,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.mozian.imposter.data.MyRoom
 
 @Composable
-fun HomeScreen(app: AppState) {
+fun HomeScreen(app: AppState, preview: Boolean = false) {
 
     var showCreate by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
     var askPassword by remember { mutableStateOf<PublicRoom?>(null) }
 
-    LaunchedEffect(Unit) {
+    // A still is a still: no call goes out from a preview, so no failed call paints a banner on it.
+    if (!preview) LaunchedEffect(Unit) {
         app.refreshRooms(); app.refreshBalance(); app.claimWelcome(); app.claimGift()
         app.loadCategories()
     }

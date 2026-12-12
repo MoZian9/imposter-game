@@ -167,6 +167,17 @@ class AppState(val api: Api) {
     var identityLoading by mutableStateOf(false)
         private set
 
+    /** The session whose identity could not be read even after the retries: the app asks, not guesses. */
+    var identityFailed by mutableStateOf(false)
+        private set
+
+    /**
+     * Which session the app is on. Every read carries the number it started with, so an answer that
+     * arrives after signing out - or after another account signed in - is dropped instead of being
+     * written onto the new account.
+     */
+    private var sessionGen = 0
+
     /**
      * The last answer the server gave about the two marks. A read that fails leaves them exactly as
      * they were, so a network blip on the way in cannot hide the panel or the badge until the next
@@ -458,24 +469,38 @@ class AppState(val api: Api) {
      */
     fun restoreProfile(attempts: Int = ProfileBoot.ATTEMPTS) {
         if (identityLoading) return
+        val gen = sessionGen
         identityLoading = true
+        identityFailed = false
         scope.launch {
+            fun stillMine() = gen == sessionGen && api.signedIn
             val first = readProfileOnce()
-            if (first != null) { applyIdentity(first); identityLoading = false; return@launch }
+            if (first != null) {
+                if (stillMine()) { applyIdentity(first); identityLoading = false; identityFailed = false }
+                return@launch
+            }
             // No answer yet. If the phone already knows this player's name, open on it and let the
             // marks catch up; if it knows nothing, stay on the logo rather than look like a new
             // player while the retries run.
             if (name.isNotBlank()) identityLoading = false
-            ProfileBoot.firstAnswer(attempts) { readProfileOnce() }?.let { applyIdentity(it) }
+            val later = ProfileBoot.firstAnswer(attempts) { readProfileOnce() }
+            if (!stillMine()) return@launch
+            if (later != null) applyIdentity(later) else if (name.isBlank()) identityFailed = true
             identityLoading = false
         }
     }
+
+    /** The retry the player asks for himself when the read failed. */
+    fun retryIdentity() { if (!identityLoading) restoreProfile() }
 
     private fun readProfileOnce(): JSONObject? =
         try { api.rpc("imp_profile", JSONObject()) } catch (_: Throwable) { null }
 
     /** A quiet re-read of the two marks, so a slow first read heals without signing out. */
-    fun refreshMarks() = quiet({ api.rpc("imp_profile", JSONObject()) }, { applyMarks(it) })
+    fun refreshMarks() {
+        val gen = sessionGen
+        quiet({ api.rpc("imp_profile", JSONObject()) }, { if (gen == sessionGen && api.signedIn) applyMarks(it) })
+    }
 
     /** A background refresh: no busy flag, no error banner, just the newest answer if it arrives. */
     private fun <T> quiet(block: () -> T, after: (T) -> Unit = {}) {
@@ -727,6 +752,7 @@ class AppState(val api: Api) {
         api.signOut()
         // signOut keeps the gender on the phone, so the sign-in screen keeps his voice
         marks.reset(); isAdmin = false; verified = false
+        sessionGen++; identityLoading = false; identityFailed = false
         signedIn = false; state = null; rooms = emptyList(); applyGender(api.gender); screen = Screen.Auth
     }
 
@@ -746,7 +772,7 @@ class AppState(val api: Api) {
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
         friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
-        avatar = null; marks.reset(); isAdmin = false; verified = false; applyGender(null); welcome = null
+        avatar = null; marks.reset(); isAdmin = false; verified = false; sessionGen++; applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
     })

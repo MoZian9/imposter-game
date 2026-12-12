@@ -266,6 +266,11 @@ private fun Root(
             // a session already on the phone is being read: the logo, not a name that has not
             // arrived yet and not a panel the server has not confirmed
             app.signedIn && app.identityLoading -> SplashPreview()
+            // the read failed for good: say so instead of opening on a blank name
+            app.signedIn && app.identityFailed -> com.mozian.imposter.ui.IdentityRetryScreen(
+                onRetry = { app.retryIdentity() },
+                onSignOut = { app.signOut(); app.screen = Screen.Auth }
+            )
             !api.configured -> SplashPreview()
             else -> when (val s = app.screen) {
                 is Screen.Auth -> AuthScreen(app)

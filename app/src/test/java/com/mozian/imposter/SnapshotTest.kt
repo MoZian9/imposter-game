@@ -419,34 +419,40 @@ class SnapshotTest {
         Shot { com.mozian.imposter.ui.SplashPreview() }
     }
 
+    /** The read failed for good: the app says so instead of opening on a blank name. */
+    @Test
+    fun identityRetry() = paparazzi.snapshot {
+        Shot { com.mozian.imposter.ui.IdentityRetryScreen(onRetry = {}, onSignOut = {}) }
+    }
+
     /** A session that was already on the phone: the panel row and the badge, with no sign-in again. */
     @Test
     fun restoredAdminSettings() = paparazzi.snapshot {
         val ctx = LocalContext.current
-        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian" } }
+        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian"; myPlayerId = "Z290993" } }
         Shot { ArabicApp { SettingsScreen(a, onDone = {}, preview = true) } }
     }
 
     @Test
     fun restoredAdminHome() = paparazzi.snapshot {
         val ctx = LocalContext.current
-        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian" } }
-        Shot { HomeScreen(a) }
+        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian"; myPlayerId = "Z290993" } }
+        Shot { HomeScreen(a, preview = true) }
     }
 
     /** The same two screens for an ordinary account: no row, no badge, nothing greyed out. */
     @Test
     fun ordinaryAccountSettings() = paparazzi.snapshot {
         val ctx = LocalContext.current
-        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29" } }
+        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29"; myPlayerId = "Z523274" } }
         Shot { ArabicApp { SettingsScreen(a, onDone = {}, preview = true) } }
     }
 
     @Test
     fun ordinaryAccountHome() = paparazzi.snapshot {
         val ctx = LocalContext.current
-        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29" } }
-        Shot { HomeScreen(a) }
+        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29"; myPlayerId = "Z523274" } }
+        Shot { HomeScreen(a, preview = true) }
     }
 
     @Test

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -33,5 +35,44 @@ fun SplashPreview() {
             modifier = Modifier.fillMaxWidth(0.8f).aspectRatio(1f).clip(RoundedCornerShape(28.dp))
         )
         
+    }
+}
+
+/**
+ * Shown when the session on the phone could not be read even after the retries. It is the honest
+ * alternative to opening on a blank name: the player either tries again or signs in properly, and
+ * nothing on this screen claims to know who he is.
+ */
+@Composable
+fun IdentityRetryScreen(onRetry: () -> Unit, onSignOut: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding()
+            .padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(R.drawable.logo_full),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth(0.7f).aspectRatio(1f).clip(RoundedCornerShape(28.dp))
+        )
+        RowSpacer(22)
+        Text(
+            "مش قادرين نحمّل حسابك",
+            color = Palette.Text,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center
+        )
+        RowSpacer(8)
+        Text(
+            "النت واقع في اللحظة دي. جرّب تاني، أو سجّل خروج وادخل من جديد.",
+            color = Palette.TextDim,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+        RowSpacer(20)
+        PrimaryButton("جرّب تاني", color = Palette.Gold) { onRetry() }
+        RowSpacer(8)
+        GhostButton("تسجيل خروج") { onSignOut() }
     }
 }
