@@ -3,6 +3,7 @@ package com.mozian.imposter.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.mozian.imposter.data.Announcement
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.Sounds
 import com.mozian.imposter.data.ApiException
@@ -154,6 +155,18 @@ class AppState(val api: Api) {
 
     /** The owner's verification mark for this account, read from the server on every profile load. */
     var verified by mutableStateOf(false)
+
+    /** The owner's panel. The server decides this; the app only draws it. */
+    var isAdmin by mutableStateOf(false)
+    var adminOpen by mutableStateOf(false)
+    var adminResults by mutableStateOf<List<AdminPlayer>>(emptyList())
+    var adminNote by mutableStateOf<String?>(null)
+    var adminLog by mutableStateOf<List<AdminLogRow>>(emptyList())
+    var adminLogMore by mutableStateOf(false)
+    var announcementsHistory by mutableStateOf<List<Announcement>>(emptyList())
+
+    /** The broadcast waiting to be shown on top of whatever screen he is on. */
+    var pendingAnnouncement by mutableStateOf<Announcement?>(null)
 
     /** The copy follows the gender on the profile: every «اعمل» becomes «اعملي» for a girl. */
     fun applyGender(g: String?) { gender = g; Say.sync(g) }
@@ -384,6 +397,7 @@ class AppState(val api: Api) {
     private fun applyProfile(p: JSONObject) {
         balance = p.optInt("balance", balance)
         verified = p.optBoolean("verified", false)
+        isAdmin = p.optBoolean("admin", false)
         myPlayerId = p.str("player_id") ?: myPlayerId
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
@@ -1062,4 +1076,99 @@ class AppState(val api: Api) {
 
     /** The in-room switch: all five sounds off, or back on. */
     fun setSounds(on: Boolean) { soundsOn = on; api.saveSounds(on); Sounds.enabled = on }
+
+    // ---------------------------------------------------------------- admin panel
+
+    /** Search any player in the game, by name or by the number friends type. Admin only, server side. */
+    fun adminSearch(q: String) {
+        adminNote = null
+        scope.launch {
+            runCatching { api.rpcArray("imp_admin_search", JSONObject().put("p_query", q)) }
+                .onSuccess { arr ->
+                    adminResults = (0 until arr.length()).mapNotNull { i ->
+                        arr.optJSONObject(i)?.let {
+                            AdminPlayer(it.optString("id"), it.str("name") ?: "لاعب", it.str("player_id"),
+                                it.optInt("balance"), it.optBoolean("verified"))
+                        }
+                    }
+                }
+                .onFailure { fail(it) }
+        }
+    }
+
+    /** Coins, through the one admin entry point. The server refuses a negative balance and no reason. */
+    fun adminCoins(target: String, amount: Int, reason: String, done: () -> Unit = {}) = run({
+        api.rpc("imp_admin_do", JSONObject().put("p_action", "coins").put("p_target", target)
+            .put("p_amount", amount).put("p_reason", reason))
+    }, { r ->
+        adminNote = Say.g("اتنفذ. الرصيد بقى ${arabicNum(r.optInt("after"))}.",
+                          "اتنفذ. الرصيد بقى ${arabicNum(r.optInt("after"))}.")
+        done()
+    })
+
+    /** The verification mark, on or off, through the same entry point and the same log. */
+    fun adminVerify(target: String, on: Boolean, reason: String, done: () -> Unit = {}) = run({
+        api.rpc("imp_admin_do", JSONObject().put("p_action", "verify").put("p_target", target)
+            .put("p_reason", reason).put("p_detail", JSONObject().put("on", on)))
+    }, {
+        adminNote = if (on) "العلامة اتحطت." else "العلامة اتشالت."
+        done()
+    })
+
+    /** The broadcast: stored first, then queued for every registered phone. */
+    fun sendAnnouncement(title: String, body: String, done: () -> Unit = {}) = run({
+        api.rpc("imp_announcement_send", JSONObject().put("p_title", title).put("p_body", body))
+    }, { r ->
+        adminNote = "اتبعتت لـ ${arabicNum(r.optInt("recipients"))} جهاز."
+        loadAnnouncementsHistory()
+        done()
+    })
+
+    fun loadAnnouncementsHistory() = quiet({
+        Parse.announcements(api.rpcArray("imp_announcements_history", JSONObject()))
+    }, { announcementsHistory = it })
+
+    /** Twenty at a time, newest first; reset=false brings the page before the oldest row we hold. */
+    fun loadAdminLog(reset: Boolean, action: String?) {
+        val before = if (reset) null else adminLog.lastOrNull()?.id
+        scope.launch {
+            runCatching {
+                api.rpcArray("imp_admin_log_list", JSONObject().apply {
+                    put("p_limit", 20)
+                    if (before != null) put("p_before", before)
+                    if (action != null) put("p_action", action)
+                })
+            }.onSuccess { arr ->
+                val page = Parse.adminLog(arr)
+                adminLog = if (reset) page else adminLog + page
+                adminLogMore = page.size == 20
+            }.onFailure { fail(it) }
+        }
+    }
+
+    /**
+     * The broadcast, shown once. Polled while the app is open; a message that arrives while he is
+     * playing a round waits for the result instead of covering the table.
+     */
+    fun loadAnnouncement() {
+        if (!signedIn) return
+        if (pendingAnnouncement != null) return
+        scope.launch {
+            runCatching { api.rpcArray("imp_announcements_pending", JSONObject()) }
+                .onSuccess { arr ->
+                    val first = if (arr.length() > 0) arr.optJSONObject(0) else null
+                    val a = first?.let { Parse.announcement(it) } ?: return@onSuccess
+                    val inRound = screen is Screen.Room && state?.round != null
+                    if (!inRound) pendingAnnouncement = a
+                }
+        }
+    }
+
+    /** Closed by the player or by its own thirty seconds: either way it never comes back. */
+    fun dismissAnnouncement() {
+        val a = pendingAnnouncement ?: return
+        pendingAnnouncement = null
+        scope.launch { runCatching { api.rpc("imp_announcement_seen", JSONObject().put("p_id", a.id)) } }
+    }
+
 }

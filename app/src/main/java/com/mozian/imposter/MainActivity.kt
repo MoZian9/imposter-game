@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import com.mozian.imposter.data.Api
 import com.mozian.imposter.data.str
+import com.mozian.imposter.ui.AnnouncementGate
+import com.mozian.imposter.ui.AdminScreen
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.FriendsScreen
@@ -234,6 +236,7 @@ private fun Root(
             while (true) {
                 app.loadInvites()
                 app.loadInviteOutcomes()
+                if (tick % 20 == 0) app.loadAnnouncement()
                 // the server needs to know the game is open right now, so it can stay quiet and
                 // tell his friends he is here: one ping a minute is enough for both
                 if (tick++ % 40 == 0) runCatching { api.rpc("imp_ping", org.json.JSONObject()) }
@@ -267,7 +270,15 @@ private fun Root(
             else -> when (val s = app.screen) {
                 is Screen.Auth -> AuthScreen(app)
                 is Screen.Home -> HomeScreen(app)
-                is Screen.Settings -> SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
+                is Screen.Settings -> {
+                    if (app.adminOpen) {
+                        // the panel is its own surface: the settings row opens it and its back arrow closes it
+                        androidx.activity.compose.BackHandler { app.adminOpen = false }
+                        AdminScreen(app) { app.adminOpen = false }
+                    } else {
+                        SettingsScreen(app) { app.screen = if (app.signedIn) Screen.Home else Screen.Auth }
+                    }
+                }
                 is Screen.Reset -> ResetScreen(app) {
                     app.screen = if (app.signedIn) Screen.Settings else Screen.Auth
                 }
@@ -282,6 +293,8 @@ private fun Root(
         NoticeLayer(app)
         // the status word and the full friend name live here, above every screen, never clipped
         RevealLayer()
+        // the owner's broadcast: above everything, once per message, and never during a round
+        AnnouncementGate(app)
     }
 }
 

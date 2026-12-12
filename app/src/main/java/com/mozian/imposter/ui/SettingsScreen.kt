@@ -118,6 +118,12 @@ private fun SettingsHome(app: AppState, preview: Boolean, scrollState: ScrollSta
         RowSpacer(8)
         SectionRow("التحديثات", "النسخة الحالية ${appVersion(LocalContext.current)}") { open("updates") }
         RowSpacer(8)
+        // the panel exists only for an admin: hidden entirely for everyone else, not greyed out
+        if (app.isAdmin) {
+            SectionRow("لوحة الأدمن", "الكوينز، الإشعارات، التوثيق، السجل",
+                tint = Palette.Gold) { app.adminOpen = true }
+            RowSpacer(8)
+        }
         SectionRow("عن اللعبة", "الإصدار ومين عملها") { open("about") }
         RowSpacer(8)
         SectionRow("مساعدة", "اتصل بالمطور") { open("help") }

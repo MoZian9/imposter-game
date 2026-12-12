@@ -62,6 +62,15 @@ import com.mozian.imposter.ui.Palette
 import com.mozian.imposter.ui.RevealLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
+import com.mozian.imposter.ui.AdminPlayer
+import com.mozian.imposter.ui.AdminLogRow
+import com.mozian.imposter.ui.AdminScreen
+import com.mozian.imposter.ui.AdminConfirmPreview
+import com.mozian.imposter.ui.AdminLogPreview
+import com.mozian.imposter.ui.AdminSearchPreview
+import com.mozian.imposter.ui.AdminVerifyPreview
+import com.mozian.imposter.ui.AdminAnnouncePreview
+import com.mozian.imposter.ui.AnnouncementGate
 import com.mozian.imposter.ui.RevealChipPreview
 import com.mozian.imposter.ui.VerifiedBadge
 import com.mozian.imposter.ui.VerifiedStyle
@@ -825,6 +834,106 @@ class SnapshotTest {
         a.verified = true
         a.state = roomState(null).let { st -> st.copy(players = st.players.mapIndexed { i, pl -> if (i == 0) pl.copy(verified = true) else pl }) }
         Shot { RoomScreen(a, "r1") }
+    }
+
+    private fun adminApp(ctx: android.content.Context) = app(ctx).apply {
+        isAdmin = true
+        adminResults = listOf(
+            AdminPlayer("u1", "8imbo", "100809", 1360, true),
+            AdminPlayer("u2", "Zian29", "523274", 320, false)
+        )
+        adminLog = listOf(
+            AdminLogRow(3, "coins", "Zian", "8imbo", 50, "مكافأة أسبوع", "2026-12-12 05:09"),
+            AdminLogRow(2, "verify", "Zian", "8imbo", null, "أخو صاحب اللعبة", "2026-12-12 04:58"),
+            AdminLogRow(1, "coins", "Zian", "Zian29", -20, "تصحيح", "2026-12-11 21:30")
+        )
+        adminLogMore = true
+        announcementsHistory = listOf(
+            com.mozian.imposter.data.Announcement(2, null, "Bimbo My Bro❤", "", "Zian", 2),
+            com.mozian.imposter.data.Announcement(1, "تحديث", "النسخة الجديدة نزلت", "", "Zian", 2)
+        )
+    }
+
+    @Test
+    fun adminHome() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot { AdminScreen(a, preview = true, onBack = {}) }
+    }
+
+    @Test
+    fun adminCoinsSearch() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot {
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().background(Palette.Bg).padding(24.dp)
+            ) {
+                androidx.compose.material3.Text("الكوينز — اختيار اللاعب",
+                    color = Palette.Text, style = MaterialTheme.typography.headlineSmall)
+                RowSpacer(14)
+                AdminSearchPreview(a)
+            }
+        }
+    }
+
+    @Test
+    fun adminCoinsConfirm() = paparazzi.snapshot {
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                AdminConfirmPreview(
+                    title = "تزويد ٥٠",
+                    lines = listOf("اللاعب: \u20688imbo\u2069", "الرصيد قبل: ١٣٦٠", "الرصيد بعد: ١٤١٠", "السبب: مكافأة أسبوع"),
+                    enabled = true, warning = null
+                )
+            }
+        }
+    }
+
+    @Test
+    fun adminCoinsConfirmDeduct() = paparazzi.snapshot {
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                AdminConfirmPreview(
+                    title = "خصم ٢٠",
+                    lines = listOf("اللاعب: \u2068Zian29\u2069", "الرصيد قبل: ٣٢٠", "الرصيد بعد: ٣٠٠", "السبب: تصحيح"),
+                    enabled = true, warning = null, danger = true
+                )
+            }
+        }
+    }
+
+    @Test
+    fun adminVerifyPage() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot { AdminVerifyPreview(a, AdminPlayer("u2", "Zian29", "523274", 320, false), "") }
+    }
+
+    @Test
+    fun adminAnnouncePage() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot { AdminAnnouncePreview(a) }
+    }
+
+    @Test
+    fun adminLogPage() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot { AdminLogPreview(a) }
+    }
+
+    @Test
+    fun announcementPopup() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                HomeScreen(a)
+                AnnouncementGate(a, static = com.mozian.imposter.data.Announcement(2, null, "Bimbo My Bro\u2764"))
+            }
+        }
     }
 
     /** The owner's pick (the Instagram-style rosette) at the sizes it will really be used at. */

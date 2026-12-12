@@ -157,7 +157,8 @@ fun GhostButton(text: String, fontSize: androidx.compose.ui.unit.TextUnit = andr
 
 @Composable
 fun Field(value: String, onValueChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: Int = 0,
-          paste: Boolean = false, autofill: String = "", eye: Boolean = false, eyeOpen: Boolean = false) {
+          paste: Boolean = false, autofill: String = "", eye: Boolean = false, eyeOpen: Boolean = false,
+          placeholder: String = "") {
     var shown by remember { mutableStateOf(eyeOpen) }
     val masked = password && !shown
     val options = androidx.compose.foundation.text.KeyboardOptions(
@@ -228,6 +229,9 @@ fun Field(value: String, onValueChange: (String) -> Unit, label: String, passwor
                         Text("لصق", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
                     }
                 }
+            } else null,
+            placeholder = if (placeholder.isNotBlank()) {
+                { Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim) }
             } else null,
             modifier = Modifier.fillMaxWidth().height(56.dp)
         )

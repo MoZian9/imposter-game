@@ -1,5 +1,6 @@
 package com.mozian.imposter.data
 
+import com.mozian.imposter.ui.AdminLogRow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -145,6 +146,12 @@ data class FriendsData(
     val myName: String, val balance: Int, val sendAmount: Int, val dailyAmount: Int,
     val dailyAvailable: Boolean, val friends: List<Friend>, val blocked: List<Friend>,
     val myPlayerId: String? = null, val requests: List<Friend> = emptyList()
+)
+
+/** One broadcast: what it says, who sent it, and how many have seen it (admin view only). */
+data class Announcement(
+    val id: Long, val title: String?, val body: String, val createdAt: String = "",
+    val by: String = "", val seen: Int = 0
 )
 
 object Parse {
@@ -338,4 +345,24 @@ object Parse {
         }
         return out
     }
+
+    fun announcement(o: JSONObject) = Announcement(
+        id = o.optLong("id"), title = o.str("title"), body = o.optString("body"),
+        createdAt = o.optString("created_at"), by = o.str("by") ?: "", seen = o.optInt("seen")
+    )
+
+    fun announcements(a: JSONArray): List<Announcement> =
+        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> announcement(o) } }
+
+    fun adminLog(a: JSONArray): List<AdminLogRow> =
+        (0 until a.length()).mapNotNull { i ->
+            a.optJSONObject(i)?.let { o ->
+                AdminLogRow(
+                    id = o.optLong("id"), action = o.optString("action"),
+                    admin = o.str("admin") ?: "—", target = o.str("target") ?: "—",
+                    amount = if (o.isNull("amount")) null else o.optInt("amount"),
+                    reason = o.str("reason"), at = o.optString("created_at")
+                )
+            }
+        }
 }
