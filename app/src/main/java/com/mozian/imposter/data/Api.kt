@@ -276,9 +276,15 @@ class Api(private val ctx: Context) {
             .putString("name_uid", userId).apply()
     }
 
-    /** The version whose update reward was already announced on this phone, 0 when none was. */
-    fun rewardShownVersion(): Int = prefs.getInt("reward_shown_v", 0)
-    fun markRewardShown(version: Int) { prefs.edit().putInt("reward_shown_v", version).apply() }
+    /**
+     * The version whose update reward was already announced on this phone for this account, 0 when
+     * none was. The key carries the account id, so two accounts on one phone do not silence each
+     * other. It is a local note, not a server record: clearing the app data forgets it.
+     */
+    fun rewardShownVersion(): Int = prefs.getInt("reward_shown_v_" + (userId ?: "none"), 0)
+    fun markRewardShown(version: Int) {
+        prefs.edit().putInt("reward_shown_v_" + (userId ?: "none"), version).apply()
+    }
 
     /** When the app last went to the background. 0 means it never did since the last sign-in. */
     fun markBackground(at: Long = System.currentTimeMillis()) {

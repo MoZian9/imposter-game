@@ -1,6 +1,8 @@
 package com.mozian.imposter.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,5 +76,42 @@ fun IdentityRetryScreen(onRetry: () -> Unit, onSignOut: () -> Unit) {
         PrimaryButton("جرّب تاني", color = Palette.Gold) { onRetry() }
         RowSpacer(8)
         GhostButton("تسجيل خروج") { onSignOut() }
+    }
+}
+
+/**
+ * What a player two published releases behind sees when he tries to enter a room: his own screen,
+ * in his own words, with the two versions named - not the generic update card that says nothing
+ * about why he cannot join.
+ */
+@Composable
+fun RoomVersionBlocked(latest: String?, minimum: String?, onUpdate: () -> Unit, onClose: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Palette.BgDeep.copy(alpha = 0.78f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(Palette.SurfaceHi, Palette.Surface)))
+                .padding(20.dp)
+        ) {
+            Text("نسختك قديمة", color = Palette.Gold, style = MaterialTheme.typography.headlineSmall)
+            RowSpacer(10)
+            Text(
+                "عشان تدخل روم، لازم تكون على آخر نسخة أو اللي قبلها. نزّل التحديث وبعدها ادخل عادي.",
+                color = Palette.Text, style = MaterialTheme.typography.bodyLarge
+            )
+            if (latest != null) {
+                RowSpacer(8)
+                Text(
+                    "آخر نسخة: \u2068${latest}\u2069" + (minimum?.let { " · أقل نسخة مسموحة: \u2068${it}\u2069" } ?: ""),
+                    color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            RowSpacer(16)
+            PrimaryButton("حدّث اللعبة", color = Palette.Gold) { onUpdate() }
+            RowSpacer(8)
+            GhostButton("مش دلوقتي") { onClose() }
+        }
     }
 }

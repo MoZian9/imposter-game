@@ -419,6 +419,17 @@ class SnapshotTest {
         Shot { com.mozian.imposter.ui.SplashPreview() }
     }
 
+    /** A player two published releases behind, at the door of a room. */
+    @Test
+    fun roomVersionBlocked() = paparazzi.snapshot {
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.Bg)) {
+                HomeScreen(app(LocalContext.current), preview = true)
+                com.mozian.imposter.ui.RoomVersionBlocked("0.1.85", "0.1.84", onUpdate = {}, onClose = {})
+            }
+        }
+    }
+
     /** The read failed for good: the app says so instead of opening on a blank name. */
     @Test
     fun identityRetry() = paparazzi.snapshot {
