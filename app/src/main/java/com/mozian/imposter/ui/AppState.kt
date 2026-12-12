@@ -358,6 +358,38 @@ class AppState(val api: Api) {
     }
 
     /** 40 coins for landing on a new build, said out loud instead of only moving the balance. */
+    /**
+     * The update reward: 40 coins for each version he lands on, once. It is asked for only after the
+     * server has confirmed who he is, it is tried twice instead of once, and a lost answer is logged
+     * instead of swallowed. The single credit is the server's: the row (user, version) is unique, so
+     * a second report of the same version pays nothing.
+     */
+    private var rewardAsked = false
+
+    fun claimUpdateReward() {
+        if (rewardAsked || !api.signedIn) return
+        rewardAsked = true
+        val gen = sessions.current
+        scope.launch {
+            repeat(2) { i ->
+                val r = try {
+                    api.rpc("imp_update_reward", JSONObject().put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
+                } catch (_: Throwable) { null }
+                if (r != null) {
+                    val paid = r.optBoolean("paid")
+                    val coins = r.optInt("coins", 0)
+                    if (sessions.accepts(gen, api.signedIn)) {
+                        balance = r.optInt("balance", balance)
+                        if (RewardRules.shouldNotify(paid, coins)) rewardNotice(coins)
+                    }
+                    return@launch
+                }
+                if (i == 0) delay(2_000)
+            }
+            android.util.Log.w("imposter", "update reward not claimed this launch")
+        }
+    }
+
     fun rewardNotice(coins: Int) = showNotice(
         Say.g("خدت ${arabicNum(coins)} كوين عشان حدّثت اللعبة 🎉",
               "خدتي ${arabicNum(coins)} كوين عشان حدّثتي اللعبة 🎉"), 60)
@@ -456,6 +488,7 @@ class AppState(val api: Api) {
 
     private fun applyProfile(p: JSONObject) {
         applyIdentity(p)
+        claimUpdateReward()
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
             screen = Screen.Settings
@@ -491,7 +524,7 @@ class AppState(val api: Api) {
             fun mine() = sessions.accepts(gen, api.signedIn)
             var answered = false
             val first = readProfileOnce()
-            if (first != null && mine()) { applyIdentity(first); answered = true }
+            if (first != null && mine()) { applyIdentity(first); answered = true; claimUpdateReward() }
             // A dead session is not retried: no number of tries brings a refresh token back.
             val deadSession = lastFailure == ProfileFailure.Session
             if (!answered && !deadSession) {
@@ -1328,6 +1361,15 @@ class SessionGen {
  */
 object IdentityGate {
     fun mustWait(answered: Boolean, cachedName: String? = null): Boolean = !answered
+}
+
+/**
+ * When the update reward is worth a message: only when the server actually paid, and only for a
+ * real amount. "Already paid" and a lost answer both stay silent - the coins are not lost, the
+ * server has the row.
+ */
+object RewardRules {
+    fun shouldNotify(paid: Boolean, coins: Int): Boolean = paid && coins > 0
 }
 
 class ProfileMarks {

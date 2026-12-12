@@ -201,17 +201,8 @@ private fun Root(
             // network is slow at the moment the app opens.
             app.restoreProfile()
         }
-        // 40 coins for each version he lands on, once: the server holds the grant, the app only asks.
-        if (api.signedIn && api.configured) {
-            runCatching {
-                val r = api.rpc("imp_update_reward", org.json.JSONObject().put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
-                if (r.optBoolean("paid")) {
-                    app.balance = r.optInt("balance", app.balance)
-                    // said out loud, not only moved in the balance
-                    app.rewardNotice(r.optInt("coins", 40))
-                }
-            }
-        }
+        // The update reward is claimed inside the state, after the server has confirmed who he is:
+        // one credit per version, tried twice, and never swallowed in silence.
         // Tell the server where to reach this phone, so a gift sent while the app is closed arrives.
         if (api.signedIn && api.configured) com.mozian.imposter.data.Push.syncToken(ctx)
         // A real sign-in leaves a fingerprint-locked copy of the session behind, so the next visit

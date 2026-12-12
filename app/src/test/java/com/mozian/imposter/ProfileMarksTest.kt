@@ -5,6 +5,7 @@ import com.mozian.imposter.ui.ProfileBoot
 import com.mozian.imposter.ui.ProfileFailure
 import com.mozian.imposter.ui.SessionGen
 import com.mozian.imposter.ui.ProfileMarks
+import com.mozian.imposter.ui.RewardRules
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -162,5 +163,25 @@ class IdentityGateTest {
         assertTrue(ProfileBoot.failureFor(200, "not_authenticated") == ProfileFailure.Session)
         assertTrue(ProfileBoot.failureFor(500, "server_error") == ProfileFailure.Network)
         assertTrue(ProfileBoot.failureFor(0, "") == ProfileFailure.Network)
+    }
+}
+
+/** The update reward's one rule: a message only for a real credit. */
+class RewardRulesTest {
+
+    @Test
+    fun aPaidRewardSpeaksWithTheServersOwnAmount() {
+        assertTrue(RewardRules.shouldNotify(paid = true, coins = 40))
+    }
+
+    @Test
+    fun alreadyPaidStaysSilent() {
+        // the second report of the same version: the row is already there, nothing is paid
+        assertFalse(RewardRules.shouldNotify(paid = false, coins = 0))
+    }
+
+    @Test
+    fun aZeroAmountIsNeverAnnounced() {
+        assertFalse(RewardRules.shouldNotify(paid = true, coins = 0))
     }
 }
