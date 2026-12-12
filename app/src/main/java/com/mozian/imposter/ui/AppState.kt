@@ -158,6 +158,23 @@ class AppState(val api: Api) {
 
     /** The owner's panel. The server decides this; the app only draws it. */
     var isAdmin by mutableStateOf(false)
+
+    /**
+     * The last answer the server gave about the two marks. A read that fails leaves them exactly as
+     * they were, so a network blip on the way in cannot hide the panel or the badge until the next
+     * sign-in; only a real answer - yes or no - changes them.
+     */
+    private val marks = ProfileMarks()
+
+    /** Reads the two marks out of a profile answer and shows them. A key that is not there is not a no. */
+    private fun applyMarks(p: JSONObject) {
+        marks.read(
+            if (p.has("admin")) p.optBoolean("admin", false) else null,
+            if (p.has("verified")) p.optBoolean("verified", false) else null
+        )
+        isAdmin = marks.isAdmin
+        verified = marks.isVerified
+    }
     var adminOpen by mutableStateOf(false)
     var adminResults by mutableStateOf<List<AdminPlayer>>(emptyList())
     var adminNote by mutableStateOf<String?>(null)
@@ -396,8 +413,7 @@ class AppState(val api: Api) {
 
     private fun applyProfile(p: JSONObject) {
         balance = p.optInt("balance", balance)
-        verified = p.optBoolean("verified", false)
-        isAdmin = p.optBoolean("admin", false)
+        applyMarks(p)
         myPlayerId = p.str("player_id") ?: myPlayerId
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
@@ -411,6 +427,35 @@ class AppState(val api: Api) {
             claimGift()
         }
     }
+
+    /**
+     * The first read of a session that was already on the phone when the app opened: the name, the
+     * photo, the balance and the two marks. The panel used to be missed here altogether, which is
+     * why it came back only after signing out and in again. A failed first read retries on its own
+     * instead of leaving the visit without the panel and the badge.
+     */
+    fun restoreProfile(attempts: Int = 3) {
+        scope.launch {
+            var wait = 1_500L
+            repeat(attempts) { i ->
+                val p = try { api.rpc("imp_profile", JSONObject()) } catch (_: Throwable) { null }
+                if (p != null) {
+                    p.str("display_name")?.takeIf { it.isNotBlank() }?.let { name = it }
+                    p.str("avatar")?.let { avatar = it }
+                    applyGender(p.str("gender"))
+                    email = api.email ?: email
+                    balance = p.optInt("balance", balance)
+                    myPlayerId = p.str("player_id") ?: myPlayerId
+                    applyMarks(p)
+                    return@launch
+                }
+                if (i < attempts - 1) { delay(wait); wait *= 3 }
+            }
+        }
+    }
+
+    /** A quiet re-read of the two marks, so a slow first read heals without signing out. */
+    fun refreshMarks() = quiet({ api.rpc("imp_profile", JSONObject()) }, { applyMarks(it) })
 
     /** A background refresh: no busy flag, no error banner, just the newest answer if it arrives. */
     private fun <T> quiet(block: () -> T, after: (T) -> Unit = {}) {
@@ -629,6 +674,7 @@ class AppState(val api: Api) {
     fun refreshProfile() = run({
         api.rpc("imp_profile", JSONObject())
     }, { p ->
+        applyMarks(p)
         myPlayerId = p.str("player_id") ?: myPlayerId
         balance = p.optInt("balance", balance)
         p.str("display_name")?.takeIf { it.isNotBlank() }?.let { name = it }
@@ -660,7 +706,7 @@ class AppState(val api: Api) {
         stopPolling()
         api.signOut()
         // signOut keeps the gender on the phone, so the sign-in screen keeps his voice
-        verified = false
+        marks.reset(); isAdmin = false; verified = false
         signedIn = false; state = null; rooms = emptyList(); applyGender(api.gender); screen = Screen.Auth
     }
 
@@ -680,7 +726,7 @@ class AppState(val api: Api) {
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
         friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
-        avatar = null; verified = false; applyGender(null); welcome = null
+        avatar = null; marks.reset(); isAdmin = false; verified = false; applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
     })
@@ -1171,4 +1217,24 @@ class AppState(val api: Api) {
         scope.launch { runCatching { api.rpc("imp_announcement_seen", JSONObject().put("p_id", a.id)) } }
     }
 
+}
+
+/**
+ * The two marks the server decides - the panel and the verification badge - kept apart from the
+ * screen so the rule can be tested on the JVM. A null read is "the server did not answer", which
+ * leaves the last answer in place; only a real yes or no changes it.
+ */
+class ProfileMarks {
+    private var admin: Boolean? = null
+    private var verified: Boolean? = null
+
+    val isAdmin: Boolean get() = admin == true
+    val isVerified: Boolean get() = verified == true
+
+    fun read(admin: Boolean?, verified: Boolean?) {
+        if (admin != null) this.admin = admin
+        if (verified != null) this.verified = verified
+    }
+
+    fun reset() { admin = null; verified = null }
 }

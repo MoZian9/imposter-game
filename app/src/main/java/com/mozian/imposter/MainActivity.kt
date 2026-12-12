@@ -196,14 +196,9 @@ private fun Root(
     }
     LaunchedEffect(Unit) {
         if (api.signedIn && api.configured) {
-            runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
-                app.name = it.str("display_name") ?: ""
-                app.avatar = it.str("avatar")
-                app.verified = it.optBoolean("verified", false)
-                app.applyGender(it.str("gender"))
-                app.email = api.email ?: ""
-                app.balance = it.optInt("balance", 100)
-            }
+            // One read fills the whole session, panel and badge included, and retries if the
+            // network is slow at the moment the app opens.
+            app.restoreProfile()
         }
         // 40 coins for each version he lands on, once: the server holds the grant, the app only asks.
         if (api.signedIn && api.configured) {
@@ -237,6 +232,8 @@ private fun Root(
                 app.loadInvites()
                 app.loadInviteOutcomes()
                 if (tick % 20 == 0) app.loadAnnouncement()
+                // the two marks are re-read now and then: a first read that failed heals on its own
+                if (tick % 40 == 0) app.refreshMarks()
                 // the server needs to know the game is open right now, so it can stay quiet and
                 // tell his friends he is here: one ping a minute is enough for both
                 if (tick++ % 40 == 0) runCatching { api.rpc("imp_ping", org.json.JSONObject()) }
