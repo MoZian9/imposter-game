@@ -259,6 +259,17 @@ private fun Root(
             // arrived yet and not a panel the server has not confirmed
             app.signedIn && app.identityLoading -> SplashPreview()
             // the read failed for good: say so instead of opening on a blank name
+            // the room door refused this build's version: the real screen, with the updater behind it
+            app.roomVersionBlocked -> com.mozian.imposter.ui.RoomVersionBlocked(
+                latest = app.roomBlockedLatest,
+                minimum = app.roomBlockedMinimum,
+                onUpdate = {
+                    app.closeRoomBlocked()
+                    app.showUpdateCard = true
+                    app.requestUpdateCheck()
+                },
+                onClose = { app.closeRoomBlocked() }
+            )
             app.signedIn && app.identityFailure == com.mozian.imposter.ui.ProfileFailure.Network ->
                 com.mozian.imposter.ui.IdentityRetryScreen(
                 onRetry = { app.retryIdentity() },

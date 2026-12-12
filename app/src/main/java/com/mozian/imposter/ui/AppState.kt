@@ -176,6 +176,17 @@ class AppState(val api: Api) {
         private set
 
     /**
+     * Set when the server refuses a room because this build is two published releases behind. The
+     * screen it opens names the two versions and offers the in-app updater - it is not a generic
+     * network error.
+     */
+    var roomVersionBlocked by mutableStateOf(false)
+    var roomBlockedLatest by mutableStateOf<String?>(null)
+    var roomBlockedMinimum by mutableStateOf<String?>(null)
+
+    fun closeRoomBlocked() { roomVersionBlocked = false }
+
+    /**
      * Which session the app is on. Every read carries the number it started with, so an answer that
      * arrives after signing out - or after another account signed in - is dropped instead of being
      * written onto the new account.
@@ -475,6 +486,12 @@ class AppState(val api: Api) {
         // a player must never read a code, a token or an HTTP status.
         if (e is ApiException) {
             android.util.Log.e("imposter", "api failed: ${e.code} ${e.key} ${failureToken(e)}")
+            if (RoomRefusal.isUpdateRequired(e.key)) {
+                // the door refused the version, not the player: say exactly that, and offer the
+                // updater the game already has
+                roomVersionBlocked = true
+                return
+            }
             error = arabicError(e.key)
         } else {
             android.util.Log.e("imposter", "call failed ${failureToken(e)}", e)
@@ -882,9 +899,10 @@ class AppState(val api: Api) {
     fun createRoom(roomName: String, mode: String, seconds: Int, password: String?, isPublic: Boolean,
                    maxPlayers: Int = 12, imposterCount: Int = 1,
                    categories: List<String> = emptyList()) = run({
-        api.rpc("imp_create_room", JSONObject()
+        api.rpc("imp_create_room_v", JSONObject()
             .put("p_name", roomName.ifBlank { "روم" })
             .put("p_mode", mode)
+            .put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE)
             .put("p_round_seconds", seconds)
             .put("p_password", password ?: JSONObject.NULL)
             .put("p_is_public", isPublic)
@@ -899,9 +917,10 @@ class AppState(val api: Api) {
     })
 
     fun joinRoom(code: String, password: String?) = run({
-        val r = api.rpc("imp_join_room", JSONObject()
+        val r = api.rpc("imp_join_room_v", JSONObject()
             .put("p_code", code.trim().uppercase())
-            .put("p_password", password ?: JSONObject.NULL))
+            .put("p_password", password ?: JSONObject.NULL)
+            .put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
         // a wrong room password comes back as an answer so the server can count the try
         if (r.optString("error") == "wrong_password") throw ApiException(400, "wrong_password")
         r
@@ -981,7 +1000,8 @@ class AppState(val api: Api) {
     }, { invites = it })
 
     fun answerInvite(id: Long, accept: Boolean) = run({
-        api.rpc("imp_invite_answer", JSONObject().put("p_id", id).put("p_accept", accept))
+        api.rpc("imp_invite_answer_v", JSONObject().put("p_id", id).put("p_accept", accept)
+            .put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
     }, { r ->
         invites = invites.filter { it.id != id }
         if (accept) {
@@ -1383,6 +1403,11 @@ object IdentityGate {
  * real amount. "Already paid" and a lost answer both stay silent - the coins are not lost, the
  * server has the row.
  */
+/** What a refused room entry means, kept where it can be tested without a phone. */
+object RoomRefusal {
+    fun isUpdateRequired(key: String): Boolean = key == "update_required"
+}
+
 object RewardNoticeRule {
     /**
      * Whether the update reward is worth one message. Paid, it is. Already paid, it is only worth it

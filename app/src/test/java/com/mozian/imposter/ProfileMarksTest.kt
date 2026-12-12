@@ -6,6 +6,7 @@ import com.mozian.imposter.ui.ProfileFailure
 import com.mozian.imposter.ui.SessionGen
 import com.mozian.imposter.ui.ProfileMarks
 import com.mozian.imposter.ui.RewardNoticeRule
+import com.mozian.imposter.ui.RoomRefusal
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -191,5 +192,16 @@ class RewardNoticeRuleTest {
     @Test
     fun aZeroAmountIsNeverAnnounced() {
         assertFalse(RewardNoticeRule.announce(paid = true, alreadyPaid = false, coins = 0, shownForThisVersion = false))
+    }
+}
+
+/** A refused room entry is its own thing, not a network error. */
+class RoomRefusalTest {
+    @Test
+    fun onlyUpdateRequiredOpensTheVersionScreen() {
+        assertTrue(RoomRefusal.isUpdateRequired("update_required"))
+        assertFalse(RoomRefusal.isUpdateRequired("room_full"))
+        assertFalse(RoomRefusal.isUpdateRequired("bad_password"))
+        assertFalse(RoomRefusal.isUpdateRequired(""))
     }
 }
