@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -41,8 +44,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.Close
 
 /**
  * Settings, as a short list of sections rather than one long page. Each row opens its own screen;
@@ -256,9 +263,7 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         RowSpacer(8)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf("male" to "ولد", "female" to "بنت").forEach { (k, label) ->
-                Box(modifier = Modifier.clickable { gender = k }) {
-                    Pill(label, if (gender == k) Palette.Gold else Palette.TextDim)
-                }
+                GenderChip(label, gender == k) { gender = k }
             }
         }
         RowSpacer(18)
@@ -370,11 +375,52 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
 /** One way into the account, with a tick when it is already set up. */
 @Composable
 private fun MethodRow(label: String, on: Boolean) {
+    // A real icon, not a typed tick or dash: a character sits on the baseline, hugs the word and
+    // in an RTL row it can even be mirrored. The circle says "linked" from across the screen.
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (on) "✓" else "—", color = if (on) Palette.Mint else Palette.TextDim,
-            style = MaterialTheme.typography.titleMedium)
-        RowSpacer(8)
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
+        Icon(
+            imageVector = if (on) Icons.Filled.CheckCircle
+            else Icons.Filled.Close,
+            contentDescription = if (on) "مربوط" else "مش مربوط",
+            tint = if (on) Palette.Mint else Palette.TextDim,
+            modifier = Modifier.size(if (on) 22.dp else 19.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge,
+            color = if (on) Palette.Text else Palette.TextDim)
+    }
+}
+
+/**
+ * One of the two answers for "النوع". The chosen one is the app's own yellow, filled, with a tick
+ * and dark text: at a glance there is exactly one selected, and it is the same yellow as the ring
+ * around the avatar so it reads as "this is you".
+ */
+@Composable
+private fun GenderChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) Palette.Gold else Palette.Surface)
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Palette.BgDeep,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(
+            label,
+            color = if (selected) Palette.BgDeep else Palette.TextDim,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Black else FontWeight.Medium
+        )
     }
 }
 

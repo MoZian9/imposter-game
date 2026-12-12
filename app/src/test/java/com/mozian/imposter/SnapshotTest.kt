@@ -439,6 +439,26 @@ class SnapshotTest {
     }
 
     @Test
+    fun settingsAccountMale() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        a.applyGender("male")
+        a.settingsStartPage = "account"
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewMethods = listOf("email")) }
+    }
+
+    @Test
+    fun settingsAccountFemale() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        a.applyGender("female")
+        a.settingsStartPage = "account"
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewMethods = listOf("email")) }
+    }
+
+    @Test
     fun settingsTerms() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
