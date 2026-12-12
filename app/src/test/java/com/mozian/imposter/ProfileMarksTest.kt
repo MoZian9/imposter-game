@@ -1,6 +1,9 @@
 package com.mozian.imposter
 
+import com.mozian.imposter.ui.IdentityGate
 import com.mozian.imposter.ui.ProfileBoot
+import com.mozian.imposter.ui.ProfileFailure
+import com.mozian.imposter.ui.SessionGen
 import com.mozian.imposter.ui.ProfileMarks
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
@@ -110,5 +113,54 @@ class ProfileBootTest {
         assertTrue(got == null)
         assertTrue(marks.isAdmin)                // nothing cleared by a failed boot
         assertTrue(marks.isVerified)
+    }
+}
+
+/**
+ * The startup regression he described on 12 December: the correct name on the screen while the
+ * panel and the badge are gone. The gate must not open on a cached name, and an answer from an old
+ * session must never be written onto a new one.
+ */
+class IdentityGateTest {
+
+    @Test
+    fun aCachedNameAloneDoesNotOpenTheGame() {
+        // the phone knows the name, the server has not answered yet: stay on the launch screen
+        assertTrue(IdentityGate.mustWait(answered = false, cachedName = "Zian"))
+    }
+
+    @Test
+    fun aCachedNameWithNoNameAtAllStillWaits() {
+        assertTrue(IdentityGate.mustWait(answered = false, cachedName = null))
+    }
+
+    @Test
+    fun aConfirmedAnswerOpensIt() {
+        assertFalse(IdentityGate.mustWait(answered = true, cachedName = "Zian"))
+        assertFalse(IdentityGate.mustWait(answered = true, cachedName = null))
+    }
+
+    @Test
+    fun anOldAnswerIsDroppedAfterAnAccountSwitch() {
+        val sessions = SessionGen()
+        val genForAccountA = sessions.current
+        sessions.next()                                  // sign out, sign in as B
+        assertFalse(sessions.accepts(genForAccountA, signedIn = true))
+        assertTrue(sessions.accepts(sessions.current, signedIn = true))
+    }
+
+    @Test
+    fun aSignedOutAppAcceptsNothing() {
+        val sessions = SessionGen()
+        assertFalse(sessions.accepts(sessions.current, signedIn = false))
+    }
+
+    @Test
+    fun aDeadSessionIsNotRetriedAndANetworkMomentIs() {
+        assertTrue(ProfileBoot.failureFor(401, "not_authenticated") == ProfileFailure.Session)
+        assertTrue(ProfileBoot.failureFor(401, "http_401") == ProfileFailure.Session)
+        assertTrue(ProfileBoot.failureFor(200, "not_authenticated") == ProfileFailure.Session)
+        assertTrue(ProfileBoot.failureFor(500, "server_error") == ProfileFailure.Network)
+        assertTrue(ProfileBoot.failureFor(0, "") == ProfileFailure.Network)
     }
 }

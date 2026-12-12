@@ -422,7 +422,15 @@ class SnapshotTest {
     /** The read failed for good: the app says so instead of opening on a blank name. */
     @Test
     fun identityRetry() = paparazzi.snapshot {
-        Shot { com.mozian.imposter.ui.IdentityRetryScreen(onRetry = {}, onSignOut = {}) }
+        Shot { com.mozian.imposter.ui.IdentityRetryScreen(
+            com.mozian.imposter.ui.ProfileFailure.Network, onRetry = {}, onSignOut = {}) }
+    }
+
+    /** The other failure: the session itself is gone, so there is nothing to retry. */
+    @Test
+    fun identitySessionExpired() = paparazzi.snapshot {
+        Shot { com.mozian.imposter.ui.IdentityRetryScreen(
+            com.mozian.imposter.ui.ProfileFailure.Session, onRetry = {}, onSignOut = {}) }
     }
 
     /** A session that was already on the phone: the panel row and the badge, with no sign-in again. */

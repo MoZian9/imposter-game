@@ -267,7 +267,8 @@ private fun Root(
             // arrived yet and not a panel the server has not confirmed
             app.signedIn && app.identityLoading -> SplashPreview()
             // the read failed for good: say so instead of opening on a blank name
-            app.signedIn && app.identityFailed -> com.mozian.imposter.ui.IdentityRetryScreen(
+            app.signedIn && app.identityFailure != null -> com.mozian.imposter.ui.IdentityRetryScreen(
+                failure = app.identityFailure!!,
                 onRetry = { app.retryIdentity() },
                 onSignOut = { app.signOut(); app.screen = Screen.Auth }
             )

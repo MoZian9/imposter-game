@@ -167,8 +167,11 @@ class AppState(val api: Api) {
     var identityLoading by mutableStateOf(false)
         private set
 
-    /** The session whose identity could not be read even after the retries: the app asks, not guesses. */
-    var identityFailed by mutableStateOf(false)
+    /**
+     * Why the identity could not be read, when it could not: a dead session is not the same as a
+     * bad network, and the app says which one it is instead of guessing.
+     */
+    var identityFailure by mutableStateOf<ProfileFailure?>(null)
         private set
 
     /**
@@ -176,7 +179,8 @@ class AppState(val api: Api) {
      * arrives after signing out - or after another account signed in - is dropped instead of being
      * written onto the new account.
      */
-    private var sessionGen = 0
+    private val sessions = SessionGen()
+    private var lastFailure: ProfileFailure? = null
 
     /**
      * The last answer the server gave about the two marks. A read that fails leaves them exactly as
@@ -469,37 +473,48 @@ class AppState(val api: Api) {
      */
     fun restoreProfile(attempts: Int = ProfileBoot.ATTEMPTS) {
         if (identityLoading) return
-        val gen = sessionGen
+        val gen = sessions.current
         identityLoading = true
-        identityFailed = false
+        identityFailure = null
         scope.launch {
-            fun stillMine() = gen == sessionGen && api.signedIn
+            fun mine() = sessions.accepts(gen, api.signedIn)
+            var answered = false
             val first = readProfileOnce()
-            if (first != null) {
-                if (stillMine()) { applyIdentity(first); identityLoading = false; identityFailed = false }
-                return@launch
+            if (first != null && mine()) { applyIdentity(first); answered = true }
+            // A dead session is not retried: no number of tries brings a refresh token back.
+            val deadSession = lastFailure == ProfileFailure.Session
+            if (!answered && !deadSession) {
+                val later = ProfileBoot.firstAnswer(attempts) { readProfileOnce() }
+                if (later != null && mine()) { applyIdentity(later); answered = true }
             }
-            // No answer yet. If the phone already knows this player's name, open on it and let the
-            // marks catch up; if it knows nothing, stay on the logo rather than look like a new
-            // player while the retries run.
-            if (name.isNotBlank()) identityLoading = false
-            val later = ProfileBoot.firstAnswer(attempts) { readProfileOnce() }
-            if (!stillMine()) return@launch
-            if (later != null) applyIdentity(later) else if (name.isBlank()) identityFailed = true
-            identityLoading = false
+            if (!mine()) return@launch
+            identityFailure = when {
+                answered -> null
+                deadSession || lastFailure == ProfileFailure.Session -> ProfileFailure.Session
+                else -> ProfileFailure.Network
+            }
+            // The gate opens on a real answer and on nothing else. A cached name is not an answer:
+            // the name and the two marks come from the same reply, so showing the name alone is
+            // exactly the "my name is right but the panel is gone" state he reported.
+            identityLoading = IdentityGate.mustWait(answered)
         }
     }
 
     /** The retry the player asks for himself when the read failed. */
     fun retryIdentity() { if (!identityLoading) restoreProfile() }
 
-    private fun readProfileOnce(): JSONObject? =
-        try { api.rpc("imp_profile", JSONObject()) } catch (_: Throwable) { null }
+    private fun readProfileOnce(): JSONObject? = try {
+        lastFailure = null
+        api.rpc("imp_profile", JSONObject())
+    } catch (e: Throwable) {
+        lastFailure = if (e is ApiException) ProfileBoot.failureFor(e.code, e.key) else ProfileFailure.Network
+        null
+    }
 
     /** A quiet re-read of the two marks, so a slow first read heals without signing out. */
     fun refreshMarks() {
-        val gen = sessionGen
-        quiet({ api.rpc("imp_profile", JSONObject()) }, { if (gen == sessionGen && api.signedIn) applyMarks(it) })
+        val gen = sessions.current
+        quiet({ api.rpc("imp_profile", JSONObject()) }, { if (sessions.accepts(gen, api.signedIn)) applyMarks(it) })
     }
 
     /** A background refresh: no busy flag, no error banner, just the newest answer if it arrives. */
@@ -752,7 +767,7 @@ class AppState(val api: Api) {
         api.signOut()
         // signOut keeps the gender on the phone, so the sign-in screen keeps his voice
         marks.reset(); isAdmin = false; verified = false
-        sessionGen++; identityLoading = false; identityFailed = false
+        sessions.next(); identityLoading = false; identityFailure = null
         signedIn = false; state = null; rooms = emptyList(); applyGender(api.gender); screen = Screen.Auth
     }
 
@@ -772,7 +787,7 @@ class AppState(val api: Api) {
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
         friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
-        avatar = null; marks.reset(); isAdmin = false; verified = false; sessionGen++; applyGender(null); welcome = null
+        avatar = null; marks.reset(); isAdmin = false; verified = false; sessions.next(); applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
     })
@@ -1270,6 +1285,32 @@ class AppState(val api: Api) {
  * screen so the rule can be tested on the JVM. A null read is "the server did not answer", which
  * leaves the last answer in place; only a real yes or no changes it.
  */
+/** What a failed profile read was: a network moment worth retrying, or a session that is gone. */
+enum class ProfileFailure { Network, Session }
+
+/**
+ * Which session a read belongs to. Every read carries the number it started with, so an answer that
+ * arrives after signing out - or after another account signed in - is dropped instead of being
+ * written onto the new account.
+ */
+class SessionGen {
+    var current = 0
+        private set
+
+    fun next(): Int = ++current
+
+    fun accepts(gen: Int, signedIn: Boolean): Boolean = gen == current && signedIn
+}
+
+/**
+ * The launch gate for a session that was already on the phone. It opens on a confirmed profile
+ * answer, never on a cached name: the name and the two marks arrive together, so a name without
+ * them is the broken state the owner reported on 12 December, not a reason to show the game.
+ */
+object IdentityGate {
+    fun mustWait(answered: Boolean, cachedName: String? = null): Boolean = !answered
+}
+
 class ProfileMarks {
     private var admin: Boolean? = null
     private var verified: Boolean? = null
@@ -1292,6 +1333,11 @@ class ProfileMarks {
  */
 object ProfileBoot {
     const val ATTEMPTS = 3
+    private val SESSION_KEYS = setOf("not_authenticated", "JWT expired", "invalid_token", "PGRST301", "http_401")
+
+    /** A 401 or a "no session" answer is final; anything else is worth another try. */
+    fun failureFor(code: Int, key: String): ProfileFailure =
+        if (code == 401 || key in SESSION_KEYS) ProfileFailure.Session else ProfileFailure.Network
     private val WAITS_MS = listOf(1_500L, 4_500L)
 
     suspend fun <T : Any> firstAnswer(
