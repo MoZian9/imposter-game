@@ -71,7 +71,7 @@ fun AdminScreen(app: AppState, preview: Boolean = false, onBack: () -> Unit) {
     var page by remember { mutableStateOf<AdminPage?>(null) }
     when (val p = page) {
         null -> AdminHome(app, preview) { page = it } 
-        AdminPage.Coins -> AdminCoins(app, preview) { page = null }
+        AdminPage.Coins -> AdminCoins(app, preview, back = { page = null })
         AdminPage.Announce -> AdminAnnounce(app, preview) { page = null }
         AdminPage.Verify -> AdminVerify(app, preview, back = { page = null })
         AdminPage.Log -> AdminLog(app, preview) { page = null }
@@ -152,8 +152,9 @@ private fun AdminSearch(app: AppState, preview: Boolean, onPick: (AdminPlayer) -
 
 /** Coins: a player, an amount, a reason, and the balance before and after on the confirm card. */
 @Composable
-private fun AdminCoins(app: AppState, preview: Boolean, back: () -> Unit) {
-    var picked by remember { mutableStateOf<AdminPlayer?>(null) }
+private fun AdminCoins(app: AppState, preview: Boolean, back: () -> Unit,
+                       startPicked: AdminPlayer? = null) {
+    var picked by remember { mutableStateOf(startPicked) }
     var amount by remember { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
@@ -183,9 +184,9 @@ private fun AdminCoins(app: AppState, preview: Boolean, back: () -> Unit) {
             RowSpacer(14)
             Field(amount, { amount = it.filter { c -> c.isDigit() || c == '-' } }, "المبلغ (بالسالب للخصم)")
             RowSpacer(10)
-            Field(reason, { reason = it }, "السبب (إلزامي)")
+            Field(reason, { reason = it }, "السبب (اختياري)")
             RowSpacer(14)
-            PrimaryButton("راجع وابعت", enabled = AdminRules.canSubmit(value, reason),
+            PrimaryButton("راجع وابعت", enabled = AdminRules.canSubmit(value),
                 color = Palette.Gold) { confirm = true }
             RowSpacer(8)
             GhostButton("غيّر اللاعب") { picked = null; amount = ""; reason = "" }
@@ -203,9 +204,8 @@ private fun AdminCoins(app: AppState, preview: Boolean, back: () -> Unit) {
             lines = listOf(
                 "اللاعب: \u2068${picked!!.name}\u2069",
                 "الرصيد قبل: ${arabicNum(picked!!.balance)}",
-                "الرصيد بعد: ${arabicNum(after)}",
-                "السبب: ${reason.trim()}"
-            ),
+                "الرصيد بعد: ${arabicNum(after)}"
+            ) + if (reason.trim().isEmpty()) emptyList() else listOf("السبب: ${reason.trim()}"),
             enabled = AdminRules.allowed(picked!!.balance, value),
             danger = AdminRules.danger(value),
             warning = if (!AdminRules.allowed(picked!!.balance, value)) "الرصيد ما ينفعش ينزل تحت الصفر." else null,
@@ -274,11 +274,11 @@ private fun AdminVerify(app: AppState, preview: Boolean, back: () -> Unit,
             }
             Text(p.playerId ?: "—", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(12)
-            Field(reason, { reason = it }, "السبب (إلزامي)")
+            Field(reason, { reason = it }, "السبب (اختياري)")
             RowSpacer(12)
             PrimaryButton(
                 if (p.verified) "شيل العلامة" else "علّم الحساب",
-                enabled = reason.trim().isNotEmpty(),
+                enabled = true,
                 color = if (p.verified) Palette.CrimsonDeep else Palette.Gold,
                 contentColor = if (p.verified) Palette.Text else Palette.BgDeep
             ) {
@@ -431,6 +431,10 @@ fun AdminVerifyPreview(app: AppState, player: AdminPlayer, reason: String) =
 @Composable
 fun AdminAnnouncePreview(app: AppState) = AdminAnnounce(app, preview = true) { }
 
+@Composable
+fun AdminCoinsPreview(app: AppState, player: AdminPlayer) =
+    AdminCoins(app, preview = true, back = {}, startPicked = player)
+
 /**
  * The rules the panel checks before it lets a coin action go, kept apart from the screen so they can
  * be tested on the JVM. The server checks the same three things again; this side only keeps the
@@ -438,7 +442,8 @@ fun AdminAnnouncePreview(app: AppState) = AdminAnnounce(app, preview = true) { }
  */
 object AdminRules {
     fun amount(text: String): Int = text.trim().toIntOrNull() ?: 0
-    fun canSubmit(amount: Int, reason: String): Boolean = amount != 0 && reason.trim().isNotEmpty()
+    /** The reason is a note the admin may leave empty; only the amount has to be a real change. */
+    fun canSubmit(amount: Int): Boolean = amount != 0
     fun after(balance: Int, amount: Int): Int = balance + amount
     fun allowed(balance: Int, amount: Int): Boolean = after(balance, amount) >= 0
     fun danger(amount: Int): Boolean = amount < 0

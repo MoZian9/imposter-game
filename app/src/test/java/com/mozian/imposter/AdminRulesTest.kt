@@ -22,16 +22,15 @@ class AdminRulesTest {
 
     @Test
     fun aZeroAmountIsNeverSent() {
-        assertFalse(AdminRules.canSubmit(0, "سبب"))
-        assertFalse(AdminRules.canSubmit(0, ""))
+        assertFalse(AdminRules.canSubmit(0))
     }
 
     @Test
-    fun theReasonIsMandatoryAndIsTrimmed() {
-        assertFalse(AdminRules.canSubmit(50, ""))
-        assertFalse(AdminRules.canSubmit(50, "   "))
-        assertTrue(AdminRules.canSubmit(50, "مكافأة"))
-        assertTrue(AdminRules.canSubmit(-20, "تصحيح"))
+    fun theReasonIsOptional() {
+        // the owner changed this on 12 December: an action goes through with no reason at all, and
+        // the log keeps a null reason. Only the amount has to be a real change.
+        assertTrue(AdminRules.canSubmit(50))
+        assertTrue(AdminRules.canSubmit(-20))
     }
 
     @Test

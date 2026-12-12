@@ -70,6 +70,7 @@ import com.mozian.imposter.ui.AdminLogPreview
 import com.mozian.imposter.ui.AdminSearchPreview
 import com.mozian.imposter.ui.AdminVerifyPreview
 import com.mozian.imposter.ui.AdminAnnouncePreview
+import com.mozian.imposter.ui.AdminCoinsPreview
 import com.mozian.imposter.ui.AnnouncementGate
 import com.mozian.imposter.ui.RevealChipPreview
 import com.mozian.imposter.ui.VerifiedBadge
@@ -883,7 +884,7 @@ class SnapshotTest {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 AdminConfirmPreview(
                     title = "تزويد ٥٠",
-                    lines = listOf("اللاعب: \u20688imbo\u2069", "الرصيد قبل: ١٣٦٠", "الرصيد بعد: ١٤١٠", "السبب: مكافأة أسبوع"),
+                    lines = listOf("اللاعب: \u20688imbo\u2069", "الرصيد قبل: ١٣٦٠", "الرصيد بعد: ١٤١٠"),
                     enabled = true, warning = null
                 )
             }
@@ -896,7 +897,7 @@ class SnapshotTest {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 AdminConfirmPreview(
                     title = "خصم ٢٠",
-                    lines = listOf("اللاعب: \u2068Zian29\u2069", "الرصيد قبل: ٣٢٠", "الرصيد بعد: ٣٠٠", "السبب: تصحيح"),
+                    lines = listOf("اللاعب: \u2068Zian29\u2069", "الرصيد قبل: ٣٢٠", "الرصيد بعد: ٣٠٠"),
                     enabled = true, warning = null, danger = true
                 )
             }
@@ -915,6 +916,13 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { adminApp(ctx) }
         Shot { AdminAnnouncePreview(a) }
+    }
+
+    @Test
+    fun adminCoinsPage() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { adminApp(ctx) }
+        Shot { AdminCoinsPreview(a, AdminPlayer("u1", "8imbo", "100809", 1360, true)) }
     }
 
     @Test
