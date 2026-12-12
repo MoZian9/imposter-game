@@ -405,6 +405,50 @@ class SnapshotTest {
         }
     }
 
+    /**
+     * While a saved session is being read: the launch screen, no name and no panel. A fresh state
+     * must not claim to be an admin, and must not show «لاعب» in the place of his name.
+     */
+    @Test
+    fun identityLoadingSplash() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx).apply { name = "" } }
+        org.junit.Assert.assertFalse(a.isAdmin)
+        org.junit.Assert.assertFalse(a.verified)
+        org.junit.Assert.assertFalse(a.identityLoading)
+        Shot { com.mozian.imposter.ui.SplashPreview() }
+    }
+
+    /** A session that was already on the phone: the panel row and the badge, with no sign-in again. */
+    @Test
+    fun restoredAdminSettings() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian" } }
+        Shot { ArabicApp { SettingsScreen(a, onDone = {}, preview = true) } }
+    }
+
+    @Test
+    fun restoredAdminHome() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx).apply { isAdmin = true; verified = true; name = "Zian" } }
+        Shot { HomeScreen(a) }
+    }
+
+    /** The same two screens for an ordinary account: no row, no badge, nothing greyed out. */
+    @Test
+    fun ordinaryAccountSettings() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29" } }
+        Shot { ArabicApp { SettingsScreen(a, onDone = {}, preview = true) } }
+    }
+
+    @Test
+    fun ordinaryAccountHome() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx).apply { isAdmin = false; verified = false; name = "Zian29" } }
+        Shot { HomeScreen(a) }
+    }
+
     @Test
     fun settingsSubPageRtl() = paparazzi.snapshot {
         val ctx = LocalContext.current

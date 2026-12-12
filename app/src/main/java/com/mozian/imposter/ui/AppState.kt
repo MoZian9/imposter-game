@@ -160,6 +160,14 @@ class AppState(val api: Api) {
     var isAdmin by mutableStateOf(false)
 
     /**
+     * True while a session that was already on the phone is being read for the first time. The home
+     * screen is not shown during that window: a name that has not arrived yet is not the player, and
+     * the panel must not appear before the server has said who he is.
+     */
+    var identityLoading by mutableStateOf(false)
+        private set
+
+    /**
      * The last answer the server gave about the two marks. A read that fails leaves them exactly as
      * they were, so a network blip on the way in cannot hide the panel or the badge until the next
      * sign-in; only a real answer - yes or no - changes them.
@@ -411,17 +419,31 @@ class AppState(val api: Api) {
         }
     }
 
+    /**
+     * One profile answer, applied in one go. The name, the player id, the photo, the balance and the
+     * two marks all come from the same reply, so the screen can never show a name from one answer
+     * next to a panel or a badge from another.
+     */
+    private fun applyIdentity(p: JSONObject) {
+        val newName = p.str("display_name").orEmpty()
+        val newPlayerId = p.str("player_id")
+        val newAvatar = p.str("avatar")
+        val newBalance = p.optInt("balance", balance)
+        applyMarks(p)                       // verified + admin, from this same reply
+        if (newName.isNotBlank()) name = newName
+        if (!newPlayerId.isNullOrBlank()) myPlayerId = newPlayerId
+        newAvatar?.let { avatar = it }
+        applyGender(p.str("gender"))
+        balance = newBalance
+        email = api.email ?: email
+    }
+
     private fun applyProfile(p: JSONObject) {
-        balance = p.optInt("balance", balance)
-        applyMarks(p)
-        myPlayerId = p.str("player_id") ?: myPlayerId
+        applyIdentity(p)
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
             screen = Screen.Settings
         } else {
-            name = n
-            avatar = p.str("avatar")
-            applyGender(p.str("gender"))
             homeOrRoom()
             claimWelcomeQuietly()
             claimGift()
@@ -434,25 +456,23 @@ class AppState(val api: Api) {
      * why it came back only after signing out and in again. A failed first read retries on its own
      * instead of leaving the visit without the panel and the badge.
      */
-    fun restoreProfile(attempts: Int = 3) {
+    fun restoreProfile(attempts: Int = ProfileBoot.ATTEMPTS) {
+        if (identityLoading) return
+        identityLoading = true
         scope.launch {
-            var wait = 1_500L
-            repeat(attempts) { i ->
-                val p = try { api.rpc("imp_profile", JSONObject()) } catch (_: Throwable) { null }
-                if (p != null) {
-                    p.str("display_name")?.takeIf { it.isNotBlank() }?.let { name = it }
-                    p.str("avatar")?.let { avatar = it }
-                    applyGender(p.str("gender"))
-                    email = api.email ?: email
-                    balance = p.optInt("balance", balance)
-                    myPlayerId = p.str("player_id") ?: myPlayerId
-                    applyMarks(p)
-                    return@launch
-                }
-                if (i < attempts - 1) { delay(wait); wait *= 3 }
-            }
+            val first = readProfileOnce()
+            if (first != null) { applyIdentity(first); identityLoading = false; return@launch }
+            // No answer yet. If the phone already knows this player's name, open on it and let the
+            // marks catch up; if it knows nothing, stay on the logo rather than look like a new
+            // player while the retries run.
+            if (name.isNotBlank()) identityLoading = false
+            ProfileBoot.firstAnswer(attempts) { readProfileOnce() }?.let { applyIdentity(it) }
+            identityLoading = false
         }
     }
+
+    private fun readProfileOnce(): JSONObject? =
+        try { api.rpc("imp_profile", JSONObject()) } catch (_: Throwable) { null }
 
     /** A quiet re-read of the two marks, so a slow first read heals without signing out. */
     fun refreshMarks() = quiet({ api.rpc("imp_profile", JSONObject()) }, { applyMarks(it) })
@@ -1237,4 +1257,28 @@ class ProfileMarks {
     }
 
     fun reset() { admin = null; verified = null }
+}
+
+/**
+ * The read the app makes when it opens on a session that was already on the phone. It tries a few
+ * times before giving up: the panel and the badge used to be lost for the whole visit because the
+ * one silent attempt at that moment failed, and signing out and in again was the only cure.
+ */
+object ProfileBoot {
+    const val ATTEMPTS = 3
+    private val WAITS_MS = listOf(1_500L, 4_500L)
+
+    suspend fun <T : Any> firstAnswer(
+        attempts: Int = ATTEMPTS,
+        waitsMs: List<Long> = WAITS_MS,
+        wait: suspend (Long) -> Unit = { delay(it) },
+        read: suspend () -> T?
+    ): T? {
+        for (i in 0 until attempts) {
+            val answer = read()
+            if (answer != null) return answer
+            if (i < attempts - 1) wait(waitsMs.getOrElse(i) { waitsMs.lastOrNull() ?: 0L })
+        }
+        return null
+    }
 }

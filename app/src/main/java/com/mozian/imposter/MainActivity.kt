@@ -263,6 +263,9 @@ private fun Root(
             if (!booting) UpdateGate(app)
         when {
             booting -> SplashPreview()
+            // a session already on the phone is being read: the logo, not a name that has not
+            // arrived yet and not a panel the server has not confirmed
+            app.signedIn && app.identityLoading -> SplashPreview()
             !api.configured -> SplashPreview()
             else -> when (val s = app.screen) {
                 is Screen.Auth -> AuthScreen(app)

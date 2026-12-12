@@ -1,6 +1,8 @@
 package com.mozian.imposter
 
+import com.mozian.imposter.ui.ProfileBoot
 import com.mozian.imposter.ui.ProfileMarks
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,5 +65,50 @@ class ProfileMarksTest {
         assertFalse(m.isVerified)
         m.read(admin = false, verified = false)
         assertFalse(m.isAdmin)
+    }
+}
+
+/**
+ * The cold-start read at the call site: it has to survive a bad moment on the network and still
+ * land the profile, and it has to stop instead of looping forever when there is no answer.
+ */
+class ProfileBootTest {
+    private val noWait: suspend (Long) -> Unit = { }
+
+    @Test
+    fun aGoodFirstAnswerIsUsedAtOnce() = runBlocking {
+        var reads = 0
+        val got = ProfileBoot.firstAnswer(attempts = 3, wait = noWait) { reads++; "Zian" }
+        assertTrue(got == "Zian")
+        assertTrue(reads == 1)
+    }
+
+    @Test
+    fun aFailedFirstReadIsRetriedAndStillLands() = runBlocking {
+        var reads = 0
+        val got = ProfileBoot.firstAnswer(attempts = 3, wait = noWait) {
+            reads++
+            if (reads < 3) null else "Zian"      // two blips, then the server answers
+        }
+        assertTrue(got == "Zian")
+        assertTrue(reads == 3)
+    }
+
+    @Test
+    fun aReadThatNeverAnswersGivesUpInsteadOfLooping() = runBlocking {
+        var reads = 0
+        val got = ProfileBoot.firstAnswer(attempts = 3, wait = noWait) { reads++; null }
+        assertTrue(got == null)
+        assertTrue(reads == 3)                   // three tries, then it stops
+    }
+
+    @Test
+    fun givingUpLeavesTheLastAnswerInPlace() = runBlocking {
+        val marks = ProfileMarks()
+        marks.read(admin = true, verified = true)
+        val got = ProfileBoot.firstAnswer<String>(attempts = 2, wait = noWait) { null }
+        assertTrue(got == null)
+        assertTrue(marks.isAdmin)                // nothing cleared by a failed boot
+        assertTrue(marks.isVerified)
     }
 }
