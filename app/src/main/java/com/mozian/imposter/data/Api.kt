@@ -240,6 +240,15 @@ class Api(private val ctx: Context) {
         save(access, sub, mail, refresh)
     }
 
+    /**
+     * The account is gone for good, so nothing on this phone may still open it: the fingerprint
+     * copy is dropped and the switch goes back to off. Signing out is different and keeps it - that
+     * is the whole point of the fingerprint.
+     */
+    fun forgetBiometric() {
+        runCatching { Biometric.setEnabled(ctx, false) }
+    }
+
     fun signOut() {
         sessionLost = false
         save(null, null, null, null)

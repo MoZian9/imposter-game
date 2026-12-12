@@ -65,9 +65,16 @@ fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Bool
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Wordmark(210) }
             RowSpacer(10)
-            // His own line, character for character as he wrote it
-            Text("Who Is The Imposter? \uD83D\uDD75\uD83C\uDFFB\u200D\u2642", style = MaterialTheme.typography.bodyLarge,
-                color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // His own line, character for character as he wrote it. English, so it is laid out left
+            // to right on purpose: inside the Arabic app the question mark otherwise jumps to the
+            // front of the sentence.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr
+            ) {
+                Text("Who Is The Imposter? \uD83D\uDD75\uD83C\uDFFB\u200D\u2642", style = MaterialTheme.typography.bodyLarge,
+                    color = Palette.TextDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
             if (app.accountDeleted) {
                 RowSpacer(14)
                 Box(
@@ -124,7 +131,10 @@ fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Bool
             // Only on a phone that has a fingerprint or face enrolled, and only when a session was
             // saved behind the Keystore key. Otherwise the button does not exist at all.
             val bioActivity = ctx as? androidx.fragment.app.FragmentActivity
-            if (email.isNotBlank() && (previewBiometric || (bioActivity != null && app.biometricReady(ctx)))) {
+            // Two conditions, both about this phone: the player turned the fingerprint on inside
+            // the settings, and a session is actually stored to unlock. Anything less and the
+            // button is not on this screen at all.
+            if (previewBiometric || (bioActivity != null && app.biometricReady(ctx))) {
                 GhostButton("الدخول بالبصمة") { if (bioActivity != null) app.biometricSignIn(bioActivity) }
                 RowSpacer(10)
             }

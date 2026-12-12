@@ -315,13 +315,31 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         // The fingerprint is a way in, not a privacy choice, so it lives here and only on a phone
         // that actually has one enrolled. Turning it on stores the session behind the Keystore.
         val bioCtx = LocalContext.current
-        var bioOn by remember { mutableStateOf(com.mozian.imposter.data.Biometric.usable(bioCtx)) }
+        // the player's own choice, read back from the phone: off stays off after a restart
+        var bioOn by remember { mutableStateOf(com.mozian.imposter.data.Biometric.enabled(bioCtx)) }
+        var bioNote by remember { mutableStateOf<String?>(null) }
         if (com.mozian.imposter.data.Biometric.supported(bioCtx)) {
             SwitchRow("الدخول بالبصمة", bioOn,
                 subtitle = "تفتح اللعبة ببصمة إيدك بدل ما تكتب الباسورد كل مرة.") { on ->
-                if (on) com.mozian.imposter.data.Biometric.remember(bioCtx, app.api.savedRefreshToken)
-                else com.mozian.imposter.data.Biometric.forget(bioCtx)
-                bioOn = on
+                bioNote = null
+                if (on) {
+                    com.mozian.imposter.data.Biometric.setEnabled(bioCtx, true)
+                    com.mozian.imposter.data.Biometric.remember(bioCtx, app.api.savedRefreshToken)
+                    // nothing stored means there is no session on this phone to unlock: the switch
+                    // goes back off rather than promising a button that will not be there
+                    bioOn = com.mozian.imposter.data.Biometric.usable(bioCtx)
+                    if (!bioOn) {
+                        com.mozian.imposter.data.Biometric.setEnabled(bioCtx, false)
+                        bioNote = "مفيش جلسة محفوظة على الجهاز ده. سجّل دخول بالإيميل والباسورد الأول، وبعدها شغّلها."
+                    }
+                } else {
+                    com.mozian.imposter.data.Biometric.setEnabled(bioCtx, false)
+                    bioOn = false
+                }
+            }
+            if (bioNote != null) {
+                RowSpacer(6)
+                Text(bioNote!!, style = MaterialTheme.typography.bodyMedium, color = Palette.Amber)
             }
             RowSpacer(14)
         }

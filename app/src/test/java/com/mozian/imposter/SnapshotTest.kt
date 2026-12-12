@@ -439,6 +439,22 @@ class SnapshotTest {
     }
 
     @Test
+    fun authBiometricEnabled() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot { AuthScreen(a, previewEmail = "mozian29@gmail.com", previewBiometric = true) }
+    }
+
+    @Test
+    fun authBiometricDisabled() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        // no preview flag: this is the real condition, and on a phone with no stored session the
+        // fingerprint button is simply not on the screen
+        Shot { AuthScreen(a, previewEmail = "mozian29@gmail.com") }
+    }
+
+    @Test
     fun settingsAccountMale() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }

@@ -642,6 +642,8 @@ class AppState(val api: Api) {
     }, {
         stopPolling()
         api.signOut()
+        // a deleted account leaves nothing behind on the phone, fingerprint copy included
+        api.forgetBiometric()
         signedIn = false; state = null; rooms = emptyList()
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
