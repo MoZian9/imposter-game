@@ -41,6 +41,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.ChevronLeft
 
 /**
  * Settings, as a short list of sections rather than one long page. Each row opens its own screen;
@@ -52,28 +54,37 @@ fun SettingsScreen(app: AppState, preview: Boolean = false,
                    scrollState: ScrollState = rememberScrollState(),
                    previewNotifAllowed: Boolean? = null,
                    previewPage: String? = null,
+                   previewDiscoverable: Boolean? = null,
                    previewMethods: List<String>? = null,
                    previewPassword: Boolean = false,
                    previewPasswordText: String = "",
                    previewDialog: String? = null,
                    onDone: () -> Unit) {
-    var page by remember { mutableStateOf<String?>(previewPage) }
+    // A small stack, so every back press takes exactly one step: settings -> account -> about ->
+    // terms, and each arrow (or the phone's own back) walks that path back one screen at a time.
+    var stack by remember { mutableStateOf(listOf<String?>(previewPage ?: app.settingsStartPage)) }
+    // the profile's shortcut is good for one opening only: the gear always lands on the list
+    LaunchedEffect(Unit) { app.settingsStartPage = null }
+    val page = stack.lastOrNull()
+    val go: (String?) -> Unit = { stack = stack + it }
+    val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onDone() }
+    androidx.activity.compose.BackHandler(enabled = stack.size > 1) { back() }
     val ctx = LocalContext.current
 
     when (page) {
         null -> SettingsHome(
             app = app, preview = preview, scrollState = scrollState,
             previewNotifAllowed = previewNotifAllowed, startDialog = previewDialog, onDone = onDone,
-            open = { page = it })
+            open = go)
         "account" -> AccountPage(app, preview, previewMethods, previewPassword, previewPasswordText,
-            rememberScrollState()) { page = null }
-        "sounds" -> SoundsPage(app, rememberScrollState()) { page = null }
-        "notifications" -> NotificationsPage(app, preview, previewNotifAllowed, rememberScrollState()) { page = null }
-        "updates" -> UpdatesPage(app, rememberScrollState()) { page = null }
-        "privacy" -> PrivacyPage(app, preview, rememberScrollState()) { page = null }
-        "about" -> AboutPage(rememberScrollState(), open = { page = it }) { page = null }
-        "terms" -> TermsPage(rememberScrollState()) { page = null }
-        "help" -> HelpPage(app, rememberScrollState()) { page = null }
+            rememberScrollState()) { back() }
+        "sounds" -> SoundsPage(app, rememberScrollState()) { back() }
+        "notifications" -> NotificationsPage(app, preview, previewNotifAllowed, rememberScrollState()) { back() }
+        "updates" -> UpdatesPage(app, rememberScrollState()) { back() }
+        "privacy" -> PrivacyPage(app, preview, rememberScrollState(), previewDiscoverable) { back() }
+        "about" -> AboutPage(rememberScrollState(), open = go) { back() }
+        "terms" -> TermsPage(rememberScrollState()) { back() }
+        "help" -> HelpPage(app, rememberScrollState()) { back() }
     }
 }
 
@@ -87,19 +98,8 @@ private fun SettingsHome(app: AppState, preview: Boolean, scrollState: ScrollSta
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
             .navigationBarsPadding().verticalScroll(scrollState).padding(24.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface)
-                    .clickable(enabled = !app.nameBlocked) { onDone() },
-                contentAlignment = Alignment.Center
-            ) { Text("→", color = if (app.nameBlocked) Palette.TextDim else Palette.Text, fontSize = 20.sp) }
-            Text(
-                "الإعدادات",
-                style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
-                modifier = Modifier.padding(start = 12.dp)
-            )
-        }
+        ScreenHeader("الإعدادات", onBack = { onDone() }, titleStyle = MaterialTheme.typography.headlineLarge,
+            enabled = !app.nameBlocked)
         RowSpacer(18)
         SectionRow("الحساب", "الاسم، الصورة، رقم اللاعب، الباسورد") { open("account") }
         RowSpacer(8)
@@ -159,21 +159,20 @@ private fun SectionRow(title: String, subtitle: String?, tint: Color = Palette.T
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
         }
-        Text("‹", color = Palette.TextDim, fontSize = 24.sp)
+        // Drawn, not typed: the "‹" character is mirrored by the bidi algorithm in an RTL row and
+        // came out pointing the other way. An icon keeps the direction it was drawn with.
+        Icon(
+            imageVector = androidx.compose.material.icons.Icons.Filled.ChevronLeft,
+            contentDescription = null,
+            tint = Palette.TextDim,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }
 
 @Composable
 private fun PageHeader(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                .background(Palette.Surface).clickable { onBack() },
-            contentAlignment = Alignment.Center
-        ) { Text("→", color = Palette.Text, fontSize = 20.sp) }
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Palette.Text,
-            modifier = Modifier.padding(start = 12.dp))
-    }
+    ScreenHeader(title, onBack)
 }
 
 @Composable
@@ -308,6 +307,19 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
             app.clearError(); showPassword = true
         }
         RowSpacer(14)
+        // The fingerprint is a way in, not a privacy choice, so it lives here and only on a phone
+        // that actually has one enrolled. Turning it on stores the session behind the Keystore.
+        val bioCtx = LocalContext.current
+        var bioOn by remember { mutableStateOf(com.mozian.imposter.data.Biometric.usable(bioCtx)) }
+        if (com.mozian.imposter.data.Biometric.supported(bioCtx)) {
+            SwitchRow("الدخول بالبصمة", bioOn,
+                subtitle = "تفتح اللعبة ببصمة إيدك بدل ما تكتب الباسورد كل مرة.") { on ->
+                if (on) com.mozian.imposter.data.Biometric.remember(bioCtx, app.api.savedRefreshToken)
+                else com.mozian.imposter.data.Biometric.forget(bioCtx)
+                bioOn = on
+            }
+            RowSpacer(14)
+        }
         ErrorBanner(app.error) { app.clearError() }
         val saveLabel = when {
             app.busy -> "بنحفظ…"
@@ -372,13 +384,7 @@ private fun SoundsPage(app: AppState, scrollState: ScrollState, onBack: () -> Un
         Text("أصوات الروم والأحداث. نفس الإعداد اللي جوه الروم، مفتوح هنا يفتح هناك.",
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(true to "مفتوحة", false to "مقفولة").forEach { (on, label) ->
-                Box(modifier = Modifier.clickable { app.setSounds(on) }) {
-                    Pill(label, if (app.soundsOn == on) Palette.Gold else Palette.TextDim)
-                }
-            }
-        }
+        SwitchRow("الأصوات", app.soundsOn) { app.setSounds(it) }
     }
 }
 
@@ -429,13 +435,7 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
         Text("لما صاحبك يفتح اللعبة وإنت قافل، يوصلك إشعار بيه. الإعداد ده على حسابك، فبيشتغل على أي تليفون.",
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(true to "مفتوح", false to "مقفول").forEach { (on, label) ->
-                Box(modifier = Modifier.clickable { setFriendOnlineNotif(on) }) {
-                    Pill(label, if (friendOnlineNotif == on) Palette.Gold else Palette.TextDim)
-                }
-            }
-        }
+        SwitchRow("إشعارات لما صاحبك يفتح", friendOnlineNotif) { setFriendOnlineNotif(it) }
         RowSpacer(22)
         Text("إشعارات التليفون", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
         RowSpacer(4)
@@ -459,9 +459,10 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
 }
 
 @Composable
-private fun PrivacyPage(app: AppState, preview: Boolean, scrollState: ScrollState, onBack: () -> Unit) {
+private fun PrivacyPage(app: AppState, preview: Boolean, scrollState: ScrollState,
+                        previewDiscoverable: Boolean?, onBack: () -> Unit) {
     var invite by remember { mutableStateOf("all") }
-    var discoverable by remember { mutableStateOf(true) }
+    var discoverable by remember { mutableStateOf(previewDiscoverable ?: true) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         if (!preview) {
@@ -496,18 +497,10 @@ private fun PrivacyPage(app: AppState, preview: Boolean, scrollState: ScrollStat
             }
         }
         RowSpacer(22)
-        Text("مين يقدر يلاقيك في البحث", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
-        RowSpacer(4)
-        Text("لو قفلتها، اسمك ورقمك مش هيظهروا في بحث حد.",
-            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-        RowSpacer(8)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(true to "الكل", false to "محدش").forEach { (k, label) ->
-                Box(modifier = Modifier.clickable { save(invite, k) }) {
-                    Pill(label, if (discoverable == k) Palette.Gold else Palette.TextDim)
-                }
-            }
-        }
+        // the switch says what it does: on = hidden. The server stores the positive form
+        // (discoverable), so the two are flipped here and nowhere else.
+        SwitchRow("إخفاء اسمك من البحث", !discoverable,
+            subtitle = "لو شغّلتها، اسمك ورقمك مش هيظهروا في بحث حد.") { hidden -> save(invite, !hidden) }
     }
 }
 
@@ -648,7 +641,7 @@ private fun LogoutSheet(close: () -> Unit, confirm: () -> Unit) {
         Text("هتخرج من حسابك على الجهاز ده. حسابك وكوينزك وأصحابك هيفضلوا زي ما هم، وتقدر تدخل تاني بنفس الإيميل.",
             style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         RowSpacer(16)
-        PrimaryButton("نعم، اخرج", color = Palette.Crimson) { confirm() }
+        PrimaryButton("نعم، اخرج", color = Palette.CrimsonDeep, contentColor = Palette.Text) { confirm() }
         RowSpacer(8)
         GhostButton("لا، رجّعني") { close() }
     }

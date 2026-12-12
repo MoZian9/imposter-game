@@ -37,6 +37,13 @@ object Palette {
     val Text = Color(0xFFFFFFFF)
     val TextDim = Color(0xFFD6C4F0)
     val Danger = Crimson
+    // the confirm button of a destructive action: the same red, two steps deeper, so it reads as
+    // danger without glowing
+    val CrimsonDeep = Color(0xFF9B0509)
+    // the one switch: gold when open, grey when closed
+    val TrackOff = Color(0xFF6B5C86)
+    val KnobOff = Color(0xFFE9E4F5)
+    val KnobOn = Color(0xFF2A1A00)
     // A player's state next to their name in a list. Offline is the one colour to change if it ever
     // needs to read as grey: nothing else in the app names it.
     val Online = Color(0xFF37D67A)    // green: the game is open
@@ -94,4 +101,16 @@ private val AppColors = darkColorScheme(
 @Composable
 fun ImposterTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AppColors, typography = AppTypography, shapes = AppShapes, content = content)
+}
+
+/**
+ * The game is Arabic only, so the whole app runs in one direction whatever the phone's language is.
+ * Applied once at the root; nothing else in the app forces a direction.
+ */
+@Composable
+fun ArabicApp(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides
+            androidx.compose.ui.unit.LayoutDirection.Rtl
+    ) { content() }
 }

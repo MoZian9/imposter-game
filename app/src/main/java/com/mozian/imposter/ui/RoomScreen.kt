@@ -143,11 +143,20 @@ fun RoomScreen(app: AppState, roomId: String) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // RTL row: the first child sits on the right. Gear right, counter next, then the room,
+            // and the back arrow last, which puts it on the physical left edge.
             Box(
-                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
-                    .clickable { app.backToHome() }, contentAlignment = Alignment.Center
-            ) { Text("→", color = Palette.Text, fontSize = 19.sp) }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                modifier = Modifier.padding(end = 8.dp).size(38.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Palette.Surface).clickable { showSettings = true },
+                contentAlignment = Alignment.Center
+            ) { Text("⚙", fontSize = 18.sp, color = Palette.Text) }
+            if (s.round != null) {
+                Text(
+                    if (s.room.status == "ended") "خلصت" else "جولة ${arabicNum(s.round.number)}",
+                    style = MaterialTheme.typography.titleMedium, color = Palette.Gold
+                )
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Wordmark(96)
                 Text("${s.room.name} · كود ${s.room.code} · ${playersText(s.players.size)}",
                     style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
@@ -159,18 +168,7 @@ fun RoomScreen(app: AppState, roomId: String) {
                     Text("فاضل $mm:$ss", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
                 }
             }
-            // Once the room is over the counter would lie: the last round number is not "now".
-            if (s.round != null) {
-                Text(
-                    if (s.room.status == "ended") "خلصت" else "جولة ${arabicNum(s.round.number)}",
-                    style = MaterialTheme.typography.titleMedium, color = Palette.Gold
-                )
-            }
-            Box(
-                modifier = Modifier.padding(start = 8.dp).size(38.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface).clickable { showSettings = true },
-                contentAlignment = Alignment.Center
-            ) { Text("⚙", fontSize = 18.sp, color = Palette.Text) }
+            BackButton(onBack = { app.backToHome() }, size = 38.dp, fontSize = 19.sp)
         }
 
         if (s.room.paused) {
@@ -865,11 +863,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
                     Text("صوت بداية الروم، نهايتها، تغيير الدور، وكل رسالة",
                         style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 }
-                Switch(
-                    checked = sounds,
-                    onCheckedChange = { app.setSounds(it) },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold)
-                )
+                ImposterSwitch(checked = sounds, onChange = { app.setSounds(it) })
             }
             RowSpacer(16)
             if (!confirmLeave) {

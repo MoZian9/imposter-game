@@ -32,20 +32,12 @@ fun ProfileScreen(app: AppState) {
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(24.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface).clickable { app.backToHome() },
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 20.sp, color = Palette.Text) }
-            Text("ملفي", style = MaterialTheme.typography.headlineMedium, color = Palette.Text,
-                modifier = Modifier.padding(start = 12.dp))
-        }
+        ScreenHeader("ملفي", onBack = { app.backToHome() })
 
         RowSpacer(28)
 
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Avatar(app.name.ifBlank { "؟" }, 0, size = 96, ring = Palette.Gold, url = app.avatar)
+            Avatar(app.name.ifBlank { "؟" }, 0, size = 120, ring = Palette.Gold, url = app.avatar)
             RowSpacer(14)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
@@ -69,9 +61,7 @@ fun ProfileScreen(app: AppState) {
         }
 
         RowSpacer(28)
-        PrimaryButton("عدّل الاسم والصورة", color = Palette.Gold) { app.clearError(); app.screen = Screen.Settings }
-        RowSpacer(10)
-        GhostButton("الأصدقاء") { app.openFriends() }
+        PrimaryButton("عدّل الاسم والصورة", color = Palette.Gold) { app.clearError(); app.openAccount() }
         RowSpacer(10)
         GhostButton("خروج من الحساب") { app.signOut() }
         RowSpacer(20)

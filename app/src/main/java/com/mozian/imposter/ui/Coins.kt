@@ -111,7 +111,7 @@ fun CoinTicker(
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                shown.value.roundToInt().toString(),
+                arabicNum(shown.value.roundToInt()),
                 style = MaterialTheme.typography.titleMedium,
                 fontSize = fontSize,
                 color = color,
@@ -134,7 +134,7 @@ fun CoinTicker(
                 CoinIcon(16)
                 Spacer(Modifier.width(3.dp))
                 Text(
-                    if (delta > 0) "+$delta" else "$delta",
+                    if (delta > 0) "+" + arabicNum(delta) else "-" + arabicNum(-delta),
                     color = if (delta > 0) Palette.Mint else Palette.Danger,
                     fontWeight = FontWeight.Black,
                     fontSize = 13.sp

@@ -31,6 +31,7 @@ sealed class Screen {
     data object Reset : Screen()
     data object Friends : Screen()
     data object Profile : Screen()
+    data object Rooms : Screen()
 }
 
 fun arabicError(key: String): String = when (key) {
@@ -132,6 +133,13 @@ fun playersText(count: Int): String = when {
 
 class AppState(val api: Api) {
     var screen by mutableStateOf<Screen>(if (api.signedIn) Screen.Home else Screen.Auth)
+
+    /**
+     * Where settings should open when it is opened from somewhere other than its own gear.
+     * "account" from the profile, so "edit name and photo" lands on the page that edits them
+     * instead of one tap short of it. Cleared as soon as settings reads it.
+     */
+    var settingsStartPage by mutableStateOf<String?>(null)
     var signedIn by mutableStateOf(api.signedIn)
     var state by mutableStateOf<RoomState?>(null)
     var rooms by mutableStateOf<List<PublicRoom>>(emptyList())
@@ -267,6 +275,46 @@ class AppState(val api: Api) {
     }
 
     /**
+     * The update reward and the daily gift use the same notice as the welcome, with their own
+     * lifetime: the update reward a minute like the welcome, the daily gift five seconds.
+     */
+    fun showNotice(text: String, seconds: Int) {
+        welcome = text
+        welcomeLeft = seconds
+        refreshBalance()
+        welcomeJob?.cancel()
+        welcomeJob = scope.launch {
+            while (welcomeLeft > 0 && welcome != null) {
+                delay(1000)
+                welcomeLeft -= 1
+            }
+            welcome = null
+        }
+    }
+
+    /** 40 coins for landing on a new build, said out loud instead of only moving the balance. */
+    fun rewardNotice(coins: Int) = showNotice("خدت ${arabicNum(coins)} كوين عشان حدّثت اللعبة 🎉", 60)
+
+    /**
+     * The daily gift. While he is inside a room it waits: nothing is shown there, and it appears the
+     * moment he is back out.
+     */
+    private var dailyPending: String? = null
+    fun dailyNotice(coins: Int) {
+        val text = "خدت هدية النهاردة: ${arabicNum(coins)} كوين 🎁"
+        if (screen is Screen.Room) { dailyPending = text; return }
+        showNotice(text, 5)
+    }
+
+    /** Called whenever the screen changes, so a gift that waited in a room is shown right after. */
+    fun flushDailyNotice() {
+        val t = dailyPending ?: return
+        if (screen is Screen.Room) return
+        dailyPending = null
+        showNotice(t, 5)
+    }
+
+    /**
      * A gift sent from outside the game: a row on the server plus a notification. It is claimed the
      * same way the welcome is, so both show through the same overlay. Only one notice is ever on
      * screen, so if the welcome is still up the gift waits for it to go and then asks again. The
@@ -302,6 +350,12 @@ class AppState(val api: Api) {
     fun clearError() { error = null }
 
     private fun fail(e: Throwable) {
+        // A build with no backend address is a mistake in the build, never news for a player:
+        // it goes to the log and no red banner ever reaches the screen.
+        if (e is ApiException && e.key == "not_configured") {
+            android.util.Log.e("imposter", "build has no backend configuration")
+            return
+        }
         // The screen only ever gets a plain sentence. The cause goes to the log, where it belongs:
         // a player must never read a code, a token or an HTTP status.
         if (e is ApiException) {
@@ -553,7 +607,14 @@ class AppState(val api: Api) {
     })
 
     fun refreshBalance() {
-        scope.launch { try { balance = api.rpc("imp_balance", JSONObject()).optInt("balance", balance) } catch (_: Throwable) {} }
+        scope.launch {
+            try {
+                val r = api.rpc("imp_balance", JSONObject())
+                balance = r.optInt("balance", balance)
+                // the same call is what claims the day's gift, so this is where it is announced
+                if (r.optBoolean("daily_granted")) dailyNotice(r.optInt("daily_coins", 100))
+            } catch (_: Throwable) {}
+        }
     }
 
     fun uploadAvatar(uri: android.net.Uri, done: (String) -> Unit = {}) = run({
@@ -648,6 +709,16 @@ class AppState(val api: Api) {
     }
 
     /** Back out of the room screen but stay in the room: the owner keeps the room and his seat. */
+    /** The rooms list, on its own screen: the home only carries the button and the count. */
+    fun openRooms() {
+        clearError()
+        screen = Screen.Rooms
+        refreshRooms()
+    }
+
+    /** The profile's "edit name and photo": straight to the account page, not the settings list. */
+    fun openAccount() { settingsStartPage = "account"; screen = Screen.Settings }
+
     fun openFriends() {
         searchQuery = ""; searchResults = emptyList(); searched = false
         clearError()

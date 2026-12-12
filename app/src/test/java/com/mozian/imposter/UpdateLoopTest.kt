@@ -6,13 +6,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The update check really is one look every ten minutes, shown on a clock we control. */
+/** The update check really is one look every five minutes, shown on a clock we control. */
 class UpdateLoopTest {
     private class Stop : RuntimeException()
 
     @Test
-    fun looksOnceEveryTenMinutes() = runBlocking {
-        assertEquals(600000L, UPDATE_CHECK_INTERVAL_MS)
+    fun looksOnceEveryFiveMinutes() = runBlocking {
+        assertEquals(300000L, UPDATE_CHECK_INTERVAL_MS)
         var clock = 0L
         val looked = mutableListOf<Long>()
         var checks = 0
@@ -25,6 +25,6 @@ class UpdateLoopTest {
         } catch (_: Stop) {
         }
         assertEquals(6, checks)
-        assertEquals(listOf(600000L, 1200000L, 1800000L, 2400000L, 3000000L, 3600000L), looked)
+        assertEquals(listOf(300000L, 600000L, 900000L, 1200000L, 1500000L, 1800000L), looked)
     }
 }

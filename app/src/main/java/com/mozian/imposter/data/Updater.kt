@@ -29,8 +29,10 @@ class Updater(private val ctx: Context, private val api: Api) {
         val vc = o.optInt("version_code", 0)
         val url = o.optString("apk_url")
         if (vc <= 0 || url.isBlank()) throw ApiException(0, "bad_release_row")
-        if (vc <= BuildConfig.VERSION_CODE) return null
-        return Release(vc, o.optString("version_name"), url, o.optString("sha256"), o.optString("notes"))
+        return releaseIfNewer(
+            BuildConfig.VERSION_CODE, vc, o.optString("version_name"), url,
+            o.optString("sha256"), o.optString("notes")
+        )
     }
 
     /** True when the system will let this app install packages; false means the player must allow it. */
@@ -56,6 +58,17 @@ class Updater(private val ctx: Context, private val api: Api) {
     }
 
     companion object {
+        /**
+         * The one comparison in the app: the row beats this build, or it does not. The foreground
+         * loop and the background worker both reach it through [check], so they never disagree.
+         */
+        fun releaseIfNewer(
+            currentVersionCode: Int, versionCode: Int, versionName: String, url: String,
+            sha256: String, notes: String
+        ): Release? =
+            if (versionCode <= currentVersionCode) null
+            else Release(versionCode, versionName, url, sha256, notes)
+
         val http: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)

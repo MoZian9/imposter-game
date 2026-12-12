@@ -65,6 +65,14 @@ object Notices {
     fun asked(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("asked", false)
 
+    /** Whether the app already explained, in its own words, why it wants notifications. */
+    fun explained(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("explained", false)
+
+    fun markExplained(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("explained", true).apply()
+    }
+
     fun markAsked(ctx: Context) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
     }

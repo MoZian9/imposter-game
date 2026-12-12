@@ -173,7 +173,7 @@ fun DeleteAccountSheet(app: AppState, close: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp))
             .background(Palette.Surface).padding(20.dp)
     ) {
-        Text("مسح الحساب للأبد؟", style = MaterialTheme.typography.headlineMedium, color = Palette.Crimson)
+        Text("مسح الحساب للأبد؟", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
         RowSpacer(12)
         Text(
             "كل حاجة في الحساب ده هتتمسح خلاص ومش هترجع تاني: اسمك، صورتك، الكوينز، الأصدقاء، وكل روم عملتها.",
@@ -188,7 +188,7 @@ fun DeleteAccountSheet(app: AppState, close: () -> Unit) {
         ErrorBanner(app.error) { app.clearError() }
         PrimaryButton(
             if (app.busy) "بنمسح…" else Say.g("نعم، امسح الحساب", "نعم، امسحي الحساب"),
-            enabled = !app.busy, color = Palette.Crimson
+            enabled = !app.busy, color = Palette.CrimsonDeep, contentColor = Palette.Text
         ) { app.deleteAccount() }
         RowSpacer(8)
         GhostButton("لا، رجّعني") { close() }

@@ -33,6 +33,8 @@ import com.mozian.imposter.ui.InviteNotice
 import com.mozian.imposter.ui.InviteRoomPickerSheet
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.ImposterTheme
+import com.mozian.imposter.ui.ArabicApp
+import com.mozian.imposter.ui.RoomsScreen
 import com.mozian.imposter.ui.RoomScreen
 import com.mozian.imposter.ui.DeleteAccountSheet
 import com.mozian.imposter.ui.SettingsScreen
@@ -68,6 +70,7 @@ class SnapshotTest {
     private fun app(ctx: android.content.Context): AppState = AppState(Api(ctx)).apply {
         signedIn = true
         name = "محمد"
+        myPlayerId = "Z290993"
         balance = 120
         rooms = listOf(
             PublicRoom("r1", "CTNB", "روم التجربة", "remote", "lobby", 600, false, 3, "محمد"),
@@ -103,21 +106,21 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.signedIn = false
-        ImposterTheme { com.mozian.imposter.ui.AuthScreen(a) }
+        Shot { com.mozian.imposter.ui.AuthScreen(a) }
     }
 
     @Test
     fun authReady() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { AuthScreen(a, previewEmail = "mozian29@gmail.com", previewBiometric = true) }
+        Shot { AuthScreen(a, previewEmail = "mozian29@gmail.com", previewBiometric = true) }
     }
 
     @Test
     fun authFilled() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             AuthScreen(a, previewEmail = "mozian29@gmail.com", previewPassword = "secret123")
         }
     }
@@ -126,7 +129,7 @@ class SnapshotTest {
     fun authNewAccount() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { AuthScreen(a, previewNewAccount = true) }
+        Shot { AuthScreen(a, previewNewAccount = true) }
     }
 
     @Test
@@ -134,7 +137,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z292929"
-        ImposterTheme {
+        Shot {
             SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
                 previewMethods = listOf("email", "google"), previewPassword = true,
                 previewPasswordText = "Zian2026!")
@@ -146,7 +149,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z292929"
-        ImposterTheme {
+        Shot {
             SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
                 previewMethods = listOf("email", "google"))
         }
@@ -157,7 +160,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z292929"
-        ImposterTheme {
+        Shot {
             SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
                 previewMethods = listOf("google"), previewPassword = true,
                 previewPasswordText = "Zian2026!")
@@ -168,7 +171,7 @@ class SnapshotTest {
     fun home() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { HomeScreen(a) }
+        Shot { HomeScreen(a) }
     }
 
     /** The same home screen for a girl: the copy is the feminine form of every line. */
@@ -178,7 +181,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.applyGender("female")
         a.rooms = emptyList()
-        ImposterTheme { HomeScreen(a) }
+        Shot { HomeScreen(a) }
     }
 
     /** His own hidden room sits in the list with the marker; the public one has none. */
@@ -190,21 +193,223 @@ class SnapshotTest {
             com.mozian.imposter.data.PublicRoom("r1", "YSSP", "لمة الجمعة", "together", "lobby", 300, false, 1, "Zian", hidden = true),
             com.mozian.imposter.data.PublicRoom("r2", "RUSF", "أصحاب الشغل", "together", "lobby", 300, false, 3, "سارة", hidden = false)
         )
-        ImposterTheme { HomeScreen(a) }
+        Shot { HomeScreen(a) }
+    }
+
+    /** The home screen as it is today, at two screen heights, so the change can be judged. */
+    @Test
+    fun homeBeforeTall() = paparazzi.snapshot {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false, screenHeight = 1000))
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = emptyList()
+        Shot { HomeScreen(a) }
+    }
+
+    @Test
+    fun homeBeforeShort() = paparazzi.snapshot {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false, screenHeight = 720))
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = emptyList()
+        Shot { HomeScreen(a) }
+    }
+
+    /** The rooms screen with a long list: it scrolls over the whole screen. */
+    @Test
+    fun roomsMany() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = (1..9).map {
+            PublicRoom("r$it", "R00$it", "روم رقم $it", if (it % 2 == 0) "remote" else "together",
+                "lobby", 600, it % 3 == 0, it + 2, "لاعب $it")
+        }
+        Shot { RoomsScreen(a) }
+    }
+
+    /** The rooms screen with two of his own rooms above the rest of the list. */
+    @Test
+    fun roomsWithMyRooms() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myRooms = listOf(
+            MyRoom("m1", "ZIAN1", "روم محمد", 3, 8),
+            MyRoom("m2", "ZIAN2", "روم الأصحاب", 5, 8)
+        )
+        a.rooms = listOf(
+            PublicRoom("r1", "CTNB", "روم التجربة", "remote", "lobby", 600, false, 3, "محمد"),
+            PublicRoom("r2", "KLMN", "أصحاب الشغل", "together", "lobby", 900, true, 6, "سارة"),
+            PublicRoom("r3", "WXYZ", "روم الجامعة", "remote", "lobby", 600, false, 4, "أحمد"),
+            PublicRoom("r4", "PQRS", "روم الكورة", "together", "playing", 900, false, 7, "كريم")
+        )
+        Shot { RoomsScreen(a) }
+    }
+
+    /** The rooms screen with nothing in it: the sentence sits in the middle. */
+    @Test
+    fun roomsEmpty() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = emptyList()
+        Shot { RoomsScreen(a) }
+    }
+
+    /** A long friends list, scrolled to its end: the last row must be fully visible. */
+    @Test
+    fun friendsManyScrolledToEnd() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.myPlayerId = "Z292929"
+        a.friends = (1..14).map {
+            Friend("f$it", "صاحب رقم $it", null, it % 2 == 0, null, "PL-$it", state = listOf("on", "room", "off")[it % 3])
+        }
+        val state = rememberLazyListState(initialFirstVisibleItemIndex = 100) // clamps to the very end of the list
+        Shot { FriendsScreen(a, state) }
+    }
+
+    /** The balanced home screen, same two heights as the "before" pair. */
+    @Test
+    fun homeAfterTall() = paparazzi.snapshot {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false, screenHeight = 1000))
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = emptyList()
+        Shot { HomeScreen(a) }
+    }
+
+    @Test
+    fun homeAfterShort() = paparazzi.snapshot {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false, screenHeight = 720))
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.rooms = emptyList()
+        Shot { HomeScreen(a) }
+    }
+
+    /** The friends list with the two actions as real pills, on a list that is actually loaded. */
+    @Test
+    fun friendsPills() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.friendsLoaded = true
+        a.friendDailyAmount = 100
+        a.dailyAvailable = true
+        a.myPlayerId = "Z292929"
+        a.friends = listOf(
+            Friend("u2", "سارة عبد الرحمن", null, false, "2026-12-08T20:00:00Z", "Zian29-8F3K2", state = "on"),
+            Friend("u3", "أحمد", null, true, null, "AH-7734", state = "room"),
+            Friend("u4", "كريم", null, true, null, "KR-9012", state = "off")
+        )
+        Shot { FriendsScreen(a) }
+    }
+
+    /** The update reward, said out loud over the home screen: 40 coins, and the amount in the text. */
+    @Test
+    fun updateRewardNotice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.BgDeep)) {
+                HomeScreen(a)
+                WelcomeNotice("خدت ٤٠ كوين عشان حدّثت اللعبة 🎉", 52) {}
+            }
+        }
+    }
+
+    /** The daily gift: the same notice, five seconds instead of a minute. */
+    @Test
+    fun dailyGiftNotice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            Box(Modifier.fillMaxSize().background(Palette.BgDeep)) {
+                HomeScreen(a)
+                WelcomeNotice("خدت هدية النهاردة: ١٠٠ كوين 🎁", 5) {}
+            }
+        }
+    }
+
+    /** The one switch, on (gold) in the sounds page. */
+    @Test
+    fun switchOnSounds() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewPage = "sounds") }
+    }
+
+    /** The same switch, off (grey), in the privacy page. */
+    @Test
+    fun switchOffPrivacy() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "privacy",
+                previewDiscoverable = true)
+        }
+    }
+
+    /** And on (gold) in the same privacy page, so the two states sit side by side. */
+    @Test
+    fun switchOnPrivacy() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            SettingsScreen(a, onDone = {}, preview = true, previewPage = "privacy",
+                previewDiscoverable = false)
+        }
+    }
+
+    /** The profile screen, with the bigger picture. */
+    @Test
+    fun profileScreen() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z290993"
+        Shot { ArabicApp { com.mozian.imposter.ui.ProfileScreen(a) } }
+    }
+
+    /** The header in a real RTL layout: the arrow must still sit on the physical left. */
+    @Test
+    fun settingsHeaderRtl() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            ArabicApp { SettingsScreen(a, onDone = {}, preview = true) }
+        }
+    }
+
+    @Test
+    fun settingsSubPageRtl() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            ArabicApp { SettingsScreen(a, onDone = {}, preview = true, previewPage = "sounds") }
+        }
+    }
+
+    @Test
+    fun roomsHeaderRtl() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        Shot {
+            ArabicApp { RoomsScreen(a) }
+        }
     }
 
     @Test
     fun settings() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true) }
+        Shot { SettingsScreen(a, onDone = {}, preview = true) }
     }
 
     @Test
     fun settingsNotificationsOff() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             SettingsScreen(a, onDone = {}, preview = true, previewNotifAllowed = false,
                 previewPage = "notifications")
         }
@@ -215,9 +420,21 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z292929"
-        ImposterTheme {
+        Shot {
             SettingsScreen(a, onDone = {}, preview = true, previewPage = "account",
                 previewMethods = listOf("email"))
+        }
+    }
+
+    @Test
+    fun settingsFromProfileShortcut() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z292929"
+        // what the profile's "edit name and photo" button does: settings opens on the account page
+        a.settingsStartPage = "account"
+        Shot {
+            SettingsScreen(a, onDone = {}, preview = true, previewMethods = listOf("email"))
         }
     }
 
@@ -225,35 +442,35 @@ class SnapshotTest {
     fun settingsTerms() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "terms") }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewPage = "terms") }
     }
 
     @Test
     fun settingsAbout() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "about") }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewPage = "about") }
     }
 
     @Test
     fun settingsPrivacy() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewPage = "privacy") }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewPage = "privacy") }
     }
 
     @Test
     fun settingsDeleteConfirm() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "delete") }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "delete") }
     }
 
     @Test
     fun settingsLogoutConfirm() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "logout") }
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewDialog = "logout") }
     }
 
     @Test
@@ -261,7 +478,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.state = roomState(null)
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The room header at its shortest: one minute and two players, said the way Arabic says it. */
@@ -270,7 +487,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.state = roomState(null, roundSeconds = 60, seated = players.take(2))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The friend row in the state that used to overlap: a long status beside شيل and بلوك. */
@@ -287,7 +504,7 @@ class SnapshotTest {
             Friend("u3", "أحمد", null, true, null, "AH-7734", state = "room"),
             Friend("u4", "كريم", null, true, null, "KR-9012", state = "off")
         )
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     @Test
@@ -309,7 +526,7 @@ class SnapshotTest {
             PlayerHit("u6", "هالة", null, false, false, "Z295639", admin = true),
             PlayerHit("u7", "رحال", null, false, false, "Z297555", admin = true)
         )
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     /** The page has to reach its last row: rendered with the list already scrolled down. */
@@ -325,7 +542,7 @@ class SnapshotTest {
             Friend("f$i", "صاحب رقم ${arabicNum(i)}", null, i % 2 == 0, null, "Z29000$i")
         }
         a.blockedFriends = listOf(Friend("b1", "واحد محجوب", null, false, null, "Z299999"))
-        ImposterTheme { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 11)) }
+        Shot { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 11)) }
     }
 
     /** The owner register, scrolled to its last row, past the first screenful. */
@@ -342,7 +559,7 @@ class SnapshotTest {
         a.searchResults = (1..20).map { i ->
             PlayerHit("p$i", "لاعب ${arabicNum(i)}", null, false, false, "Z29${1000 + i}", admin = true)
         }
-        ImposterTheme { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 13)) }
+        Shot { FriendsScreen(a, rememberLazyListState(initialFirstVisibleItemIndex = 13)) }
     }
 
     private fun cardApp(ctx: android.content.Context, imposter: Boolean) = app(ctx).apply {
@@ -357,28 +574,28 @@ class SnapshotTest {
     fun cardWordHidden() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { cardApp(ctx, false) }
-        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
+        Shot { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
     }
 
     @Test
     fun cardWordShown() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { cardApp(ctx, false) }
-        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
+        Shot { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
     }
 
     @Test
     fun cardImposterHidden() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { cardApp(ctx, true) }
-        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
+        Shot { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = false) }
     }
 
     @Test
     fun cardImposterShown() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { cardApp(ctx, true) }
-        ImposterTheme { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
+        Shot { com.mozian.imposter.ui.CardPhase(a, a.state!!, 12000, startRevealed = true) }
     }
 
     @Test
@@ -387,7 +604,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val r = round("voting", null).copy(phaseEndsAt = System.currentTimeMillis() + 21000, votedCount = 1)
         a.state = roomState(r)
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The together room on my turn: the pass button and the written chat surface. */
@@ -397,7 +614,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val st = roomState(round("turns", null).copy(currentTurnUserId = "u2"))
         a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u2", false, 80))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** Together room, someone else's turn: the chat bar is closed, no field and no ready-made lines. */
@@ -407,7 +624,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val st = roomState(round("turns", null).copy(currentTurnUserId = "u2"))
         a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u1", false, 80))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** Together room, my turn, already sent once: closed again until my next turn. */
@@ -417,7 +634,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val st = roomState(round("turns", null).copy(currentTurnUserId = "u2", mySentThisTurn = true))
         a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u2", false, 80))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The in-room settings: the sound switch and the price of leaving before he confirms it. */
@@ -427,7 +644,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val st = roomState(round("turns", null))
         a.state = st
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.RoomSettingsSheet(a, st, close = {})
             }
@@ -441,7 +658,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         val st = roomState(round("turns", null))
         a.state = st
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.RoomSettingsSheet(a, st, close = {}, startConfirm = true)
             }
@@ -453,7 +670,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.state = roomState(round("gap", "u3"))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     private fun friendsApp(ctx: android.content.Context) = app(ctx).apply {
@@ -473,7 +690,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { friendsApp(ctx) }
         a.selectedFriends = setOf("u2")
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     @Test
@@ -481,7 +698,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { friendsApp(ctx) }
         a.selectedFriends = setOf("u1", "u2", "u3")
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     @Test
@@ -491,7 +708,7 @@ class SnapshotTest {
         // exactly what imp_categories() answers once the owner's six categories are in place
         a.wordCategories = listOf("حاجات في المطبخ", "حاجات في البيت", "أجهزة كهربائية",
             "ملابس وحاجات بنلبسها", "مواصلات وعربيات", "أدوات مدرسية ومكتبية")
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
                 com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
             }
@@ -502,7 +719,7 @@ class SnapshotTest {
     fun createRoomFirst() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
                 com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
             }
@@ -513,7 +730,7 @@ class SnapshotTest {
     fun createRoomTwoPlayers() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
                 com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialMaxPlayers = 2, initialCustomTime = "7")
             }
@@ -525,7 +742,7 @@ class SnapshotTest {
     private fun createSheetInKeyboardSpace(players: Int) = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 Box(Modifier.fillMaxWidth().height(560.dp).padding(14.dp), contentAlignment = Alignment.TopCenter) {
                     com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialMaxPlayers = players)
@@ -547,7 +764,7 @@ class SnapshotTest {
     fun createRoomChoices() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp), contentAlignment = Alignment.Center) {
                 com.mozian.imposter.ui.CreateRoomSheet(
                     a, close = {},
@@ -581,13 +798,13 @@ class SnapshotTest {
             players = players, me = Me("u1", true, 100), round = rd,
             phrases = listOf(Phrase(1, "يلا ابدأ")), messages = emptyList()
         )
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     @Test
     fun updateCard() = paparazzi.snapshot {
         val r = Updater.Release(17, "0.1.17", "https://example.invalid/a.apk", "", "إصلاح التحديث واسم اللعبة")
-        ImposterTheme {
+        Shot {
             Column(Modifier.fillMaxSize().background(Palette.Bg).padding(6.dp)) {
                 UpdateCard(r, UpdateRun.State(UpdateRun.Phase.Running, 17, "0.1.17", 8_400_000, 20_184_317),
                     canInstall = true, partialBytes = 0, onStart = {}, onInstall = {}, onOpenSettings = {}, onRestart = {})
@@ -632,7 +849,7 @@ class SnapshotTest {
             players = four, me = Me("u1", true, 120), round = rd,
             phrases = listOf(Phrase(1, "يلا ابدأ")), messages = emptyList()
         )
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The create sheet with the category picker he asked for. */
@@ -640,7 +857,7 @@ class SnapshotTest {
     fun createRoomCategories() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(10.dp)) {
                 com.mozian.imposter.ui.CreateRoomSheet(a, close = {})
             }
@@ -659,7 +876,7 @@ class SnapshotTest {
         )
         val st = roomState(round("turns", null).copy(voteRequest = req))
         a.state = st.copy(me = Me("u2", false, 80))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The room's answer to an early vote. Everyone sees it, and it clears itself after five seconds. */
@@ -674,7 +891,7 @@ class SnapshotTest {
                 com.mozian.imposter.data.Consent("u3", false)))
         val st = roomState(round("voting", null).copy(earlyResult = er, votedCount = 1))
         a.state = st.copy(me = Me("u1", true, 100))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     @Test
@@ -688,7 +905,7 @@ class SnapshotTest {
                 com.mozian.imposter.data.Consent("u3", false)))
         val st = roomState(round("turns", null).copy(earlyResult = er))
         a.state = st.copy(me = Me("u2", false, 80))
-        ImposterTheme { RoomScreen(a, "r1") }
+        Shot { RoomScreen(a, "r1") }
     }
 
     /** The whole chat from the start of the room, scrollable, with what each player wrote on his turn. */
@@ -706,7 +923,7 @@ class SnapshotTest {
         )
         val st = roomState(round("turns", null)).copy(messages = msgs)
         a.state = st
-        ImposterTheme { com.mozian.imposter.ui.ChatHistorySheet(st, close = {}) }
+        Shot { com.mozian.imposter.ui.ChatHistorySheet(st, close = {}) }
     }
 
     /** The message form: name, mobile, and the big box he writes in. */
@@ -715,7 +932,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.contactSent = false
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.ContactSheet(a, close = {})
             }
@@ -728,7 +945,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.contactSent = true
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.ContactSheet(a, close = {})
             }
@@ -742,7 +959,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.error = null
         val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
             }
@@ -756,7 +973,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.error = "الباسورد غلط"
         val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
             }
@@ -768,7 +985,7 @@ class SnapshotTest {
     fun createRoomLocked() = paparazzi.snapshot {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg).padding(12.dp)) {
                 com.mozian.imposter.ui.CreateRoomSheet(a, close = {}, initialLocked = true)
             }
@@ -783,7 +1000,7 @@ class SnapshotTest {
         a.balance = 1120
         a.welcome = "أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤"
         a.welcomeLeft = 47
-        ImposterTheme { HomeScreen(a) }
+        Shot { HomeScreen(a) }
     }
 
     /** Five wrong tries in five minutes: the dialog says to wait, in his words. */
@@ -793,7 +1010,7 @@ class SnapshotTest {
         val a = remember { app(ctx) }
         a.error = "استنى ٥ دقايق وجرب تاني"
         val room = com.mozian.imposter.data.PublicRoom("r1", "4821", "روم الشباب", "together", "lobby", 600, true, 4, "محمد")
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 com.mozian.imposter.ui.RoomPasswordDialog(a, room, close = {})
             }
@@ -806,7 +1023,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z290484"
-        ImposterTheme { SettingsScreen(a, preview = true, scrollState = androidx.compose.foundation.rememberScrollState(1400), onDone = {}) }
+        Shot { SettingsScreen(a, preview = true, scrollState = androidx.compose.foundation.rememberScrollState(1400), onDone = {}) }
     }
 
     /** The confirmation he reads before his account goes. */
@@ -815,7 +1032,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.myPlayerId = "Z290484"
-        ImposterTheme { DeleteAccountSheet(a) {} }
+        Shot { DeleteAccountSheet(a) {} }
     }
 
     /** The welcome gift over the home screen, with the exact line the server sends for Bimbo. */
@@ -824,7 +1041,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         a.balance = 1200
-        ImposterTheme {
+        Shot {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 HomeScreen(a)
                 WelcomeNotice("أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤", 58) {}
@@ -845,7 +1062,7 @@ class SnapshotTest {
         a.balance = 1200
         a.welcome = "أحلى 1000 كوين هدية من أخوك إللي بيحبك يا بيمبو ❤"
         a.welcomeLeft = 58
-        ImposterTheme {
+        Shot {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 RoomScreen(a, "r1")
                 NoticeLayer(a)
@@ -868,7 +1085,7 @@ class SnapshotTest {
             Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
             Friend("u4", "كريم", null, true, null, "KR-9012")
         )
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     /** No room of his own: the status shows, the invite button is not there at all. */
@@ -886,7 +1103,7 @@ class SnapshotTest {
             Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true),
             Friend("u4", "كريم", null, true, null, "KR-9012")
         )
-        ImposterTheme { FriendsScreen(a) }
+        Shot { FriendsScreen(a) }
     }
 
     /** More than one room: the picker lists them. */
@@ -899,7 +1116,7 @@ class SnapshotTest {
             MyRoom("r1", "CTNB", "روم التجربة", 3, 8),
             MyRoom("r2", "KLMN", "أصحاب الشغل", 6, 8)
         )
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize().background(Palette.Bg), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().padding(18.dp)) { InviteRoomPickerSheet(a, f, rooms) {} }
             }
@@ -912,7 +1129,7 @@ class SnapshotTest {
         val ctx = LocalContext.current
         val a = remember { app(ctx) }
         val inv = Invite(7L, "سارة عبد الرحمن", "Zian29-8F3K2", "روم التجربة", "CTNB", 3, 8)
-        ImposterTheme {
+        Shot {
             Box(Modifier.fillMaxSize()) {
                 HomeScreen(a)
                 InviteNotice(a, inv)
@@ -944,7 +1161,7 @@ class SnapshotTest {
         paparazzi.snapshot {
             val ctx = LocalContext.current
             val a = remember { friendRowApp(ctx) }
-            ImposterTheme { FriendsScreen(a) }
+            Shot { FriendsScreen(a) }
         }
     }
 
@@ -976,7 +1193,7 @@ class SnapshotTest {
                 "فاتح اللعبة", Palette.Online,
                 androidx.compose.ui.geometry.Rect(300f, 150f, 400f, 200f)
             )
-            ImposterTheme {
+            Shot {
               Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                 Column(
                     Modifier.fillMaxSize().background(Palette.Bg).padding(16.dp),
@@ -1037,7 +1254,7 @@ class SnapshotTest {
     /** The notification as it will look, beside the app icon and the home-screen logo, so the match shows. */
     @Test
     fun noticeIcons() = paparazzi.snapshot {
-        ImposterTheme {
+        Shot {
             Column(
                 Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF17171B)).padding(14.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
@@ -1130,7 +1347,7 @@ class SnapshotTest {
                 Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
                 Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
             )
-            ImposterTheme { FriendsScreen(a) }
+            Shot { FriendsScreen(a) }
         }
     }
 
@@ -1155,7 +1372,7 @@ class SnapshotTest {
                 Friend("u2", "أحمد سامي محمود عبد الله", null, false, null, "Zian29-8F3K2-LONG"),
                 Friend("u3", "أحمد", null, false, null, "AH-7734", inRoom = true)
             )
-            ImposterTheme {
+            Shot {
                 Box(Modifier.fillMaxSize().background(Palette.Bg)) {
                     FriendsScreen(a, previewNameOpen = true)
                     RevealLayer(static = true)

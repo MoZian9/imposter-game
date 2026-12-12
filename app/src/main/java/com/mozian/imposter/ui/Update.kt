@@ -36,11 +36,11 @@ import com.mozian.imposter.data.UpdateService
 import com.mozian.imposter.data.Updater
 
 /** How often the app looks for a newer build on its own, with nobody tapping anything. */
-internal const val UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000L
+internal const val UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000L
 
 /**
  * The loop behind that promise: wait the interval, ask once, wait again. It is a plain function so
- * the interval can be tested on a fake clock instead of by waiting ten real minutes.
+ * the interval can be tested on a fake clock instead of by waiting five real minutes.
  */
 internal suspend fun updateCheckLoop(
     sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
@@ -59,7 +59,7 @@ internal suspend fun updateCheckLoop(
  */
 @Composable
 fun UpdateGate(app: AppState) {
-    // The card must appear on its own: a quiet look every ten minutes, no tap needed.
+    // The card must appear on its own: a quiet look every five minutes, no tap needed.
     LaunchedEffect(Unit) { updateCheckLoop { app.requestUpdateCheck() } }
     val api = app.api
     val ctx = LocalContext.current
@@ -71,7 +71,7 @@ fun UpdateGate(app: AppState) {
     var canInstall by remember { mutableStateOf(updater.canInstall()) }
     var partial by remember { mutableStateOf(0L) }
     // A player who leaves the app open still hears about a new build: on coming back to the
-    // foreground, and every 15 minutes while it is open, never more often than that.
+    // foreground, and every five minutes while it is open, never more often than that.
     var recheck by remember { mutableStateOf(0) }
     var lastCheckAt by remember { mutableStateOf(0L) }
 

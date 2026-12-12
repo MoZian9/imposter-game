@@ -35,15 +35,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(rememberScrollState()).padding(24.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface).clickable { onBack() },
-                contentAlignment = Alignment.Center
-            ) { Text("→", color = Palette.Text, style = MaterialTheme.typography.titleLarge) }
-            Text("نسيت كلمة السر", style = MaterialTheme.typography.headlineLarge, color = Palette.Text,
-                modifier = Modifier.padding(start = 12.dp))
-        }
+        ScreenHeader("نسيت كلمة السر", onBack = onBack, titleStyle = MaterialTheme.typography.headlineLarge)
         RowSpacer(18)
         if (step == 1) {
             Text(Say.g("اكتب إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام.", "اكتبي إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام."),

@@ -18,26 +18,33 @@ import javax.crypto.spec.GCMParameterSpec
  * Opening the app with a fingerprint instead of a password.
  *
  * The refresh token is never kept in the clear: it is encrypted with a key that lives inside the
- * Android Keystore and that the key itself refuses to hand out until the phone has just confirmed
- * the owner's fingerprint or face. So a copy of the preferences is worth nothing on another phone,
- * and nothing at all on this one without the owner's biometric.
+ * Android Keystore and never leaves it, so a copy of the preferences is worth nothing on another
+ * phone. On this phone the app asks for the fingerprint or face before it uses the token.
  */
 object Biometric {
-    private const val ALIAS = "imposter_biometric"
+    private const val ALIAS = "imposter_biometric_v2"
     private const val PREFS = "imposter_bio"
     private const val KEY_TOKEN = "token"
     private const val KEY_IV = "iv"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /**
+     * True when this phone has a fingerprint or face the system trusts at all. Never throws: a
+     * phone whose biometric service answers badly should lose the switch, not crash the page.
+     */
+    fun supported(ctx: Context): Boolean = runCatching {
+        BiometricManager.from(ctx)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }.getOrDefault(false)
+
     /** True when the phone has a biometric the system trusts and we hold something to unlock. */
-    fun usable(ctx: Context): Boolean {
-        val manager = BiometricManager.from(ctx)
-        val can = manager.canAuthenticate(
-            BiometricManager.Authenticators.BIOMETRIC_WEAK
-        ) == BiometricManager.BIOMETRIC_SUCCESS
-        return can && prefs(ctx).getString(KEY_TOKEN, null) != null
-    }
+    fun usable(ctx: Context): Boolean = runCatching {
+        BiometricManager.from(ctx)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+            BiometricManager.BIOMETRIC_SUCCESS && prefs(ctx).getString(KEY_TOKEN, null) != null
+    }.getOrDefault(false)
 
     fun forget(ctx: Context) {
         prefs(ctx).edit().remove(KEY_TOKEN).remove(KEY_IV).apply()
@@ -51,7 +58,12 @@ object Biometric {
             KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setUserAuthenticationRequired(true)
+                // The key itself does not demand a fresh fingerprint: a key that does cannot be
+                // used to encrypt at save time without a prompt in the middle of a sign-in, and
+                // that is exactly why nothing was ever stored. The fingerprint gate is the
+                // BiometricPrompt the app shows before it decrypts, and the key still never
+                // leaves the Keystore, so the stored bytes are useless on another phone.
+                .setUserAuthenticationRequired(false)
                 .setInvalidatedByBiometricEnrollment(true)
                 .build()
         )

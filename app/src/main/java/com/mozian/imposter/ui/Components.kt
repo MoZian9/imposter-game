@@ -41,6 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 
 /** The owner's wordmark, drawn at its own aspect ratio, never stretched or recoloured. */
 @Composable
@@ -76,14 +81,20 @@ fun validEmail(s: String): Boolean {
 val AvatarColors = listOf(Palette.Magenta, Palette.Sky, Palette.Mint, Palette.Amber, Palette.Plum, Palette.Gold)
 
 @Composable
-fun PrimaryButton(text: String, enabled: Boolean = true, color: Color = Palette.Magenta, onClick: () -> Unit) {
+fun PrimaryButton(
+    text: String,
+    enabled: Boolean = true,
+    color: Color = Palette.Magenta,
+    contentColor: Color = Palette.BgDeep,
+    onClick: () -> Unit
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
-            contentColor = Palette.BgDeep,
+            contentColor = contentColor,
             disabledContainerColor = Palette.Surface,
             disabledContentColor = Palette.TextDim
         ),
@@ -350,4 +361,99 @@ fun ScoreRow(rank: Int, name: String, score: Int, isMe: Boolean) {
         }
         Text("$score", color = Palette.Gold, style = MaterialTheme.typography.titleLarge)
     }
+}
+
+/**
+ * The one switch in the game. Anything that is simply open or closed is this: a track that slides
+ * its knob, gold when it is on and grey when it is off, with the movement animated so the change is
+ * visible rather than a jump. Nothing else in the app draws its own open/closed control.
+ */
+@Composable
+fun ImposterSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val slide by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "switch-slide"
+    )
+    val track = lerp(Palette.TrackOff, Palette.Gold, slide)
+    val knob = lerp(Palette.KnobOff, Palette.KnobOn, slide)
+    Box(
+        modifier = Modifier
+            .size(width = 54.dp, height = 32.dp)
+            .clip(RoundedCornerShape(50))
+            .background(track)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled) { onChange(!checked) },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .offset(x = (slide * 22).dp)
+                .size(24.dp)
+                .clip(RoundedCornerShape(50))
+                .background(knob)
+        )
+    }
+}
+
+/** A label on one side and the switch on the other, for a row that turns something on or off. */
+@Composable
+fun SwitchRow(text: String, checked: Boolean, subtitle: String? = null, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
+            if (subtitle != null) {
+                RowSpacer(2)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            }
+        }
+        RowSpacer(12)
+        ImposterSwitch(checked, onChange)
+    }
+}
+
+/**
+ * The one header for every screen that can go back. The arrow is pinned to the physical left and
+ * points left, in both Arabic and English layouts, because it always means "one step back" - not
+ * "first item in the row". The title sits in the middle and any action stays on the right.
+ */
+@Composable
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+    titleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium,
+    enabled: Boolean = true
+) {
+    // The row is RTL like the rest of the app, so the last child is the physical left edge: the
+    // back arrow sits there, the title in the middle, and the action on the right.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { action?.invoke() }
+        Text(
+            title,
+            style = titleStyle,
+            color = Palette.Text,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+        )
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                .background(Palette.Surface)
+                .clickable(enabled = enabled) { onBack() },
+            contentAlignment = Alignment.Center
+        ) { Text("\u2190", color = if (enabled) Palette.Text else Palette.TextDim, fontSize = 20.sp) }
+    }
+}
+
+/** The back arrow on its own, for a header that carries more than a title. Always points left. */
+@Composable
+fun BackButton(onBack: () -> Unit, size: androidx.compose.ui.unit.Dp = 40.dp, fontSize: androidx.compose.ui.unit.TextUnit = 20.sp) {
+    Box(
+        modifier = Modifier.size(size).clip(RoundedCornerShape(12.dp))
+            .background(Palette.Surface).clickable { onBack() },
+        contentAlignment = Alignment.Center
+    ) { Text("\u2190", color = Palette.Text, fontSize = fontSize) }
 }

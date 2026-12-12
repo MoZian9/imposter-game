@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.mozian.imposter.R
 import com.mozian.imposter.data.PublicRoom
+import androidx.compose.foundation.layout.PaddingValues
+import com.mozian.imposter.data.MyRoom
 
 @Composable
 fun HomeScreen(app: AppState) {
@@ -56,60 +58,76 @@ fun HomeScreen(app: AppState) {
         app.loadCategories()
     }
 
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    // A tall screen spreads the three actions through the free height; a short one keeps them at
+    // their natural size and lets the room list scroll instead of pushing a button off the edge.
+    val tall = maxHeight > 560.dp
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().padding(20.dp)
     ) {
+        // Top row, pinned left-to-right: the account picture on the far left with the name and
+        // player number beside it, the coins and the gear on the far right. Tapping the picture or
+        // the name opens the profile.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Wordmark(118)
+            Box(
+                modifier = Modifier.clickable { app.clearError(); app.screen = Screen.Profile },
+                contentAlignment = Alignment.Center
+            ) { Avatar(app.name.ifBlank { "؟" }, 0, size = 56, ring = Palette.Gold, url = app.avatar) }
             Column(
-                Modifier.weight(1f).padding(start = 12.dp)
+                Modifier.weight(1f).padding(horizontal = 12.dp)
                     .clickable { app.clearError(); app.screen = Screen.Profile }
             ) {
-                Text("أهلاً", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleLarge,
+                    color = Palette.Text, maxLines = 1)
+                if (app.myPlayerId.isNotBlank()) {
+                    Text(app.myPlayerId, style = MaterialTheme.typography.labelMedium,
+                        color = Palette.TextDim, maxLines = 1)
+                }
             }
             CoinPill(app.balance)
             Box(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
+                modifier = Modifier.padding(start = 8.dp).size(44.dp).clip(RoundedCornerShape(14.dp))
                     .background(Palette.Surface).clickable { app.screen = Screen.Settings },
                 contentAlignment = Alignment.Center
             ) { Text("⚙", fontSize = 20.sp, color = Palette.Text) }
         }
+        }
 
-        RowSpacer(18)
+        // The logo and the four actions travel together as one block, centred in whatever height
+        // is left under the top row, so the gap above them and below them is the same.
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Wordmark(168) }
+        RowSpacer(14)
         ErrorBanner(app.error) { app.clearError() }
         RowSpacer(6)
-
-        PrimaryButton(Say.g("اعمل روم", "اعملي روم"), color = Palette.Gold) { app.clearError(); showCreate = true }
-        RowSpacer(10)
-        GhostButton(Say.g("ادخل بكود", "ادخلي بكود")) { app.clearError(); showJoin = true }
-        RowSpacer(10)
-        GhostButton("الأصدقاء") { app.openFriends() }
-        RowSpacer(22)
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("رومات مفتوحة", style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.weight(1f))
-            Text("تحديث", style = MaterialTheme.typography.labelMedium, color = Palette.Gold,
-                modifier = Modifier.clickable { app.refreshRooms() }.padding(6.dp))
-        }
-        RowSpacer(8)
-
-        if (app.rooms.isEmpty()) {
-            Text(Say.g("مفيش رومات مفتوحة دلوقتي. اعمل واحد وابعت الكود لأصحابك.", "مفيش رومات مفتوحة دلوقتي. اعملي واحد وابعتي الكود لأصحابك."),
-                style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 18.dp))
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(app.rooms) { r ->
-                    RoomRow(r) {
-                        // a locked room asks for its password first; an open one goes straight in
-                        if (r.hasPassword) { app.clearError(); askPassword = r }
-                        else app.joinRoom(r.code, null)
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(Palette.Surface).padding(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                PrimaryButton(Say.g("اعمل روم", "اعملي روم"), color = Palette.Gold) { app.clearError(); showCreate = true }
+                GhostButton(Say.g("ادخل بكود", "ادخلي بكود")) { app.clearError(); showJoin = true }
+                GhostButton("الأصدقاء") { app.openFriends() }
+                Box {
+                    GhostButton("الرومات") { app.openRooms() }
+                    val open = app.myRooms.size + app.rooms.size
+                    if (open > 0) {
+                        Box(
+                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp)
+                                .clip(RoundedCornerShape(50)).background(Palette.Gold)
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        ) {
+                            Text(arabicNum(open), style = MaterialTheme.typography.labelMedium,
+                                color = Palette.BgDeep)
+                        }
                     }
                 }
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 
     if (showCreate) CreateRoomDialog(app) { showCreate = false }
@@ -119,10 +137,33 @@ fun HomeScreen(app: AppState) {
 }
 
 @Composable
+private fun ListLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
+        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
+}
+
+/** One of his own rooms, inside the same card, above the public list. */
+@Composable
+private fun MyRoomRow(m: MyRoom, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Palette.Gold.copy(alpha = 0.12f)).clickable { onClick() }.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(m.name, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+            Text("${playersText(m.players)} · ${m.code}", style = MaterialTheme.typography.bodyMedium,
+                color = Palette.TextDim)
+        }
+        Text("ادخل", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+    }
+}
+
+@Composable
 private fun RoomRow(r: PublicRoom, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Palette.Surface).clickable { onClick() }.padding(14.dp),
+            .background(Palette.SurfaceHi.copy(alpha = 0.55f)).clickable { onClick() }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -349,15 +390,6 @@ private fun Label(text: String) {
         modifier = Modifier.padding(bottom = 6.dp))
 }
 
-@Composable
-private fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.Text,
-            modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Palette.BgDeep, checkedTrackColor = Palette.Gold))
-    }
-}
 
 @Composable
 private fun JoinRoomDialog(app: AppState, close: () -> Unit) {

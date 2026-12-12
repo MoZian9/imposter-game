@@ -107,24 +107,16 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Palette.Surface).clickable { app.backToHome() },
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 20.sp, color = Palette.Text) }
-            Text(
-                "الأصدقاء",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Palette.Text,
-                modifier = Modifier.weight(1f).padding(start = 12.dp)
-            )
+            Box(Modifier.weight(1f)) { ScreenHeader("الأصدقاء", onBack = { app.backToHome() }) }
             CoinPill(app.balance)
         }
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            // weight, not fillMaxSize: the list stops at the bottom of the screen instead of
+            // running past it, and the extra bottom padding keeps the last friend clear of the edge.
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Your own username: the thing a friend types to add you.
@@ -430,12 +422,34 @@ private fun FriendRow(
                     InviteChip(busy, f.inRoom, onInvite)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(Say.g("امسح", "امسحي"), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
-                    modifier = Modifier.clickable(enabled = !busy) { onRemove() }.padding(4.dp))
-                Text("بلوك", style = MaterialTheme.typography.labelMedium, color = Palette.Danger,
-                    modifier = Modifier.clickable(enabled = !busy) { onBlock() }.padding(4.dp))
+                // Two real buttons, as wide as their own words, and clearly different: removing a
+                // friend is quiet and grey, blocking him is the dangerous one and wears red.
+                ActionPill(Say.g("امسح", "امسحي"), Palette.TextDim, Palette.SurfaceHi, !busy) { onRemove() }
+                Spacer(Modifier.height(5.dp))
+                ActionPill("بلوك", Palette.Danger, Palette.Danger.copy(alpha = 0.16f), !busy) { onBlock() }
             }
         }
+    }
+}
+
+/** A small, tappable pill: as wide as its word, never stretched, and always a button. */
+@Composable
+fun ActionPill(text: String, color: Color, background: Color, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (enabled) background else background.copy(alpha = 0.5f))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1
+        )
     }
 }
 

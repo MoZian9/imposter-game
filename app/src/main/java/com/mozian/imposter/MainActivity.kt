@@ -24,6 +24,7 @@ import com.mozian.imposter.data.str
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.AuthScreen
 import com.mozian.imposter.ui.FriendsScreen
+import com.mozian.imposter.ui.RoomsScreen
 import com.mozian.imposter.ui.HomeScreen
 import com.mozian.imposter.ui.InviteNotice
 import com.mozian.imposter.ui.ProfileScreen
@@ -59,7 +60,16 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         wantsGift.value = intent?.getBooleanExtra(EXTRA_GIFT, false) == true
         val api = Api(applicationContext)
         com.mozian.imposter.data.Sounds.init(applicationContext)
-        setContent { ImposterTheme { Root(api, authUri, wantsUpdate, wantsGift) } }
+        // One background check every fifteen minutes, the fastest Android allows, so a player who
+        // never opens the app still hears about a new build.
+        com.mozian.imposter.data.scheduleBackgroundUpdateCheck(applicationContext)
+        setContent {
+            ImposterTheme {
+                // The game is Arabic only: one direction for the whole app, whatever language the
+                // phone is set to, so every screen looks the same on every device.
+                com.mozian.imposter.ui.ArabicApp { Root(api, authUri, wantsUpdate, wantsGift) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -120,14 +130,50 @@ private fun Root(
         // waiting for the ten-minute check that already ran without permission.
         if (granted) app.requestUpdateCheck()
     }
+    // First the game says why, in its own words, and only then does the system window appear.
+    var explainNotifications by remember { mutableStateOf(false) }
     LaunchedEffect(booting, app.signedIn) {
         // Asked the moment the game opens, before anything else: a notice he never allowed is a
         // notice he never sees, and the settings screen is the only other way back to it.
         if (!booting && android.os.Build.VERSION.SDK_INT >= 33 &&
-            !com.mozian.imposter.data.Notices.allowed(ctx) && !com.mozian.imposter.data.Notices.asked(ctx)
+            !com.mozian.imposter.data.Notices.allowed(ctx) && !com.mozian.imposter.data.Notices.explained(ctx)
         ) {
-            askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            explainNotifications = true
         }
+    }
+    if (explainNotifications) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                com.mozian.imposter.data.Notices.markExplained(ctx)
+                explainNotifications = false
+            },
+            title = {
+                androidx.compose.material3.Text(
+                    "نفتحلك الإشعارات؟",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                androidx.compose.material3.Text(
+                    "عشان تعرف إن صاحبك فتح اللعبة، ولو حد بعتلك دعوة أو هدية، ولما ينزل تحديث جديد. " +
+                        "من غير الإذن ده مفيش حاجة من دي هتوصلك.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    com.mozian.imposter.data.Notices.markExplained(ctx)
+                    explainNotifications = false
+                    askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }) { androidx.compose.material3.Text("اسمح") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    com.mozian.imposter.data.Notices.markExplained(ctx)
+                    explainNotifications = false
+                }) { androidx.compose.material3.Text("مش دلوقتي") }
+            }
+        )
     }
     // Tapping the shade notification opens the app on the update card, and only then.
     LaunchedEffect(wantsUpdate.value) {
@@ -156,7 +202,11 @@ private fun Root(
         if (api.signedIn && api.configured) {
             runCatching {
                 val r = api.rpc("imp_update_reward", org.json.JSONObject().put("p_version", com.mozian.imposter.BuildConfig.VERSION_CODE))
-                if (r.optBoolean("paid")) app.balance = r.optInt("balance", app.balance)
+                if (r.optBoolean("paid")) {
+                    app.balance = r.optInt("balance", app.balance)
+                    // said out loud, not only moved in the balance
+                    app.rewardNotice(r.optInt("coins", 40))
+                }
             }
         }
         // Tell the server where to reach this phone, so a gift sent while the app is closed arrives.
@@ -189,7 +239,8 @@ private fun Root(
     // System back always walks the same path the on-screen arrow does; no screen traps the player.
     BackHandler(enabled = app.screen is Screen.Room ||
         (app.screen is Screen.Settings && !app.nameBlocked) || app.screen is Screen.Reset ||
-        app.screen is Screen.Friends || app.screen is Screen.Profile) {
+        app.screen is Screen.Friends || app.screen is Screen.Profile ||
+        app.screen is Screen.Rooms) {
         when (app.screen) {
             is Screen.Reset -> app.screen = Screen.Auth
             // Leaving the room screen is not leaving the room: the phone's back button does what
@@ -198,6 +249,7 @@ private fun Root(
             is Screen.Settings -> app.screen = if (app.signedIn) Screen.Home else Screen.Auth
             is Screen.Friends -> app.backToHome()
             is Screen.Profile -> app.backToHome()
+            is Screen.Rooms -> app.backToHome()
             else -> Unit
         }
     }
@@ -217,6 +269,7 @@ private fun Root(
                 is Screen.Room -> RoomScreen(app, s.id)
                 is Screen.Friends -> FriendsScreen(app)
                 is Screen.Profile -> ProfileScreen(app)
+                is Screen.Rooms -> RoomsScreen(app)
             }
             }
         }
@@ -236,5 +289,6 @@ private fun Root(
 @Composable
 internal fun NoticeLayer(app: AppState) {
     app.invites.firstOrNull()?.let { InviteNotice(app, it) }
+    LaunchedEffect(app.screen) { app.flushDailyNotice() }
     app.welcome?.let { text -> WelcomeNotice(text, app.welcomeLeft) { app.dismissWelcome() } }
 }
