@@ -24,4 +24,20 @@ class SessionTest {
     @Test fun a_killed_process_an_hour_later_expires() {
         assertTrue(Session.expired(stopAt = t0, now = t0 + 60 * 60_000L))
     }
+
+    /** The agreed limit itself, so a later change of the number cannot pass unnoticed. */
+    @Test fun theLimitIsTheAgreedQuarterOfAnHour() {
+        assertTrue(Session.LIMIT_MS == 15 * 60 * 1000L)
+    }
+
+    /** In a room or not: the rule takes no room argument, because there is no room exception. */
+    @Test fun theSameRuleAppliesAtTheEdgesWhetherHeIsInARoomOrNot() {
+        assertFalse(Session.expired(stopAt = t0, now = t0 + 14 * 60_000L + 59_000L))
+        assertTrue(Session.expired(stopAt = t0, now = t0 + 15 * 60_000L))
+    }
+
+    /** A session that never left the screen never expires, however long the app stays open. */
+    @Test fun timeOnScreenNeverExpires() {
+        assertFalse(Session.expired(stopAt = 0L, now = t0 + 24 * 60 * 60_000L))
+    }
 }

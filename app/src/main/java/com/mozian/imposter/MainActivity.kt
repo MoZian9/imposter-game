@@ -92,7 +92,7 @@ private fun Root(
 ) {
     val app = remember { AppState(api) }
 
-    // Five minutes away and the session is gone: the game asks for the password again, while the
+    // A quarter of an hour away and the session is gone: the game asks for the password again, while the
     // fingerprint copy of the token stays where it is so one tap brings him back. The time is
     // recorded when the app leaves the screen, never by a timer running in the background.
     val appLife = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -104,6 +104,7 @@ private fun Root(
                     if (api.signedIn && com.mozian.imposter.data.Session.expired(
                             api.backgroundStopAt(), System.currentTimeMillis())) {
                         api.clearBackground()
+                        app.clearError()      // the login page is the whole message
                         app.signOut()
                         app.screen = Screen.Auth
                     } else if (api.signedIn) {
@@ -267,8 +268,8 @@ private fun Root(
             // arrived yet and not a panel the server has not confirmed
             app.signedIn && app.identityLoading -> SplashPreview()
             // the read failed for good: say so instead of opening on a blank name
-            app.signedIn && app.identityFailure != null -> com.mozian.imposter.ui.IdentityRetryScreen(
-                failure = app.identityFailure!!,
+            app.signedIn && app.identityFailure == com.mozian.imposter.ui.ProfileFailure.Network ->
+                com.mozian.imposter.ui.IdentityRetryScreen(
                 onRetry = { app.retryIdentity() },
                 onSignOut = { app.signOut(); app.screen = Screen.Auth }
             )

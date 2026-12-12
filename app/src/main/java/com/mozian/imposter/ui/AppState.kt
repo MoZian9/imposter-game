@@ -15,6 +15,7 @@ import com.mozian.imposter.data.PlayerHit
 import com.mozian.imposter.data.Parse
 import com.mozian.imposter.data.PublicRoom
 import com.mozian.imposter.data.RoomState
+import com.mozian.imposter.data.Session
 import com.mozian.imposter.data.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -473,6 +474,16 @@ class AppState(val api: Api) {
      */
     fun restoreProfile(attempts: Int = ProfileBoot.ATTEMPTS) {
         if (identityLoading) return
+        // The quarter of an hour comes first, before any profile is read: an expired session is
+        // signed out on its own, and no identity is restored onto it. This does not depend on the
+        // activity reporting ON_START first, which is what keeps the rule true on a cold reopen.
+        if (api.signedIn && Session.expired(api.backgroundStopAt(), System.currentTimeMillis())) {
+            api.clearBackground()
+            clearError()          // no "your session ended" line: the login page speaks for itself
+            signOut()
+            screen = Screen.Auth
+            return
+        }
         val gen = sessions.current
         identityLoading = true
         identityFailure = null
@@ -488,10 +499,18 @@ class AppState(val api: Api) {
                 if (later != null && mine()) { applyIdentity(later); answered = true }
             }
             if (!mine()) return@launch
-            identityFailure = when {
-                answered -> null
-                deadSession || lastFailure == ProfileFailure.Session -> ProfileFailure.Session
-                else -> ProfileFailure.Network
+            if (answered) { identityFailure = null }
+            else if (deadSession || lastFailure == ProfileFailure.Session) {
+                // The session is gone: no screen of its own and no message. Straight to the login
+                // page, exactly like the quarter-of-an-hour rule does.
+                clearError()
+                signOut()
+                screen = Screen.Auth
+                identityFailure = null
+                identityLoading = false
+                return@launch
+            } else {
+                identityFailure = ProfileFailure.Network
             }
             // The gate opens on a real answer and on nothing else. A cached name is not an answer:
             // the name and the two marks come from the same reply, so showing the name alone is

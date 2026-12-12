@@ -44,9 +44,7 @@ fun SplashPreview() {
  * nothing on this screen claims to know who he is.
  */
 @Composable
-fun IdentityRetryScreen(failure: ProfileFailure = ProfileFailure.Network,
-                        onRetry: () -> Unit, onSignOut: () -> Unit) {
-    val sessionGone = failure == ProfileFailure.Session
+fun IdentityRetryScreen(onRetry: () -> Unit, onSignOut: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding()
             .padding(28.dp),
@@ -60,21 +58,20 @@ fun IdentityRetryScreen(failure: ProfileFailure = ProfileFailure.Network,
         )
         RowSpacer(22)
         Text(
-            if (sessionGone) "الجلسة خلصت" else "مش قادرين نحمّل حسابك",
+            "مش قادرين نحمّل حسابك",
             color = Palette.Text,
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center
         )
         RowSpacer(8)
         Text(
-            if (sessionGone) "محتاج تدخل تاني عشان نرجّع حسابك وعلاماتك."
-            else "النت واقع في اللحظة دي. جرّب تاني، أو سجّل خروج وادخل من جديد.",
+            "النت واقع في اللحظة دي. جرّب تاني، أو سجّل خروج وادخل من جديد.",
             color = Palette.TextDim,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
         RowSpacer(20)
-        if (!sessionGone) PrimaryButton("جرّب تاني", color = Palette.Gold) { onRetry() }
+        PrimaryButton("جرّب تاني", color = Palette.Gold) { onRetry() }
         RowSpacer(8)
         GhostButton("تسجيل خروج") { onSignOut() }
     }
