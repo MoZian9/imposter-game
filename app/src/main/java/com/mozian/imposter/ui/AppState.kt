@@ -390,9 +390,14 @@ class AppState(val api: Api) {
         }
     }
 
+    /**
+     * The update reward said out loud: the server's own amount, for thirty seconds, from the moment
+     * it appears. It shows on the first launch after updating, as soon as the account is confirmed
+     * and the credit is real.
+     */
     fun rewardNotice(coins: Int) = showNotice(
         Say.g("خدت ${arabicNum(coins)} كوين عشان حدّثت اللعبة 🎉",
-              "خدتي ${arabicNum(coins)} كوين عشان حدّثتي اللعبة 🎉"), 60)
+              "خدتي ${arabicNum(coins)} كوين عشان حدّثتي اللعبة 🎉"), 30)
 
     /**
      * The daily gift. While he is inside a room it waits: nothing is shown there, and it appears the

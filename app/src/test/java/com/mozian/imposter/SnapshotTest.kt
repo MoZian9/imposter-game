@@ -338,7 +338,7 @@ class SnapshotTest {
         Shot {
             Box(Modifier.fillMaxSize().background(Palette.BgDeep)) {
                 HomeScreen(a)
-                WelcomeNotice("خدت ٤٠ كوين عشان حدّثت اللعبة 🎉", 52) {}
+                WelcomeNotice("خدت ٤٠ كوين عشان حدّثت اللعبة 🎉", 30) {}
             }
         }
     }
