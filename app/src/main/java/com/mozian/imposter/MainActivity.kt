@@ -155,8 +155,12 @@ private fun Root(
             },
             text = {
                 androidx.compose.material3.Text(
-                    "عشان تعرف إن صاحبك فتح اللعبة، ولو حد بعتلك دعوة أو هدية، ولما ينزل تحديث جديد. " +
-                        "من غير الإذن ده مفيش حاجة من دي هتوصلك.",
+                    com.mozian.imposter.ui.Say.g(
+                        "عشان تعرف إن صاحبك فتح اللعبة، ولو حد بعتلك دعوة أو هدية، ولما ينزل تحديث جديد. " +
+                            "من غير الإذن ده مفيش حاجة من دي هتوصلك.",
+                        "عشان تعرفي إن صاحبك فتح اللعبة، ولو حد بعتلك دعوة أو هدية، ولما ينزل تحديث جديد. " +
+                            "من غير الإذن ده مفيش حاجة من دي هتوصلكي."
+                    ),
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                 )
             },
@@ -193,6 +197,7 @@ private fun Root(
             runCatching { api.rpc("imp_profile", org.json.JSONObject()) }.onSuccess {
                 app.name = it.str("display_name") ?: ""
                 app.avatar = it.str("avatar")
+                app.verified = it.optBoolean("verified", false)
                 app.applyGender(it.str("gender"))
                 app.email = api.email ?: ""
                 app.balance = it.optInt("balance", 100)

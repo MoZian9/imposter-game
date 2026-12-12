@@ -253,7 +253,7 @@ internal fun ChatHistorySheet(s: RoomState, close: () -> Unit) {
                 }
             }
             RowSpacer(10)
-            GhostButton("اقفل") { close() }
+            GhostButton(Say.g("اقفل", "اقفلي")) { close() }
         }
     }
 }
@@ -272,12 +272,14 @@ private fun Lobby(app: AppState, s: RoomState) {
                 Spacer(Modifier.width(8.dp))
                 CopyChip(s.room.code, size = 16)
             }
-            Text("${minutesText(s.room.roundSeconds / 60)} · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
+            // Before the first sync there is nothing real to show, and "٠ دقائق" is a lie about a
+            // room that has a timer: an em dash until the server's own number arrives.
+            Text("${if (s.room.roundSeconds > 0) minutesText(s.room.roundSeconds / 60) else "—"} · ${if (s.room.mode == "remote") "أونلاين" else "مع بعض"}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         }
     }
     RowSpacer(16)
-    SectionTitle("اللاعبين (${s.players.size})")
+    SectionTitle("اللاعبين (${if (s.players.isEmpty()) "—" else arabicNum(s.players.size)})")
     RowSpacer(8)
     val nowMs = ticker()
     s.players.forEachIndexed { i, p ->
@@ -301,8 +303,12 @@ private fun Lobby(app: AppState, s: RoomState) {
             Avatar(p.name, i, size = 38, url = p.avatar)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
+                    Text(p.name + if (p.isMe) Say.g(" (أنت)", " (إنتي)") else "", style = MaterialTheme.typography.titleMedium,
                         color = Palette.Text)
+                    if (p.verified) {
+                        Spacer(Modifier.width(5.dp))
+                        VerifiedBadge(size = 14.dp)
+                    }
                     Spacer(Modifier.width(6.dp))
                     CopyChip(p.name)
                 }
@@ -361,7 +367,7 @@ internal fun CardPhase(app: AppState, s: RoomState, remaining: Long, startReveal
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (r.isImposter && revealed) {
-                Text("أنت الـ", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+                Text(Say.g("أنت الـ", "إنتي الـ"), style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
                 Text("Imposter", style = MaterialTheme.typography.displayLarge, color = Palette.Gold, fontSize = 52.sp)
                 RowSpacer(10)
                 Text(Say.g("متعرفش الكلمة. اسمع الناس كويس وادّي إجابة مقنعة.", "متعرفيش الكلمة. اسمعي الناس كويس وادّي إجابة مقنعة."),
@@ -396,10 +402,10 @@ private fun GapPhase(app: AppState, s: RoomState) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("الدور الجاي", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
             RowSpacer(6)
-            Text(if (mine) "أنت" else s.nameOf(next),
+            Text(if (mine) Say.g("أنت", "إنتي") else s.nameOf(next),
                 style = MaterialTheme.typography.headlineLarge, color = Palette.Gold)
             RowSpacer(8)
-            Text(if (mine) "استعد، دورك جاي" else "استنوا لحظة…",
+            Text(if (mine) Say.g("استعد، دورك جاي", "استعدي، دورك جاي") else "استنوا لحظة…",
                 style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
             RowSpacer(10)
             Text("${((left + 999) / 1000)}", style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
@@ -414,7 +420,7 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("دور", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            Text(if (mine) "أنت" else s.nameOf(r.currentTurnUserId),
+            Text(if (mine) Say.g("أنت", "إنتي") else s.nameOf(r.currentTurnUserId),
                 style = MaterialTheme.typography.headlineLarge, color = if (mine) Palette.Gold else Palette.Text)
         }
         TimerText((r.turnEndsAt - (System.currentTimeMillis() + app.api.clockSkewMs)).coerceAtLeast(0))
@@ -453,7 +459,8 @@ private fun TurnsPhase(app: AppState, s: RoomState, remaining: Long) {
         ) {
             Column {
                 Text(Say.g("قولها بصوت عالي", "قوليها بصوت عالي"), style = MaterialTheme.typography.titleLarge, color = Palette.Gold)
-                Text("إنت معاهم في نفس المكان، مش لازم تكتب حاجة.",
+                Text(Say.g("إنت معاهم في نفس المكان، مش لازم تكتب حاجة.",
+                      "إنتي معاهم في نفس المكان، مش لازم تكتبي حاجة."),
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
         }
@@ -506,7 +513,7 @@ private fun VotingPhase(app: AppState, s: RoomState, remaining: Long) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Avatar(p.name, i, size = 36, url = p.avatar)
-            Text(p.name + if (p.isMe) " (أنت)" else "", style = MaterialTheme.typography.titleMedium,
+            Text(p.name + if (p.isMe) Say.g(" (أنت)", " (إنتي)") else "", style = MaterialTheme.typography.titleMedium,
                 color = Palette.Text, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (sel) Text("✓", color = Palette.Gold, fontSize = 18.sp)
         }
@@ -696,7 +703,7 @@ private fun EarlyVoteBar(app: AppState, s: RoomState) {
             RowSpacer(10)
             when (req.myConsent) {
                 true -> Text("وافقت ✓", style = MaterialTheme.typography.titleMedium, color = Palette.Mint)
-                false -> Text(Say.g("رفضت · لو غيرت رأيك دوس موافق", "رفضت · لو غيرتي رأيك دوسي موافق"), style = MaterialTheme.typography.bodyMedium,
+                false -> Text(Say.g("رفضت · لو غيرت رأيك دوس موافق", "رفضتي · لو غيرتي رأيك دوسي موافق"), style = MaterialTheme.typography.bodyMedium,
                     color = Palette.TextDim)
                 null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
@@ -772,7 +779,8 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
                     }
                 }
                 // everything said since the room opened is one tap away, and it scrolls
-                Text("اضغط تشوف الشات كله · ${messagesText(s.messages.size)}",
+                Text(Say.g("اضغط تشوف الشات كله · ${messagesText(s.messages.size)}",
+                        "اضغطي تشوفي الشات كله · ${messagesText(s.messages.size)}"),
                     style = MaterialTheme.typography.labelSmall, color = Palette.TextDim,
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
             }
@@ -785,8 +793,9 @@ private fun ChatBar(app: AppState, s: RoomState, openHistory: () -> Unit) {
         val chatClosed = turnsOn && !myTurnOpen
         if (chatClosed) {
             Text(
-                if (rd != null && rd.phase == "turns" && rd.currentTurnUserId == s.me.userId) "بعت في دورك، الشات اتقفل لحد دورك الجاي"
-                else "الشات مقفول، تكتب في دورك بس",
+                if (rd != null && rd.phase == "turns" && rd.currentTurnUserId == s.me.userId)
+                    Say.g("بعت في دورك، الشات اتقفل لحد دورك الجاي", "بعتّي في دورك، الشات اتقفل لحد دورك الجاي")
+                else Say.g("الشات مقفول، تكتب في دورك بس", "الشات مقفول، تكتبي في دورك بس"),
                 style = MaterialTheme.typography.labelMedium, color = Palette.TextDim,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
             )
@@ -853,7 +862,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
             Text("${s.room.name} · كود ${s.room.code}", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
             RowSpacer(2)
             Text(
-                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${minutesText(s.room.roundSeconds / 60)} · ${playersText(s.players.size)}",
+                "${if (s.room.mode == "remote") "أونلاين" else "مع بعض"} · ${if (s.room.roundSeconds > 0) minutesText(s.room.roundSeconds / 60) else "—"} · ${playersText(s.players.size)}",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
             )
             RowSpacer(14)
@@ -873,7 +882,7 @@ internal fun RoomSettingsSheet(app: AppState, s: RoomState, close: () -> Unit, s
                 val roundRunning = s.round != null && s.round.phase != "result"
                 Text(
                     if (roundRunning) "الخروج هيكلفك ${arabicNum(s.room.leavePenalty)} من نقاطك، وتتخصم مرة واحدة بس لو أكدت."
-                    else "تقدر تخرج من غير أي خصم.",
+                    else Say.g("تقدر تخرج من غير أي خصم.", "تقدري تخرجي من غير أي خصم."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (roundRunning) Palette.Crimson else Palette.TextDim
                 )

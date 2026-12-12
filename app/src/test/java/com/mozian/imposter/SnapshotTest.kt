@@ -28,6 +28,7 @@ import com.mozian.imposter.data.UpdateRun
 import com.mozian.imposter.data.Updater
 import com.mozian.imposter.ui.AppState
 import com.mozian.imposter.ui.arabicNum
+import com.mozian.imposter.ui.ProfileScreen
 import com.mozian.imposter.ui.FriendsScreen
 import com.mozian.imposter.ui.InviteNotice
 import com.mozian.imposter.ui.InviteRoomPickerSheet
@@ -59,6 +60,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.mozian.imposter.ui.Palette
 import com.mozian.imposter.ui.RevealLayer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.MaterialTheme
+import com.mozian.imposter.ui.RevealChipPreview
+import com.mozian.imposter.ui.VerifiedBadge
+import com.mozian.imposter.ui.VerifiedStyle
+import com.mozian.imposter.ui.Avatar
+import com.mozian.imposter.ui.RowSpacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import org.junit.Rule
 import org.junit.Test
 
@@ -719,6 +734,336 @@ class SnapshotTest {
         )
         friendDailyAmount = 100
         dailyAvailable = true
+    }
+
+    /**
+     * One picture for the owner to choose from: each of the three verification shapes as it would
+     * sit beside a friend's name, with a magnified copy under it, and its number underneath.
+     */
+    @Test
+    fun verifiedBadgesComparison() = paparazzi.snapshot {
+        Shot {
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().background(Palette.Bg).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                com.mozian.imposter.ui.Say.sync("male")
+                androidx.compose.material3.Text("علامة التوثيق — التلات أشكال",
+                    color = Palette.Text, style = MaterialTheme.typography.headlineSmall)
+                listOf(
+                    Triple(VerifiedStyle.CircleCheck, "الشكل ١", "دايرة دهبية وعلامة صح"),
+                    Triple(VerifiedStyle.MaskCheck, "الشكل ٢", "قناع اللعبة الدهبي وجواه صح"),
+                    Triple(VerifiedStyle.Seal, "الشكل ٣", "ختم دهبي")
+                ).forEach { (style, label, note) ->
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Palette.Surface).padding(12.dp)
+                    ) {
+                        // as it really sits in the friends list: 14dp beside the name
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            Avatar("محمد", 2, size = 34, ring = Palette.Gold, url = null)
+                            Spacer(Modifier.width(10.dp))
+                            androidx.compose.material3.Text("محمد",
+                                color = Palette.Text, style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(5.dp))
+                            VerifiedBadge(style, size = 14.dp)
+                            Spacer(Modifier.width(8.dp))
+                            androidx.compose.material3.Text("MZ-4821",
+                                color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                        }
+                        RowSpacer(10)
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            VerifiedBadge(style, size = 56.dp)
+                            Spacer(Modifier.width(14.dp))
+                            androidx.compose.foundation.layout.Column {
+                                androidx.compose.material3.Text(label, color = Palette.Gold,
+                                    style = MaterialTheme.typography.titleMedium)
+                                androidx.compose.material3.Text(note + " · ٥٦dp مكبّرة",
+                                    color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The mark in its real places, beside his own name, not in a test row. */
+    @Test
+    fun verifiedOnHome() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.verified = true
+        Shot { HomeScreen(a) }
+    }
+
+    @Test
+    fun verifiedOnProfile() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.myPlayerId = "Z290993"
+        a.verified = true
+        Shot { ProfileScreen(a) }
+    }
+
+    @Test
+    fun verifiedInFriendsRow() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.friends = listOf(
+            Friend("u1", "محمد", null, true, null, "MZ-4821", state = "on", verified = true),
+            Friend("u2", "سارة عبد الرحمن", null, true, null, "SR-1190", state = "room")
+        )
+        Shot { FriendsScreen(a) }
+    }
+
+    @Test
+    fun verifiedInRoom() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.state = roomState(null)
+        a.verified = true
+        a.state = roomState(null).let { st -> st.copy(players = st.players.mapIndexed { i, pl -> if (i == 0) pl.copy(verified = true) else pl }) }
+        Shot { RoomScreen(a, "r1") }
+    }
+
+    /** The owner's pick (the Instagram-style rosette) at the sizes it will really be used at. */
+    @Test
+    fun verifiedInstaSealSizes() = paparazzi.snapshot {
+        Shot {
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().background(Palette.Bg).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                androidx.compose.material3.Text("علامة التوثيق — الشكل الجديد",
+                    color = Palette.Text, style = MaterialTheme.typography.headlineSmall)
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(12.dp)
+                ) {
+                    androidx.compose.material3.Text("في صف الأصدقاء — 14dp",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    RowSpacer(8)
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Avatar("محمد", 2, size = 34, ring = Palette.Gold, url = null)
+                        Spacer(Modifier.width(10.dp))
+                        androidx.compose.material3.Text("محمد",
+                            color = Palette.Text, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(5.dp))
+                        VerifiedBadge(VerifiedStyle.InstaSeal, size = 14.dp)
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.material3.Text("MZ-4821",
+                            color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    }
+                    RowSpacer(12)
+                    androidx.compose.material3.Text("في البروفايل — 20dp",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    RowSpacer(8)
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Text("محمد", color = Palette.Text,
+                            style = MaterialTheme.typography.headlineSmall)
+                        Spacer(Modifier.width(6.dp))
+                        VerifiedBadge(VerifiedStyle.InstaSeal, size = 20.dp)
+                        Spacer(Modifier.width(10.dp))
+                        androidx.compose.material3.Text("Z290993",
+                            color = Palette.Gold, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(12.dp)
+                ) {
+                    androidx.compose.material3.Text("مكبّرة — 56dp",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    RowSpacer(8)
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        VerifiedBadge(VerifiedStyle.InstaSeal, size = 56.dp)
+                        Spacer(Modifier.width(18.dp))
+                        androidx.compose.foundation.layout.Column {
+                            androidx.compose.material3.Text("الشكل الجديد", color = Palette.Gold,
+                                style = MaterialTheme.typography.titleMedium)
+                            androidx.compose.material3.Text("١٢ سنة مدوّرة، دهبي سادة، صح أبيض",
+                                color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(Palette.Surface).padding(12.dp)
+                ) {
+                    androidx.compose.material3.Text("للمقارنة — الشكل ١ القديم على 14dp",
+                        color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    RowSpacer(8)
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Avatar("سارة", 3, size = 34, ring = Palette.Gold, url = null)
+                        Spacer(Modifier.width(10.dp))
+                        androidx.compose.material3.Text("سارة",
+                            color = Palette.Text, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(5.dp))
+                        VerifiedBadge(VerifiedStyle.CircleCheck, size = 14.dp)
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.material3.Text("SR-1190",
+                            color = Palette.TextDim, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The three status words in the colour of their own dot, side by side in one picture. */
+    @Test
+    fun statusWordsColours() = paparazzi.snapshot {
+        Shot {
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().background(Palette.Bg).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                androidx.compose.material3.Text("كلمة الحالة بلون دايرتها",
+                    color = Palette.Text, style = MaterialTheme.typography.headlineSmall)
+                listOf(
+                    Triple("on", "فاتح اللعبة", Palette.Online),
+                    Triple("room", "في روم", Palette.InRoom),
+                    Triple("off", "قافل", Palette.Offline)
+                ).forEach { (state, word, tint) ->
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Palette.Surface).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusDot(state, busy = false)
+                        Spacer(Modifier.width(10.dp))
+                        RevealChipPreview(word, tint)
+                        Spacer(Modifier.weight(1f))
+                        androidx.compose.material3.Text(word, color = tint,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The screens a player sees most, in the feminine voice, so the copy can be read in place. */
+    @Test
+    fun homeFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { HomeScreen(a) }
+    }
+
+    @Test
+    fun roomFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        a.state = roomState(round("turns", null))
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { RoomScreen(a, "r1") }
+    }
+
+    @Test
+    fun chatFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        val st = roomState(round("turns", null).copy(currentTurnUserId = "u2"))
+        a.state = st.copy(room = st.room.copy(mode = "together"), me = Me("u2", false, 80))
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { RoomScreen(a, "r1") }
+    }
+
+    @Test
+    fun settingsFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { SettingsScreen(a, onDone = {}, preview = true, previewPage = "notifications") }
+    }
+
+    /** The sign-in screen in both voices: the whole screen, not just the button. */
+    @Test
+    fun authMaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("male")
+        Shot { AuthScreen(a, previewEmail = "mozian29@gmail.com") }
+    }
+
+    @Test
+    fun authFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { AuthScreen(a, previewEmail = "mozian29@gmail.com") }
+    }
+
+    /** Sign-up mode is where the sign-in screen actually speaks a verb, so it is where it differs. */
+    @Test
+    fun authSignupMaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("male")
+        Shot { AuthScreen(a, previewNewAccount = true) }
+    }
+
+    @Test
+    fun authSignupFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { app(ctx) }
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { AuthScreen(a, previewNewAccount = true) }
+    }
+
+    /** The friends page in the feminine voice: every verb that speaks to him now speaks to her. */
+    @Test
+    fun friendsFemaleVoice() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.friends = listOf(
+            Friend("u1", "محمد", null, true, null, "MZ-4821", state = "on"),
+            Friend("u2", "سارة عبد الرحمن", null, true, null, "SR-1190", state = "room")
+        )
+        a.selectedFriends = setOf("u1")
+        com.mozian.imposter.ui.Say.sync("female")
+        Shot { FriendsScreen(a) }
+    }
+
+    /** The friends page as it reads now: face, name and id, the status dot beside them, then the actions. */
+    @Test
+    fun friendsFull() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.friends = listOf(
+            Friend("u1", "محمد", null, true, null, "MZ-4821", state = "on"),
+            Friend("u2", "سارة عبد الرحمن", null, true, null, "SR-1190", state = "room"),
+            Friend("u3", "أحمد", null, false, "2026-12-08T20:00:00Z", "AH-7734", state = "off")
+        )
+        Shot { FriendsScreen(a) }
+    }
+
+    /** Nothing yet: the page still reads top to bottom, and says what to do next. */
+    @Test
+    fun friendsEmpty() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.friends = emptyList()
+        Shot { FriendsScreen(a) }
+    }
+
+    /** A tapped status dot: the word sits beside the dot, level with it, not at the top of the page. */
+    @Test
+    fun friendsStatusWordBesideDot() = paparazzi.snapshot {
+        val ctx = LocalContext.current
+        val a = remember { friendsApp(ctx) }
+        a.friends = listOf(
+            Friend("u1", "محمد", null, true, null, "MZ-4821", state = "on"),
+            Friend("u2", "سارة عبد الرحمن", null, true, null, "SR-1190", state = "room"),
+            Friend("u3", "أحمد", null, false, "2026-12-08T20:00:00Z", "AH-7734", state = "off")
+        )
+        Shot {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                FriendsScreen(a, previewStatusOpen = true)
+                RevealLayer(static = true)
+            }
+        }
     }
 
     @Test

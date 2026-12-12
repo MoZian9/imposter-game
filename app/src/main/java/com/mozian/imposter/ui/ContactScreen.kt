@@ -50,7 +50,7 @@ fun ContactSheet(app: AppState, close: () -> Unit) {
             if (app.contactSent) {
                 Text("وصلت رسالتك ✓", style = MaterialTheme.typography.titleLarge, color = Palette.Mint)
                 RowSpacer(6)
-                Text("هنقراها، ولو محتاج رد هنكلمك على الرقم اللي كتبته.",
+                Text("هنقراها، ولو محتاجين نرد عليك هنكلمك على الرقم اللي كتبته.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 RowSpacer(16)
                 PrimaryButton("تمام", color = Palette.Gold) { app.contactSent = false; close() }

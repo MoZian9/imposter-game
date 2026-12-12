@@ -7,14 +7,16 @@ package com.mozian.imposter.ui
  * a count) stays as it is.
  */
 object Say {
-    @Volatile
-    var female: Boolean = false
-        private set
+    // Compose state, not a plain flag: every sentence that reads this is redrawn the moment the
+    // player changes the gender, on every screen at once, with no restart.
+    private val femaleState = androidx.compose.runtime.mutableStateOf(false)
+
+    val female: Boolean get() = femaleState.value
 
     fun sync(gender: String?) {
-        female = gender == "female"
+        femaleState.value = gender == "female"
     }
 
     /** The same sentence in both voices: masculine first, feminine second. */
-    fun g(male: String, femaleText: String): String = if (female) femaleText else male
+    fun g(male: String, femaleText: String): String = if (femaleState.value) femaleText else male
 }

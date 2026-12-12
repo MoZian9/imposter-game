@@ -245,6 +245,12 @@ class Api(private val ctx: Context) {
      * copy is dropped and the switch goes back to off. Signing out is different and keeps it - that
      * is the whole point of the fingerprint.
      */
+    /** A deleted account takes its gender with it: the next sign-in screen starts from masculine. */
+    fun forgetDeviceGender() {
+        prefs.edit().remove("gender").apply()
+        gender = null
+    }
+
     fun forgetBiometric() {
         runCatching { Biometric.setEnabled(ctx, false) }
     }
@@ -252,8 +258,10 @@ class Api(private val ctx: Context) {
     fun signOut() {
         sessionLost = false
         save(null, null, null, null)
-        prefs.edit().remove("name").remove("avatar").remove("gender").remove("room").apply()
-        displayName = null; avatar = null; gender = null; lastRoom = null
+        // The gender stays on the phone on purpose: he picked it when he made the account, and the
+        // sign-in screen has to keep speaking to him the same way after a sign-out.
+        prefs.edit().remove("name").remove("avatar").remove("room").apply()
+        displayName = null; avatar = null; lastRoom = null
     }
 
     fun saveProfile(name: String, gender: String?, avatar: String?) {

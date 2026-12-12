@@ -69,7 +69,13 @@ import kotlinx.coroutines.delay
  * register of every player can be reached to its last row.
  */
 @Composable
-fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListState(), previewNameOpen: Boolean = false) {
+fun FriendsScreen(
+    app: AppState,
+    listState: LazyListState = rememberLazyListState(),
+    previewNameOpen: Boolean = false,
+    /** Only for a still capture: opens the first friend's status word, which the dot does on a tap. */
+    previewStatusOpen: Boolean = false
+) {
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
     // Both sides of a friendship see it without closing the screen: the other player accepting
@@ -103,12 +109,13 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
     Column(
         modifier = Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding()
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // No coin pill here: this page is about people, and the balance lives on the home screen
+        // and the profile. The header is the same one every other section wears, full width, so
+        // the back arrow is the left edge exactly as it is everywhere else.
+        Box(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp)
         ) {
-            Box(Modifier.weight(1f)) { ScreenHeader("الأصدقاء", onBack = { app.backToHome() }) }
-            CoinPill(app.balance)
+            ScreenHeader("الأصدقاء", onBack = { app.backToHome() })
         }
 
         LazyColumn(
@@ -171,16 +178,6 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                 }
             }
 
-            item {
-                Text(
-                    if (app.dailyAvailable)
-                        "معاك النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، وبتتاخد أول ما تفتح اللعبة"
-                    else
-                        "خدت النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة.",
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
-                )
-            }
-
             item { ErrorBanner(app.error) { app.clearError() } }
 
             app.friendNote?.let { note ->
@@ -208,7 +205,7 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                                 Text(r.playerId, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                             }
                         }
-                        Text("أضفه", style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
+                        Text(Say.g("أضفه", "أضيفيه"), style = MaterialTheme.typography.labelMedium, color = Palette.Mint,
                             fontWeight = FontWeight.Black,
                             modifier = Modifier.clickable(enabled = !app.busy) { app.addFriendById(r.id) }.padding(6.dp))
                         Spacer(Modifier.width(4.dp))
@@ -234,11 +231,27 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
             }
             if (app.selectedFriends.isNotEmpty()) {
                 item {
-                    PrimaryButton(
-                        "ابعت ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}",
-                        enabled = !app.busy,
-                        color = Palette.Gold
-                    ) { app.sendCoins() }
+                    Column {
+                        PrimaryButton(
+                            Say.g("ابعت ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}",
+                                "ابعتي ${arabicNum(app.friendSendAmount)} \u2066Coin\u2069 لـ ${arabicNum(app.selectedFriends.size)}"),
+                            enabled = !app.busy,
+                            color = Palette.Gold
+                        ) { app.sendCoins() }
+                        // The daily limit belongs here, beside the sending itself: it is only a
+                        // question at the moment he is about to send, never a standing line in the
+                        // middle of the page.
+                        RowSpacer(6)
+                        Text(
+                            if (app.dailyAvailable)
+                                Say.g("معاك النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069 للأصدقاء، وبتاخد أول ما تفتح اللعبة.",
+                                    "معاكي النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069 للأصدقاء، وبتاخدي أول ما تفتحي اللعبة.")
+                            else
+                                Say.g("خدت النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة.",
+                                    "خدتي النهاردة ${arabicNum(app.friendDailyAmount)} \u2066Coin\u2069، والباقي بعد نص الليل بتوقيت القاهرة."),
+                            style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim
+                        )
+                    }
                 }
             }
 
@@ -265,7 +278,8 @@ fun FriendsScreen(app: AppState, listState: LazyListState = rememberLazyListStat
                         onInvite = { app.inviteFriend(f) },
                         onRemove = { app.removeFriend(f.id) },
                         onBlock = { app.blockFriend(f.id) },
-                        previewNameOpen = previewNameOpen && f.id == app.friends.firstOrNull()?.id
+                        previewNameOpen = previewNameOpen && f.id == app.friends.firstOrNull()?.id,
+                        previewStatusOpen = previewStatusOpen && f.id == app.friends.firstOrNull()?.id
                     )
                 }
             }
@@ -311,7 +325,8 @@ private fun FriendRow(
     onInvite: () -> Unit,
     onRemove: () -> Unit,
     onBlock: () -> Unit,
-    previewNameOpen: Boolean = false
+    previewNameOpen: Boolean = false,
+    previewStatusOpen: Boolean = false
 ) {
     var nameTaps by remember { mutableStateOf(0) }
     var nameAnchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
@@ -330,34 +345,30 @@ private fun FriendRow(
         val narrow = maxWidth < 360.dp
         val gap = if (narrow) 6.dp else 12.dp
         Row(
+            // Selected or not is the row itself: a gold edge and a warm fill. The old empty ring
+            // that sat on the far edge read as a stray circle, so it is gone.
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(Palette.Surface).clickable(enabled = !busy) { onSelect() }
+                .background(if (selected) Palette.Gold.copy(alpha = 0.12f) else Palette.Surface)
+                .border(if (selected) 1.5.dp else 0.dp,
+                    if (selected) Palette.Gold else Color.Transparent, RoundedCornerShape(18.dp))
+                .clickable(enabled = !busy) { onSelect() }
                 .padding(start = if (narrow) 10.dp else 12.dp, end = if (narrow) 10.dp else 14.dp,
                     top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Box(
-                modifier = Modifier.padding(top = 8.dp).size(if (narrow) 20.dp else 24.dp).clip(CircleShape)
-                    .background(if (selected) Palette.Gold else Color.Transparent)
-                    .border(2.dp, if (selected) Palette.Gold else Palette.SurfaceHi, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (selected) Text("✓", color = Palette.BgDeep, fontSize = 12.sp, fontWeight = FontWeight.Black)
-            }
-            Spacer(Modifier.width(gap))
+            // Right to left, the way an Arabic row reads: the face, then who he is, then his
+            // status dot right beside the name, then the two actions at the far end.
             Avatar(f.name, f.name.length, if (narrow) 30 else 38, url = f.avatar)
             Spacer(Modifier.width(gap))
             // The name owns this column: name, then the player id, then what can be sent today.
             Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // A long name keeps its first word and gets dots; tapping shows the whole name
-                    // above the row for three seconds, the same way the status dot shows its word.
+                    // beside it for three seconds, the same way the status dot shows its word.
                     val words = f.name.trim().split(" ").filter { it.isNotBlank() }
                     val kept = if (words.size > 2) words.first() else words.joinToString(" ")
                     val cut = words.size > 2
                     val nameTap: () -> Unit = { if (cut) nameTaps += 1 }
-                    // Only the name itself is tappable, never the row: the tap shows the whole name
-                    // above it for the same three seconds the status dot gives its word, then it goes.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.onGloballyPositioned { nameAnchor = it.boundsInWindow() }
@@ -369,8 +380,11 @@ private fun FriendRow(
                                 .clickable(enabled = cut) { nameTap() })
                         if (cut) Text("…", style = MaterialTheme.typography.titleSmall, color = Palette.Text,
                             maxLines = 1, modifier = Modifier.padding(start = 2.dp).clickable { nameTap() })
+                        if (f.verified) {
+                            Spacer(Modifier.width(4.dp))
+                            VerifiedBadge(size = 14.dp)
+                        }
                     }
-                    // On a narrow phone the name gets this line to itself; the id below still copies.
                     if (!narrow) {
                         Spacer(Modifier.width(6.dp))
                         CopyChip(f.name, size = 12)
@@ -410,18 +424,20 @@ private fun FriendRow(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
-            Spacer(Modifier.width(if (narrow) 4.dp else 10.dp))
-            // A fixed rail: the dot, the invite, then the two actions. It never takes room from the name.
+            Spacer(Modifier.width(if (narrow) 2.dp else 6.dp))
+            // The dot belongs to the person, so it sits right next to the name, not out on the edge
+            // with the buttons.
+            Box(Modifier.padding(top = 2.dp)) { StatusDot(f.state, busy, openOnStart = previewStatusOpen) }
+            Spacer(Modifier.width(if (narrow) 2.dp else 6.dp))
+            // A fixed rail: the invite, then the two actions. It never takes room from the name.
             Column(
                 modifier = Modifier.width(if (narrow) 58.dp else 72.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                StatusDot(f.state, busy)
                 if (showInvite) {
-                    Spacer(Modifier.height(2.dp))
                     InviteChip(busy, f.inRoom, onInvite)
+                    Spacer(Modifier.height(6.dp))
                 }
-                Spacer(Modifier.height(6.dp))
                 // Two real buttons, as wide as their own words, and clearly different: removing a
                 // friend is quiet and grey, blocking him is the dangerous one and wears red.
                 ActionPill(Say.g("امسح", "امسحي"), Palette.TextDim, Palette.SurfaceHi, !busy) { onRemove() }
@@ -476,7 +492,8 @@ fun StatusDot(state: String, busy: Boolean, openOnStart: Boolean = false) {
     }
     LaunchedEffect(taps, dotAnchor) {
         if ((taps > 0 || openOnStart) && dotAnchor != androidx.compose.ui.geometry.Rect.Zero) {
-            RevealState.show(word, tint, dotAnchor)
+            // beside the dot, level with it: the word belongs to that dot, not to the top of the page
+            RevealState.show(word, tint, dotAnchor, beside = true)
         }
     }
     // The pulse belongs to the in-a-room state only; a free friend sits still.
@@ -542,7 +559,7 @@ private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
             hit.blocked -> "محجوب" to Palette.Danger
             hit.isFriend -> "صديق ✓" to Palette.Mint
             hit.requested -> "طلب مرسل" to Palette.TextDim
-            else -> "أضف" to Palette.Gold
+            else -> Say.g("أضف", "أضيفي") to Palette.Gold
         }
         Box(
             modifier = Modifier.clip(RoundedCornerShape(12.dp))
@@ -603,7 +620,7 @@ fun InviteNotice(app: AppState, invite: com.mozian.imposter.data.Invite) {
         ) {
             Text("دعوة لروم", style = MaterialTheme.typography.headlineSmall, color = Palette.Gold)
             RowSpacer(10)
-            Text("${invite.fromName} باعتلك دعوة تدخل معاه الروم.",
+            Text("${invite.fromName} باعتلك دعوة للروم.",
                 style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
             RowSpacer(10)
             Text(

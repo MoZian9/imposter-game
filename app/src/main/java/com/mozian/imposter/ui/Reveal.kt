@@ -35,17 +35,27 @@ import kotlinx.coroutines.delay
  * A word that shows itself for a few seconds: the status word and the full friend name are drawn
  * as their own layer above the game, hugging the words, and never clipped by the row that owns them.
  */
-data class Reveal(val text: String, val color: Color, val anchor: Rect, val key: Long)
+data class Reveal(
+    val text: String,
+    val color: Color,
+    val anchor: Rect,
+    val key: Long,
+    /** True puts the word beside the tapped element instead of above it. */
+    val beside: Boolean = false
+)
 
 object RevealState {
     var current by mutableStateOf<Reveal?>(null)
         private set
     private var counter = 0L
 
-    /** [anchor] is the tapped element's box in window coordinates; Rect.Zero centres the chip. */
-    fun show(text: String, color: Color, anchor: Rect = Rect.Zero) {
+    /**
+     * [anchor] is the tapped element's box in window coordinates; Rect.Zero centres the chip.
+     * [beside] puts the word next to the element, level with it, instead of above it.
+     */
+    fun show(text: String, color: Color, anchor: Rect = Rect.Zero, beside: Boolean = false) {
         counter += 1
-        current = Reveal(text, color, anchor, counter)
+        current = Reveal(text, color, anchor, counter, beside)
     }
 
     fun clear(key: Long) {
@@ -54,6 +64,10 @@ object RevealState {
 }
 
 private val ChipShape = RoundedCornerShape(12.dp)
+
+/** The same chip, drawn straight from a word and a colour: only a still capture uses this. */
+@Composable
+fun RevealChipPreview(text: String, color: Color) = RevealChip(Reveal(text, color, Rect.Zero, 0L))
 
 @Composable
 private fun RevealChip(r: Reveal) {
@@ -96,19 +110,27 @@ fun RevealLayer(static: Boolean = false) {
                     val width = constraints.maxWidth
                     val height = constraints.maxHeight
                     val gap = with(density) { 6.dp.toPx() }
+                    val maxX = (width - placeable.width - gap.toInt()).coerceAtLeast(0)
+                    // Beside: level with the element, on its inward side. Above: centred over it.
+                    // Both are clamped so the word can never leave the screen.
                     val x = if (r.anchor == Rect.Zero) {
                         (width - placeable.width) / 2
+                    } else if (r.beside) {
+                        (r.anchor.right + gap).toInt().coerceIn(gap.toInt(), maxX)
                     } else {
-                        (r.anchor.center.x - placeable.width / 2f).toInt()
-                            .coerceIn(gap.toInt(), (width - placeable.width - gap.toInt()).coerceAtLeast(0))
+                        (r.anchor.center.x - placeable.width / 2f).toInt().coerceIn(gap.toInt(), maxX)
                     }
                     var y = if (r.anchor == Rect.Zero) {
                         (height * 0.42f).toInt()
+                    } else if (r.beside) {
+                        (r.anchor.center.y - rootTop - placeable.height / 2f).toInt()
                     } else {
                         (r.anchor.top - rootTop - placeable.height - gap).toInt()
                     }
                     if (y < gap.toInt()) y = (r.anchor.bottom - rootTop + gap).toInt()
-                    layout(width, height) { placeable.placeRelative(x, y) }
+                    // place, not placeRelative: these are real window coordinates, and mirroring
+                    // them again inside the Arabic layout would throw the word to the other side.
+                    layout(width, height) { placeable.place(x, y) }
                 }
             }
         }

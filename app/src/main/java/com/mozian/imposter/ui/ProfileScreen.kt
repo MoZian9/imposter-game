@@ -41,6 +41,10 @@ fun ProfileScreen(app: AppState) {
             RowSpacer(14)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+                if (app.verified) {
+                    Spacer(Modifier.width(6.dp))
+                    VerifiedBadge(size = 20.dp)
+                }
                 Spacer(Modifier.width(8.dp))
                 CopyChip(app.name, size = 15)
             }

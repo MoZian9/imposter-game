@@ -38,7 +38,7 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
         ScreenHeader("نسيت كلمة السر", onBack = onBack, titleStyle = MaterialTheme.typography.headlineLarge)
         RowSpacer(18)
         if (step == 1) {
-            Text(Say.g("اكتب إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام.", "اكتبي إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام."),
+            Text(Say.g("اكتب إيميلك، ولو الإيميل مسجل هيوصلك كود من ٦ أرقام.", "اكتبي إيميلك، ولو الإيميل مسجل هيوصلكي كود من ٦ أرقام."),
                 style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
             RowSpacer(14)
             Field(mail, { mail = it }, "الإيميل")
@@ -49,17 +49,19 @@ fun ResetScreen(app: AppState, onBack: () -> Unit) {
                 app.requestReset(mail) { step = 2 }
             }
             RowSpacer(18)
-            Text("لو حسابك برقم موبايل ومفيش عليه إيميل، مفيش طريقة نرجّع الباسورد دلوقتي. ضيف إيميل من الإعدادات وأبقى تقدر.",
+            Text(Say.g("لو حسابك برقم موبايل ومفيش عليه إيميل، مفيش طريقة نرجّع الباسورد دلوقتي. ضيف إيميل من الإعدادات وأبقى تقدر.",
+                  "لو حسابك برقم موبايل ومفيش عليه إيميل، مفيش طريقة نرجّع الباسورد دلوقتي. ضيفي إيميل من الإعدادات وأبقى تقدري."),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         } else {
-            Text("لو الإيميل مسجل، الكود وصلك. اكتبه مع الباسورد الجديد.",
+            Text(Say.g("لو الإيميل مسجل، الكود وصلك. اكتبه مع الباسورد الجديد.",
+                  "لو الإيميل مسجل، الكود وصلكي. اكتبيه مع الباسورد الجديد."),
                 style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
             RowSpacer(14)
             Field(code, { code = it }, "الكود", paste = true)
             RowSpacer(12)
             Field(pass, { pass = it }, "الباسورد الجديد", password = true, eye = true, autofill = "newpassword")
             RowSpacer(16)
-            PrimaryButton(if (app.busy) "بنحفظ…" else "غيّر الباسورد",
+            PrimaryButton(if (app.busy) "بنحفظ…" else Say.g("غيّر الباسورد", "غيّري الباسورد"),
                 enabled = code.trim().length >= 4 && pass.length >= 6 && !app.busy) {
                 app.clearError()
                 app.resetPassword(mail, code, pass) { }

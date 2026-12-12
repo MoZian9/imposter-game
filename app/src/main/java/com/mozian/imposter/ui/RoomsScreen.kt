@@ -105,7 +105,7 @@ private fun MyRoomRow(m: MyRoom, onClick: () -> Unit) {
             Text("${playersText(m.players)} · ${m.code}", style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim)
         }
-        Text("ادخل", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+        Text(Say.g("ادخل", "ادخلي"), style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -80,8 +81,14 @@ fun HomeScreen(app: AppState) {
                 Modifier.weight(1f).padding(horizontal = 12.dp)
                     .clickable { app.clearError(); app.screen = Screen.Profile }
             ) {
-                Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleLarge,
-                    color = Palette.Text, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(app.name.ifBlank { "لاعب" }, style = MaterialTheme.typography.titleLarge,
+                        color = Palette.Text, maxLines = 1)
+                    if (app.verified) {
+                        Spacer(Modifier.width(5.dp))
+                        VerifiedBadge(size = 14.dp)
+                    }
+                }
                 if (app.myPlayerId.isNotBlank()) {
                     Text(app.myPlayerId, style = MaterialTheme.typography.labelMedium,
                         color = Palette.TextDim, maxLines = 1)
@@ -155,7 +162,7 @@ private fun MyRoomRow(m: MyRoom, onClick: () -> Unit) {
             Text("${playersText(m.players)} · ${m.code}", style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim)
         }
-        Text("ادخل", style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
+        Text(Say.g("ادخل", "ادخلي"), style = MaterialTheme.typography.labelMedium, color = Palette.Gold)
     }
 }
 
@@ -328,7 +335,8 @@ fun CreateRoomSheet(
             }
             Text(
                 if (pickedCats.isEmpty()) Say.g("من غير ما تختار حاجة، الكلمات بتيجي من كل الفئات.", "من غير ما تختاري حاجة، الكلمات بتيجي من كل الفئات.")
-                else "هتلعب بكلمات ${categoriesText(pickedCats.size)}.",
+                else Say.g("هتلعب بكلمات ${categoriesText(pickedCats.size)}.",
+                           "هتلعبي بكلمات ${categoriesText(pickedCats.size)}."),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             RowSpacer(8)
 

@@ -31,7 +31,9 @@ private fun arr(o: JSONObject?, key: String): JSONArray = o?.optJSONArray(key) ?
 data class Player(
     val userId: String, val name: String, val avatar: String?, val score: Int,
     val isActive: Boolean, val isOwner: Boolean, val isMe: Boolean, val online: Boolean,
-    val playerId: String? = null
+    val playerId: String? = null,
+    /** The owner's verification mark, straight from the server. Never set on the phone. */
+    val verified: Boolean = false
 )
 
 /** The owner asked for an early vote; the room opens it when a majority agrees. */
@@ -119,7 +121,9 @@ data class Friend(
     val id: String, val name: String, val avatar: String?, val canSend: Boolean, val lastSentAt: String?,
     val playerId: String? = null, val inRoom: Boolean = false,
     /** "on" (game open), "room" (sitting in a room) or "off", as the server sees it right now. */
-    val state: String = "off"
+    val state: String = "off",
+    /** The owner's verification mark, straight from the server. */
+    val verified: Boolean = false
 )
 
 /** A room I own that can still be invited into. */
@@ -154,7 +158,8 @@ object Parse {
             players.add(Player(
                 p.optString("user_id"), p.str("name") ?: "لاعب", p.str("avatar"),
                 p.optInt("score"), p.optBoolean("is_active"), p.optBoolean("is_owner"),
-                p.optBoolean("is_me"), p.optBoolean("online"), p.str("player_id")
+                p.optBoolean("is_me"), p.optBoolean("online"), p.str("player_id"),
+                p.optBoolean("verified")
             ))
         }
         val phrases = ArrayList<Phrase>()
@@ -277,7 +282,8 @@ object Parse {
                 out.add(Friend(f.optString("id"), f.str("name") ?: "لاعب", f.str("avatar"),
                     f.optBoolean("can_send"), f.str("last_sent_at"), f.str("player_id"),
                     f.optBoolean("in_room"),
-                    f.str("state") ?: if (f.optBoolean("in_room")) "room" else "off"))
+                    f.str("state") ?: if (f.optBoolean("in_room")) "room" else "off",
+                    f.optBoolean("verified")))
             }
             return out
         }

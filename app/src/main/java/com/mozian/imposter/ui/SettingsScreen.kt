@@ -280,7 +280,8 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         RowSpacer(22)
         Text("طرق الدخول", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(4)
-        Text("أي طريقة مربوطة تقدر تدخل بيها على نفس الحساب ده.",
+        Text(Say.g("أي طريقة مربوطة تقدر تدخل بيها على نفس الحساب ده.",
+                    "أي طريقة مربوطة تقدري تدخلي بيها على نفس الحساب ده."),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
         val linked = methods
@@ -290,13 +291,13 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
             MethodRow("جوجل", linked.contains("google"))
             RowSpacer(10)
             if (!linked.contains("google")) {
-                GhostButton("اربط جوجل بالحساب ده") { app.linkGoogle(ctx) }
+                GhostButton(Say.g("اربط جوجل بالحساب ده", "اربطي جوجل بالحساب ده")) { app.linkGoogle(ctx) }
                 RowSpacer(8)
             }
             // Only an account without a password is offered one here. Changing an existing one
             // lives in the password section below, so nobody thinks they are adding a new way in.
             if (!linked.contains("email")) {
-                GhostButton("حدد باسورد للدخول من غير جوجل") { app.clearError(); showPassword = true }
+                GhostButton(Say.g("حدد باسورد للدخول من غير جوجل", "حددي باسورد للدخول من غير جوجل")) { app.clearError(); showPassword = true }
                 RowSpacer(8)
             }
         }
@@ -304,11 +305,15 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         Text("كلمة السر", style = MaterialTheme.typography.titleMedium, color = Palette.TextDim)
         RowSpacer(6)
         Text(
-            if (methods?.contains("email") == true) "غيّر باسوردك من غير كود على الإيميل: اكتب الحالي والجديد."
-            else "مفيش باسورد على الحساب ده. حدد واحد عشان تدخل من غير جوجل.",
+            if (methods?.contains("email") == true)
+                Say.g("غيّر باسوردك من غير كود على الإيميل: اكتب الحالي والجديد.",
+                      "غيّري باسوردك من غير كود على الإيميل: اكتبي الحالي والجديد.")
+            else Say.g("مفيش باسورد على الحساب ده. حدد واحد عشان تدخل من غير جوجل.",
+                       "مفيش باسورد على الحساب ده. حددي واحد عشان تدخلي من غير جوجل."),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
-        GhostButton(if (methods?.contains("email") == true) "غيّر الباسورد" else "حدد باسورد") {
+        GhostButton(if (methods?.contains("email") == true) Say.g("غيّر الباسورد", "غيّري الباسورد")
+            else Say.g("حدد باسورد", "حددي باسورد")) {
             app.clearError(); showPassword = true
         }
         RowSpacer(14)
@@ -320,7 +325,8 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
         var bioNote by remember { mutableStateOf<String?>(null) }
         if (com.mozian.imposter.data.Biometric.supported(bioCtx)) {
             SwitchRow("الدخول بالبصمة", bioOn,
-                subtitle = "تفتح اللعبة ببصمة إيدك بدل ما تكتب الباسورد كل مرة.") { on ->
+                subtitle = Say.g("تفتح اللعبة ببصمة إيدك بدل ما تكتب الباسورد كل مرة.",
+                    "تفتحي اللعبة ببصمة إيدك بدل ما تكتبي الباسورد كل مرة.")) { on ->
                 bioNote = null
                 if (on) {
                     com.mozian.imposter.data.Biometric.setEnabled(bioCtx, true)
@@ -330,7 +336,8 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
                     bioOn = com.mozian.imposter.data.Biometric.usable(bioCtx)
                     if (!bioOn) {
                         com.mozian.imposter.data.Biometric.setEnabled(bioCtx, false)
-                        bioNote = "مفيش جلسة محفوظة على الجهاز ده. سجّل دخول بالإيميل والباسورد الأول، وبعدها شغّلها."
+                        bioNote = Say.g("مفيش جلسة محفوظة على الجهاز ده. سجّل دخول بالإيميل والباسورد الأول، وبعدها شغّلها.",
+                            "مفيش جلسة محفوظة على الجهاز ده. سجّلي دخول بالإيميل والباسورد الأول، وبعدها شغّليها.")
                     }
                 } else {
                     com.mozian.imposter.data.Biometric.setEnabled(bioCtx, false)
@@ -360,10 +367,12 @@ private fun AccountPage(app: AppState, preview: Boolean, previewMethods: List<St
                 modifier = Modifier.fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(26.dp))
                     .background(Palette.Surface).padding(20.dp)
             ) {
-                Text(if (methods?.contains("email") == true) "غيّر الباسورد" else "حدد باسورد",
+                Text(if (methods?.contains("email") == true) Say.g("غيّر الباسورد", "غيّري الباسورد")
+                    else Say.g("حدد باسورد", "حددي باسورد"),
                     style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
                 RowSpacer(8)
-                Text("بعد كده تقدر تدخل بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب.",
+                Text(Say.g("بعد كده تقدر تدخل بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب.",
+                    "بعد كده تقدري تدخلي بنفس الإيميل والباسورد، أو بجوجل، على نفس الحساب."),
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 RowSpacer(12)
                 if (methods?.contains("email") == true) {
@@ -496,7 +505,8 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
     PageShell(scrollState, "الإشعارات", onBack) {
         Text("إشعارات لما صاحبك يفتح", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
         RowSpacer(4)
-        Text("لما صاحبك يفتح اللعبة وإنت قافل، يوصلك إشعار بيه. الإعداد ده على حسابك، فبيشتغل على أي تليفون.",
+        Text(Say.g("لما صاحبك يفتح اللعبة وإنت قافل، يوصلك إشعار بيه. الإعداد ده على حسابك، فبيشتغل على أي تليفون.",
+                "لما صاحبك يفتح اللعبة وإنتي قافلة، يوصلكي إشعار بيه. الإعداد ده على حسابك، فبيشتغل على أي تليفون."),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
         RowSpacer(8)
         SwitchRow("إشعارات لما صاحبك يفتح", friendOnlineNotif) { setFriendOnlineNotif(it) }
@@ -505,7 +515,8 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
         RowSpacer(4)
         Text(
             if (notifAllowed) "الإشعارات مفتوحة. الهدايا والدعوات بتوصلك حتى والتطبيق مقفول."
-            else "الإشعارات مقفولة. افتحها عشان الهدايا والدعوات توصلك.",
+            else Say.g("الإشعارات مقفولة. افتحها عشان الهدايا والدعوات توصلك.",
+                       "الإشعارات مقفولة. افتحيها عشان الهدايا والدعوات توصلكي."),
             style = MaterialTheme.typography.bodyMedium,
             color = if (notifAllowed) Palette.Mint else Palette.Danger
         )
@@ -517,7 +528,7 @@ private fun NotificationsPage(app: AppState, preview: Boolean, previewNotifAllow
             RowSpacer(8)
         }
         if (!notifAllowed) {
-            GhostButton("افتح إعدادات الإشعارات") { Notices.openSettings(ctx) }
+            GhostButton(Say.g("افتح إعدادات الإشعارات", "افتحي إعدادات الإشعارات")) { Notices.openSettings(ctx) }
         }
     }
 }
@@ -587,7 +598,7 @@ private fun UpdatesPage(app: AppState, scrollState: ScrollState, onBack: () -> U
                           "معرفناش نتأكد من التحديث. اتأكدي من النت ودوسي اتأكدي تاني.")
                 app.latestVersion > com.mozian.imposter.BuildConfig.VERSION_CODE ->
                     "فيه نسخة أحدث (${app.latestName})."
-                else -> "إنت على أحدث نسخة."
+                else -> Say.g("إنت على أحدث نسخة.", "إنتي على أحدث نسخة.")
             },
             style = MaterialTheme.typography.bodyMedium,
             color = when {
@@ -702,10 +713,11 @@ private fun LogoutSheet(close: () -> Unit, confirm: () -> Unit) {
     ) {
         Text("تسجيل الخروج؟", style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
         RowSpacer(10)
-        Text("هتخرج من حسابك على الجهاز ده. حسابك وكوينزك وأصحابك هيفضلوا زي ما هم، وتقدر تدخل تاني بنفس الإيميل.",
+        Text(Say.g("هتخرج من حسابك على الجهاز ده. حسابك وكوينزك وأصحابك هيفضلوا زي ما هم، وتقدر تدخل تاني بنفس الإيميل.",
+                "هتخرجي من حسابك على الجهاز ده. حسابك وكوينزك وأصحابك هيفضلوا زي ما هم، وتقدري تدخلي تاني بنفس الإيميل."),
             style = MaterialTheme.typography.bodyLarge, color = Palette.TextDim)
         RowSpacer(16)
-        PrimaryButton("نعم، اخرج", color = Palette.CrimsonDeep, contentColor = Palette.Text) { confirm() }
+        PrimaryButton(Say.g("نعم، اخرج", "نعم، اخرجي"), color = Palette.CrimsonDeep, contentColor = Palette.Text) { confirm() }
         RowSpacer(8)
         GhostButton("لا، رجّعني") { close() }
     }

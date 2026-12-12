@@ -37,7 +37,7 @@ sealed class Screen {
 fun arabicError(key: String): String = when (key) {
     "invalid_credentials", "invalid_grant" -> "الإيميل أو الباسورد غلط"
     "user_already_exists", "account_exists" -> Say.g("فيه حساب بالإيميل ده بالفعل، اختار دخول", "فيه حساب بالإيميل ده بالفعل، اختاري دخول")
-    "sign_in_needed" -> "الحساب موجود، سجّل دخول"
+    "sign_in_needed" -> Say.g("الحساب موجود، سجّل دخول", "الحساب موجود، سجّلي دخول")
     "weak_password", "password_too_short" -> "الباسورد ضعيف، خليه ٦ حروف على الأقل"
     "email_address_invalid", "validation_failed" -> "الإيميل أو الرقم مش مظبوط"
     "wrong_password" -> "الباسورد غلط"
@@ -51,23 +51,25 @@ fun arabicError(key: String): String = when (key) {
     "bad_avatar" -> Say.g("الصورة مش مظبوطة، جرّب صورة تانية", "الصورة مش مظبوطة، جرّبي صورة تانية")
     "image_too_big" -> Say.g("الصورة كبيرة أوي، اختار صورة أصغر", "الصورة كبيرة أوي، اختاري صورة أصغر")
     "no_image" -> Say.g("مقدرناش نقرا الصورة، جرّب تانية", "مقدرناش نقرا الصورة، جرّبي تانية")
-    "already_in_game" -> "أنت في جولة شغالة في روم تانية"
+    "already_in_game" -> Say.g("أنت في جولة شغالة في روم تانية", "إنتي في جولة شغالة في روم تانية")
     "need_three" -> "محتاجين ٣ لاعبين على الأقل"
     "owner_only" -> "صاحب الروم بس"
     "round_in_progress" -> "فيه جولة شغالة بالفعل"
     "not_your_turn" -> "مش دورك"
-    "already_sent_this_turn" -> "بعت في دورك خلاص، الشات اتقفل لحد دورك الجاي"
-    "already_answered" -> "بعت جملتك خلاص، الدور عدّى"
+    "already_sent_this_turn" ->
+        Say.g("بعت في دورك خلاص، الشات اتقفل لحد دورك الجاي", "بعتّي في دورك خلاص، الشات اتقفل لحد دورك الجاي")
+    "already_answered" -> Say.g("بعت جملتك خلاص، الدور عدّى", "بعتّي جملتك خلاص، الدور عدّى")
     "empty" -> Say.g("اكتب جملة الأول", "اكتبي جملة الأول")
     "bad_word" -> "الكلمة فيها لفظ مش مسموح"
-    "too_long" -> "الطويل أوي، اختصر"
-    "not_in_room" -> "أنت مش في الروم"
-    "not_authenticated", "JWT expired", "invalid_token", "PGRST301", "http_401" -> "خلصت الجلسة، سجّل دخول تاني"
+    "too_long" -> Say.g("الطويل أوي، اختصر", "الطويل أوي، اختصري")
+    "not_in_room" -> Say.g("أنت مش في الروم", "إنتي مش في الروم")
+    "not_authenticated", "JWT expired", "invalid_token", "PGRST301", "http_401" ->
+        Say.g("خلصت الجلسة، سجّل دخول تاني", "خلصت الجلسة، سجّلي دخول تاني")
     "not_configured" -> "الإعدادات ناقصة"
     "bad_name" -> "الاسم لازم من ٢ لـ ٢٤ حرف"
     "blocked_pair" -> "مش ممكن تبقوا في روم واحدة"
     "no_such_player" -> "مفيش لاعب باليوزر ده"
-    "self_friend" -> "ده اليوزر بتاعك"
+    "self_friend" -> Say.g("ده اليوزر بتاعك", "اليوزر بتاعك")
     "not_friend" -> "ده مش من أصدقائك"
     "not_enough_coins" -> "الـ \u2066Coin\u2069 مش كفاية"
     "nothing_to_send" -> "مفيش حد ينفع تبعتله دلوقتي"
@@ -150,8 +152,17 @@ class AppState(val api: Api) {
     var gender by mutableStateOf(api.gender)
         private set
 
+    /** The owner's verification mark for this account, read from the server on every profile load. */
+    var verified by mutableStateOf(false)
+
     /** The copy follows the gender on the profile: every «اعمل» becomes «اعملي» for a girl. */
     fun applyGender(g: String?) { gender = g; Say.sync(g) }
+
+    init {
+        // Before anyone signs in: the sign-in screen speaks in the voice of the last account that
+        // picked a gender on this phone. No account yet means masculine, the default.
+        Say.sync(api.gender)
+    }
     var email by mutableStateOf(api.email ?: "")
     var balance by mutableStateOf(100)
     var needsCode by mutableStateOf(false)
@@ -293,7 +304,9 @@ class AppState(val api: Api) {
     }
 
     /** 40 coins for landing on a new build, said out loud instead of only moving the balance. */
-    fun rewardNotice(coins: Int) = showNotice("خدت ${arabicNum(coins)} كوين عشان حدّثت اللعبة 🎉", 60)
+    fun rewardNotice(coins: Int) = showNotice(
+        Say.g("خدت ${arabicNum(coins)} كوين عشان حدّثت اللعبة 🎉",
+              "خدتي ${arabicNum(coins)} كوين عشان حدّثتي اللعبة 🎉"), 60)
 
     /**
      * The daily gift. While he is inside a room it waits: nothing is shown there, and it appears the
@@ -301,7 +314,8 @@ class AppState(val api: Api) {
      */
     private var dailyPending: String? = null
     fun dailyNotice(coins: Int) {
-        val text = "خدت هدية النهاردة: ${arabicNum(coins)} كوين 🎁"
+        val text = Say.g("خدت هدية النهاردة: ${arabicNum(coins)} كوين 🎁",
+                         "خدتي هدية النهاردة: ${arabicNum(coins)} كوين 🎁")
         if (screen is Screen.Room) { dailyPending = text; return }
         showNotice(text, 5)
     }
@@ -369,6 +383,7 @@ class AppState(val api: Api) {
 
     private fun applyProfile(p: JSONObject) {
         balance = p.optInt("balance", balance)
+        verified = p.optBoolean("verified", false)
         myPlayerId = p.str("player_id") ?: myPlayerId
         val n = p.str("display_name")
         if (n.isNullOrBlank()) {
@@ -630,7 +645,9 @@ class AppState(val api: Api) {
     fun signOut() {
         stopPolling()
         api.signOut()
-        signedIn = false; state = null; rooms = emptyList(); applyGender(null); screen = Screen.Auth
+        // signOut keeps the gender on the phone, so the sign-in screen keeps his voice
+        verified = false
+        signedIn = false; state = null; rooms = emptyList(); applyGender(api.gender); screen = Screen.Auth
     }
 
     // Deleting the account for good. The server removes the account and everything inside it, so
@@ -644,11 +661,12 @@ class AppState(val api: Api) {
         api.signOut()
         // a deleted account leaves nothing behind on the phone, fingerprint copy included
         api.forgetBiometric()
+        api.forgetDeviceGender()
         signedIn = false; state = null; rooms = emptyList()
         friends = emptyList(); blockedFriends = emptyList(); friendRequests = emptyList()
         selectedFriends = emptySet(); searchResults = emptyList(); searchQuery = ""; searched = false
         friendsLoaded = false; friendNote = null; balance = 0; name = ""; myPlayerId = ""
-        avatar = null; applyGender(null); welcome = null
+        avatar = null; verified = false; applyGender(null); welcome = null
         accountDeleted = true
         screen = Screen.Auth
     })
@@ -782,11 +800,11 @@ class AppState(val api: Api) {
             val roomId = r.optString("room_id")
             if (roomId.isNotBlank()) { api.saveRoom(roomId); enter(roomId) }
             else friendNote = when (r.optString("error")) {
-                "in_room" -> "إنت في روم تانية خلاص."
+                "in_room" -> Say.g("إنت في روم تانية خلاص.", "إنتي في روم تانية خلاص.")
                 "room_full" -> "الروم اتملت."
                 else -> "الروم خلصت خلاص."
             }
-        } else friendNote = "رفضت الدعوة."
+        } else friendNote = Say.g("رفضت الدعوة.", "رفضتي الدعوة.")
     })
 
     fun loadInviteOutcomes() = quiet({
@@ -995,7 +1013,7 @@ class AppState(val api: Api) {
                 "wait" -> waits++
                 "not_friend" -> others.add("\u2066$who\u2069 مش من أصدقائك")
                 "blocked" -> others.add("\u2066$who\u2069 محجوب")
-                "self" -> others.add("\u2066$who\u2069 ده أنت")
+                "self" -> others.add(Say.g("\u2066$who\u2069 ده أنت", "\u2066$who\u2069 دي إنتي"))
                 else -> others.add("\u2066$who\u2069 متخطّى")
             }
         }
