@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.CountTextTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:44" hostname="modal" time="0.087">
+  <properties/>
+  <testcase name="elevenAndUpGoBackToTheSingular" classname="com.mozian.imposter.CountTextTest" time="0.016"/>
+  <testcase name="playersFollowTheNumberAndTheGender" classname="com.mozian.imposter.CountTextTest" time="0.064"/>
+  <testcase name="theGeneralHelperCoversEveryRange" classname="com.mozian.imposter.CountTextTest" time="0.002"/>
+  <testcase name="oneTakesTheSingular" classname="com.mozian.imposter.CountTextTest" time="0.001"/>
+  <testcase name="twoTakesTheDual" classname="com.mozian.imposter.CountTextTest" time="0.0"/>
+  <testcase name="threeToTenTakeThePlural" classname="com.mozian.imposter.CountTextTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

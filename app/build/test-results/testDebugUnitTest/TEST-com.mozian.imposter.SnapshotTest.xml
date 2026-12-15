@@ -1,0 +1,655 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.SnapshotTest" tests="136" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:55" hostname="modal" time="28.008">
+  <properties/>
+  <testcase name="homeFemaleCopy" classname="com.mozian.imposter.SnapshotTest" time="0.351"/>
+  <testcase name="settingsAccount" classname="com.mozian.imposter.SnapshotTest" time="0.757"/>
+  <testcase name="authSignupFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.402"/>
+  <testcase name="welcomeGiftBimbo" classname="com.mozian.imposter.SnapshotTest" time="0.252"/>
+  <testcase name="adminCoinsSearch" classname="com.mozian.imposter.SnapshotTest" time="0.285"/>
+  <testcase name="cardWordShown" classname="com.mozian.imposter.SnapshotTest" time="0.258"/>
+  <testcase name="adminCoinsConfirmDeduct" classname="com.mozian.imposter.SnapshotTest" time="0.339"/>
+  <testcase name="statusWordsColours" classname="com.mozian.imposter.SnapshotTest" time="0.231"/>
+  <testcase name="authMaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.237"/>
+  <testcase name="cardImposterShown" classname="com.mozian.imposter.SnapshotTest" time="0.241"/>
+  <testcase name="friendsRow" classname="com.mozian.imposter.SnapshotTest" time="0.421"/>
+  <testcase name="createRoomLocked" classname="com.mozian.imposter.SnapshotTest" time="0.293"/>
+  <testcase name="statusDotNarrowLight" classname="com.mozian.imposter.SnapshotTest" time="0.239"/>
+  <testcase name="friendsNarrowTruncation" classname="com.mozian.imposter.SnapshotTest" time="0.325"/>
+  <testcase name="dailyGiftNotice" classname="com.mozian.imposter.SnapshotTest" time="0.2"/>
+  <testcase name="friendsAllPlayers" classname="com.mozian.imposter.SnapshotTest" time="0.26"/>
+  <testcase name="homeFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.178"/>
+  <testcase name="settingsAccountMale" classname="com.mozian.imposter.SnapshotTest" time="0.257"/>
+  <testcase name="settingsFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.239"/>
+  <testcase name="friendsNoRoomNoInvite" classname="com.mozian.imposter.SnapshotTest" time="0.241"/>
+  <testcase name="earlyVoteRefused" classname="com.mozian.imposter.SnapshotTest" time="0.39"/>
+  <testcase name="authBiometricDisabled" classname="com.mozian.imposter.SnapshotTest" time="0.228"/>
+  <testcase name="earlyVoteFromPlayer" classname="com.mozian.imposter.SnapshotTest" time="0.229"/>
+  <testcase name="statusDotWideDark" classname="com.mozian.imposter.SnapshotTest" time="0.149"/>
+  <testcase name="friendsInviteStatus" classname="com.mozian.imposter.SnapshotTest" time="0.312"/>
+  <testcase name="createRoomTyped2" classname="com.mozian.imposter.SnapshotTest" time="0.255"/>
+  <testcase name="createRoomTyped3" classname="com.mozian.imposter.SnapshotTest" time="0.194"/>
+  <testcase name="homeHiddenRoom" classname="com.mozian.imposter.SnapshotTest" time="0.154"/>
+  <testcase name="friendsOnePicked" classname="com.mozian.imposter.SnapshotTest" time="0.242"/>
+  <testcase name="chatHistory" classname="com.mozian.imposter.SnapshotTest" time="0.249"/>
+  <testcase name="ordinaryAccountSettings" classname="com.mozian.imposter.SnapshotTest" time="0.193"/>
+  <testcase name="settingsPrivacy" classname="com.mozian.imposter.SnapshotTest" time="0.159"/>
+  <testcase name="homeAfterTall" classname="com.mozian.imposter.SnapshotTest" time="0.24"/>
+  <testcase name="roomLobby" classname="com.mozian.imposter.SnapshotTest" time="0.295"/>
+  <testcase name="profileScreen" classname="com.mozian.imposter.SnapshotTest" time="0.178"/>
+  <testcase name="roomsMany" classname="com.mozian.imposter.SnapshotTest" time="0.277"/>
+  <testcase name="verifiedInFriendsRow" classname="com.mozian.imposter.SnapshotTest" time="0.19"/>
+  <testcase name="restoredAdminSettings" classname="com.mozian.imposter.SnapshotTest" time="0.194"/>
+  <testcase name="homeBeforeTall" classname="com.mozian.imposter.SnapshotTest" time="0.154"/>
+  <testcase name="roomChatClosedAfterSending" classname="com.mozian.imposter.SnapshotTest" time="0.198"/>
+  <testcase name="verifiedBadgesComparison" classname="com.mozian.imposter.SnapshotTest" time="0.145"/>
+  <testcase name="adminCoinsConfirm" classname="com.mozian.imposter.SnapshotTest" time="0.28"/>
+  <testcase name="giftOverRoom" classname="com.mozian.imposter.SnapshotTest" time="0.308"/>
+  <testcase name="settingsAccountFemale" classname="com.mozian.imposter.SnapshotTest" time="0.225"/>
+  <testcase name="createRoomTwoPlayers" classname="com.mozian.imposter.SnapshotTest" time="0.199"/>
+  <testcase name="noticeIcons" classname="com.mozian.imposter.SnapshotTest" time="0.12"/>
+  <testcase name="friendsNarrowLight" classname="com.mozian.imposter.SnapshotTest" time="0.178"/>
+  <testcase name="settingsAbout" classname="com.mozian.imposter.SnapshotTest" time="0.144"/>
+  <testcase name="settingsTerms" classname="com.mozian.imposter.SnapshotTest" time="0.278"/>
+  <testcase name="settingsAccountLinked" classname="com.mozian.imposter.SnapshotTest" time="0.154"/>
+  <testcase name="roomsHeaderRtl" classname="com.mozian.imposter.SnapshotTest" time="0.116"/>
+  <testcase name="friendsStatusWordBesideDot" classname="com.mozian.imposter.SnapshotTest" time="0.257"/>
+  <testcase name="authSignupMaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.149"/>
+  <testcase name="verifiedOnProfile" classname="com.mozian.imposter.SnapshotTest" time="0.139"/>
+  <testcase name="authNewAccount" classname="com.mozian.imposter.SnapshotTest" time="0.165"/>
+  <testcase name="roomSettingsLeave" classname="com.mozian.imposter.SnapshotTest" time="0.146"/>
+  <testcase name="roomResultOwner" classname="com.mozian.imposter.SnapshotTest" time="0.208"/>
+  <testcase name="updateCard" classname="com.mozian.imposter.SnapshotTest" time="0.27"/>
+  <testcase name="announcementPopup" classname="com.mozian.imposter.SnapshotTest" time="0.171"/>
+  <testcase name="settingsChangePassword" classname="com.mozian.imposter.SnapshotTest" time="0.292"/>
+  <testcase name="friendsWideDark" classname="com.mozian.imposter.SnapshotTest" time="0.248"/>
+  <testcase name="earlyVoteApproved" classname="com.mozian.imposter.SnapshotTest" time="0.244"/>
+  <testcase name="inviteRoomPicker" classname="com.mozian.imposter.SnapshotTest" time="0.151"/>
+  <testcase name="deleteAccountSheet" classname="com.mozian.imposter.SnapshotTest" time="0.181"/>
+  <testcase name="chatFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.177"/>
+  <testcase name="welcomeBimbo" classname="com.mozian.imposter.SnapshotTest" time="0.158"/>
+  <testcase name="roomHeaderOneMinuteTwoPlayers" classname="com.mozian.imposter.SnapshotTest" time="0.183"/>
+  <testcase name="cardImposterHidden" classname="com.mozian.imposter.SnapshotTest" time="0.171"/>
+  <testcase name="settingsNewPassword" classname="com.mozian.imposter.SnapshotTest" time="0.23"/>
+  <testcase name="auth" classname="com.mozian.imposter.SnapshotTest" time="0.156"/>
+  <testcase name="home" classname="com.mozian.imposter.SnapshotTest" time="0.127"/>
+  <testcase name="adminHome" classname="com.mozian.imposter.SnapshotTest" time="0.153"/>
+  <testcase name="adminLogPage" classname="com.mozian.imposter.SnapshotTest" time="0.13"/>
+  <testcase name="contactForm" classname="com.mozian.imposter.SnapshotTest" time="0.144"/>
+  <testcase name="contactSent" classname="com.mozian.imposter.SnapshotTest" time="0.227"/>
+  <testcase name="verifiedInRoom" classname="com.mozian.imposter.SnapshotTest" time="0.268"/>
+  <testcase name="homeAfterShort" classname="com.mozian.imposter.SnapshotTest" time="0.117"/>
+  <testcase name="settingsNotificationsOff" classname="com.mozian.imposter.SnapshotTest" time="0.14"/>
+  <testcase name="roomTogetherTurn" classname="com.mozian.imposter.SnapshotTest" time="0.194"/>
+  <testcase name="switchOnSounds" classname="com.mozian.imposter.SnapshotTest" time="0.125"/>
+  <testcase name="inviteNotice" classname="com.mozian.imposter.SnapshotTest" time="0.219"/>
+  <testcase name="settingsDeleteItem" classname="com.mozian.imposter.SnapshotTest" time="0.148"/>
+  <testcase name="cardWordHidden" classname="com.mozian.imposter.SnapshotTest" time="0.194"/>
+  <testcase name="verifiedOnHome" classname="com.mozian.imposter.SnapshotTest" time="0.189"/>
+  <testcase name="statusDotWideLight" classname="com.mozian.imposter.SnapshotTest" time="0.193"/>
+  <testcase name="authFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.196"/>
+  <testcase name="roomPasswordWait" classname="com.mozian.imposter.SnapshotTest" time="0.193"/>
+  <testcase name="identityLoadingSplash" classname="com.mozian.imposter.SnapshotTest" time="0.149"/>
+  <testcase name="settingsSubPageRtl" classname="com.mozian.imposter.SnapshotTest" time="0.14"/>
+  <testcase name="createRoomTyped20" classname="com.mozian.imposter.SnapshotTest" time="0.243"/>
+  <testcase name="restoredAdminHome" classname="com.mozian.imposter.SnapshotTest" time="0.173"/>
+  <testcase name="statusDotNarrowDark" classname="com.mozian.imposter.SnapshotTest" time="0.149"/>
+  <testcase name="friendsNarrowDark" classname="com.mozian.imposter.SnapshotTest" time="0.164"/>
+  <testcase name="identityRetry" classname="com.mozian.imposter.SnapshotTest" time="0.147"/>
+  <testcase name="friendsScrolledToBottom" classname="com.mozian.imposter.SnapshotTest" time="0.201"/>
+  <testcase name="roomPasswordWrong" classname="com.mozian.imposter.SnapshotTest" time="0.206"/>
+  <testcase name="adminAnnouncePage" classname="com.mozian.imposter.SnapshotTest" time="0.131"/>
+  <testcase name="friendsEmpty" classname="com.mozian.imposter.SnapshotTest" time="0.139"/>
+  <testcase name="updateRewardNotice" classname="com.mozian.imposter.SnapshotTest" time="0.181"/>
+  <testcase name="friendsPills" classname="com.mozian.imposter.SnapshotTest" time="0.214"/>
+  <testcase name="homeBeforeShort" classname="com.mozian.imposter.SnapshotTest" time="0.09"/>
+  <testcase name="friendsAllPicked" classname="com.mozian.imposter.SnapshotTest" time="0.299"/>
+  <testcase name="friendsWideLight" classname="com.mozian.imposter.SnapshotTest" time="0.21"/>
+  <testcase name="adminVerifyPage" classname="com.mozian.imposter.SnapshotTest" time="0.114"/>
+  <testcase name="verifiedInstaSealSizes" classname="com.mozian.imposter.SnapshotTest" time="0.13"/>
+  <testcase name="switchOnPrivacy" classname="com.mozian.imposter.SnapshotTest" time="0.112"/>
+  <testcase name="createRoomCategories" classname="com.mozian.imposter.SnapshotTest" time="0.164"/>
+  <testcase name="registerScrolledToBottom" classname="com.mozian.imposter.SnapshotTest" time="0.152"/>
+  <testcase name="roomFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.131"/>
+  <testcase name="roomVoting" classname="com.mozian.imposter.SnapshotTest" time="0.143"/>
+  <testcase name="roomsWithMyRooms" classname="com.mozian.imposter.SnapshotTest" time="0.139"/>
+  <testcase name="settingsDeleteConfirm" classname="com.mozian.imposter.SnapshotTest" time="0.237"/>
+  <testcase name="resultBreakdown" classname="com.mozian.imposter.SnapshotTest" time="0.188"/>
+  <testcase name="roomGap" classname="com.mozian.imposter.SnapshotTest" time="0.152"/>
+  <testcase name="friendsManyScrolledToEnd" classname="com.mozian.imposter.SnapshotTest" time="0.178"/>
+  <testcase name="friendsFull" classname="com.mozian.imposter.SnapshotTest" time="0.26"/>
+  <testcase name="settings" classname="com.mozian.imposter.SnapshotTest" time="0.142"/>
+  <testcase name="authReady" classname="com.mozian.imposter.SnapshotTest" time="0.138"/>
+  <testcase name="settingsLogoutConfirm" classname="com.mozian.imposter.SnapshotTest" time="0.343"/>
+  <testcase name="roomPasswordAsk" classname="com.mozian.imposter.SnapshotTest" time="0.191"/>
+  <testcase name="adminCoinsPage" classname="com.mozian.imposter.SnapshotTest" time="0.119"/>
+  <testcase name="roomVersionBlocked" classname="com.mozian.imposter.SnapshotTest" time="0.189"/>
+  <testcase name="ordinaryAccountHome" classname="com.mozian.imposter.SnapshotTest" time="0.117"/>
+  <testcase name="authFilled" classname="com.mozian.imposter.SnapshotTest" time="0.208"/>
+  <testcase name="roomSettings" classname="com.mozian.imposter.SnapshotTest" time="0.107"/>
+  <testcase name="authBiometricEnabled" classname="com.mozian.imposter.SnapshotTest" time="0.148"/>
+  <testcase name="createRoomFirst" classname="com.mozian.imposter.SnapshotTest" time="0.163"/>
+  <testcase name="settingsFromProfileShortcut" classname="com.mozian.imposter.SnapshotTest" time="0.148"/>
+  <testcase name="roomsEmpty" classname="com.mozian.imposter.SnapshotTest" time="0.141"/>
+  <testcase name="friendsNarrowNameOpen" classname="com.mozian.imposter.SnapshotTest" time="0.218"/>
+  <testcase name="switchOffPrivacy" classname="com.mozian.imposter.SnapshotTest" time="0.211"/>
+  <testcase name="createRoomServerCats" classname="com.mozian.imposter.SnapshotTest" time="0.204"/>
+  <testcase name="friendsFemaleVoice" classname="com.mozian.imposter.SnapshotTest" time="0.337"/>
+  <testcase name="createRoomChoices" classname="com.mozian.imposter.SnapshotTest" time="0.242"/>
+  <testcase name="roomChatClosedNotMyTurn" classname="com.mozian.imposter.SnapshotTest" time="0.125"/>
+  <testcase name="settingsHeaderRtl" classname="com.mozian.imposter.SnapshotTest" time="0.223"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 15, 2026 12:51:55 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:55 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:51:55 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:51:55 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:56 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:56 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:51:57 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:51:58 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:58 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:58 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:58 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:59 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 1
+Dec 15, 2026 12:51:59 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:59 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:59 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:59 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 1
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:00 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:01 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:01 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:01 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 1
+Dec 15, 2026 12:52:01 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:01 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:02 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:02 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:02 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:02 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 1
+Dec 15, 2026 12:52:02 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 1
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:03 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:04 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:05 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:06 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:07 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:08 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:09 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:10 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:11 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:12 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:13 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:14 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:15 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:16 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:17 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:18 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:19 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key render_shadows_in_compositor from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: WindowOnBackDispatcher [3]: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:20 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:21 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:22 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:23 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:52:23 PM app.cash.paparazzi.internal.PaparazziLogger warning
+WARNING: Pending work detected. This may cause unexpected results in your generated snapshots. 0
+Dec 15, 2026 12:52:23 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+]]></system-err>
+</testsuite>

@@ -1155,6 +1155,23 @@ class AppState(val api: Api) {
         done()
     })
 
+    /** Take back a request he sent: the row goes, and the other player is never told. */
+    fun cancelFriendRequest(id: String) = run({
+        api.rpc("imp_friend_remove", JSONObject().put("p_user", id))
+        Parse.friends(api.rpc("imp_friends_list", JSONObject()))
+    }, {
+        applyFriends(it)
+        refreshSearch()
+        friendNote = "اتلغى الطلب، مش هيوصله حاجة"
+    })
+
+    /** Leaving the friends screen forgets what was searched: the field starts empty next time. */
+    fun clearFriendSearch() {
+        searchQuery = ""
+        searchResults = emptyList()
+        searched = false
+    }
+
     /** Off my list only: we can still share a room and still send rooms to each other. */
     fun removeFriend(id: String) = run({
         api.rpc("imp_friend_remove", JSONObject().put("p_user", id))

@@ -218,6 +218,11 @@ private fun Root(
     val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
     LaunchedEffect(app.signedIn) {
         if (!app.signedIn) return@LaunchedEffect
+        // A fresh install is signed out at first composition, so registration has to happen when
+        // the sign-in actually lands, not only when the screen opened already signed in. The token
+        // Firebase handed us while signed out is drained here too, so it is not lost.
+        com.mozian.imposter.data.Push.syncToken(ctx)
+        com.mozian.imposter.data.Push.pending(ctx)?.let { com.mozian.imposter.data.Push.register(ctx, it) }
         life.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             var tick = 0
             while (true) {

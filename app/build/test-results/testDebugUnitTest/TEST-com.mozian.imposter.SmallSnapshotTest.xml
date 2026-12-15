@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.SmallSnapshotTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:45" hostname="modal" time="10.061">
+  <properties/>
+  <testcase name="homeSmall" classname="com.mozian.imposter.SmallSnapshotTest" time="10.061"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 15, 2026 12:51:53 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
+Dec 15, 2026 12:51:54 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+Dec 15, 2026 12:51:54 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+INFO: imposter [4]: build has no backend configuration
+]]></system-err>
+</testsuite>

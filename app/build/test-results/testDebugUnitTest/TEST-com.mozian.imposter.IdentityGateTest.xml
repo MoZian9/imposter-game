@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.IdentityGateTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:45" hostname="modal" time="0.018">
+  <properties/>
+  <testcase name="aConfirmedAnswerOpensIt" classname="com.mozian.imposter.IdentityGateTest" time="0.0"/>
+  <testcase name="aCachedNameWithNoNameAtAllStillWaits" classname="com.mozian.imposter.IdentityGateTest" time="0.0"/>
+  <testcase name="aSignedOutAppAcceptsNothing" classname="com.mozian.imposter.IdentityGateTest" time="0.0"/>
+  <testcase name="anOldAnswerIsDroppedAfterAnAccountSwitch" classname="com.mozian.imposter.IdentityGateTest" time="0.001"/>
+  <testcase name="aCachedNameAloneDoesNotOpenTheGame" classname="com.mozian.imposter.IdentityGateTest" time="0.0"/>
+  <testcase name="aDeadSessionIsNotRetriedAndANetworkMomentIs" classname="com.mozian.imposter.IdentityGateTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

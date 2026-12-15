@@ -78,6 +78,10 @@ fun FriendsScreen(
 ) {
 
     LaunchedEffect(Unit) { if (!app.friendsLoaded) app.loadFriends() }
+    // What he typed is not kept: coming back to this screen starts with an empty search.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { app.clearFriendSearch() }
+    }
     // Both sides of a friendship see it without closing the screen: the other player accepting
     // has to show up here on its own.
     LaunchedEffect(Unit) {
@@ -173,7 +177,8 @@ fun FriendsScreen(
                     val shown = if (app.searchResults.any { it.admin }) app.searchResults
                                 else app.searchResults.take(6)
                     items(shown, key = { "hit-" + it.id }) { hit ->
-                        SearchRow(hit, app.busy) { app.addFriendById(hit.id) }
+                        SearchRow(hit, app.busy, { app.addFriendById(hit.id) },
+                                  { app.cancelFriendRequest(hit.id) })
                     }
                 }
             }
@@ -541,7 +546,7 @@ private fun InviteChip(busy: Boolean, inRoom: Boolean, onInvite: () -> Unit) {
 
 /** One search result: who they are, and where you already stand with them. */
 @Composable
-private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
+private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit, onCancel: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .background(Palette.Surface).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -561,10 +566,17 @@ private fun SearchRow(hit: PlayerHit, busy: Boolean, onAdd: () -> Unit) {
             hit.requested -> "طلب مرسل" to Palette.TextDim
             else -> Say.g("أضف", "أضيفي") to Palette.Gold
         }
+        // "طلب مرسل" is tappable: the same chip takes the request back, so a request sent by
+        // mistake is not a dead end that waits for the other player.
+        val action: (() -> Unit)? = when {
+            busy || hit.blocked || hit.isFriend -> null
+            hit.requested -> onCancel
+            else -> onAdd
+        }
         Box(
             modifier = Modifier.clip(RoundedCornerShape(12.dp))
                 .background(tint.copy(alpha = 0.16f))
-                .clickable(enabled = !busy && !hit.blocked && !hit.isFriend && !hit.requested) { onAdd() }
+                .clickable(enabled = action != null) { action?.invoke() }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) { Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black) }

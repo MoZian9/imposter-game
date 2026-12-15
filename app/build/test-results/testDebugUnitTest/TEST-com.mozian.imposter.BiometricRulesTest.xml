@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.BiometricRulesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:44" hostname="modal" time="0.055">
+  <properties/>
+  <testcase name="exactlyOneOfTheEightCombinationsOffersTheButton" classname="com.mozian.imposter.BiometricRulesTest" time="0.034"/>
+  <testcase name="onlyAllThreeConditionsOfferTheButton" classname="com.mozian.imposter.BiometricRulesTest" time="0.01"/>
+  <testcase name="anOnSwitchStillStoresNothingWithoutAToken" classname="com.mozian.imposter.BiometricRulesTest" time="0.002"/>
+  <testcase name="aSwitchThatIsOffNeverStoresTheToken" classname="com.mozian.imposter.BiometricRulesTest" time="0.001"/>
+  <testcase name="turningTheSwitchOnOnlySticksWhenTheButtonWouldExist" classname="com.mozian.imposter.BiometricRulesTest" time="0.0"/>
+  <testcase name="anOnSwitchWithARealTokenStoresIt" classname="com.mozian.imposter.BiometricRulesTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

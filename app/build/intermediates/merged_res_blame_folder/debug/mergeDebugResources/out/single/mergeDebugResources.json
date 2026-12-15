@@ -1,0 +1,190 @@
+[
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_friend.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_friend.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-xhdpi_ic_notice_small.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-xhdpi/ic_notice_small.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_lemonada_medium.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/lemonada_medium.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_lemonada_semibold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/lemonada_semibold.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_ic_launcher_foreground.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable_ic_notice_small.xml.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable/ic_notice_small.xml"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_cairo.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/cairo.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_wordmark.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/wordmark.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-xxhdpi_ic_notice_small.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-xxhdpi/ic_notice_small.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_end.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_end.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_tajawal_regular.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/tajawal_regular.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/xml_update_paths.xml.flat",
+        "source": "com.mozian.imposter.app-main-7:/xml/update_paths.xml"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_join.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_join.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_baloo_extrabold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/baloo_extrabold.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_tajawal_bold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/tajawal_bold.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_ic_launcher_large.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/ic_launcher_large.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-xxxhdpi_ic_notice_small.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-xxxhdpi/ic_notice_small.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_tajawal_extrabold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/tajawal_extrabold.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_ic_coin_medium.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/ic_coin_medium.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_phrase.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_phrase.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_terms.txt.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/terms.txt"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_gift.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_gift.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_myturn.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_myturn.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable_ic_google.xml.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable/ic_google.xml"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_ic_coin_inline.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/ic_coin_inline.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable_ic_notice.xml.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable/ic_notice.xml"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_request.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_request.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-mdpi_ic_notice_small.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-mdpi/ic_notice_small.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_logo_full.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/logo_full.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_baloo_semibold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/baloo_semibold.ttf"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_turn.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_turn.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-hdpi_ic_notice_small.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-hdpi/ic_notice_small.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_start.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_start.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/raw_s_msg.wav.flat",
+        "source": "com.mozian.imposter.app-main-7:/raw/s_msg.wav"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/drawable-nodpi_ic_coin_full.png.flat",
+        "source": "com.mozian.imposter.app-main-7:/drawable-nodpi/ic_coin_full.png"
+    },
+    {
+        "merged": "com.mozian.imposter.app-debug-5:/font_lemonada_bold.ttf.flat",
+        "source": "com.mozian.imposter.app-main-7:/font/lemonada_bold.ttf"
+    }
+]

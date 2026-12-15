@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.ProfileMarksTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:45" hostname="modal" time="0.003">
+  <properties/>
+  <testcase name="aFailedReadKeepsWhatTheServerSaidLast" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <testcase name="beforeAnyReadBothAreOff" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <testcase name="aRealAnswerTurnsBothOn" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <testcase name="aReadThatCarriesOnlyOneMarkLeavesTheOtherAlone" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <testcase name="theServerCanTakeBothAway" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <testcase name="signingOutForgetsThemSoTheNextAccountStartsClean" classname="com.mozian.imposter.ProfileMarksTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

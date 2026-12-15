@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.mozian.imposter.app-mergeReleaseResources-3:/values-port/values-port.xml",
+            "map": [
+                {
+                    "source": "/home/sandbox/.gradle/caches/8.9/transforms/b0abbd58be275060e3060356c6e7e8a7/transformed/appcompat-1.6.1/res/values-port/values-port.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "55",
+                        "endOffsets": "106"
+                    }
+                }
+            ]
+        }
+    ]
+}

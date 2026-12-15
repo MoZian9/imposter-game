@@ -50,7 +50,7 @@ fun AuthScreen(app: AppState, previewEmail: String = "", previewNewAccount: Bool
                previewBiometric: Boolean = false, previewPassword: String = "") {
     var showTerms by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var newAccount by remember { mutableStateOf(previewNewAccount) }
-    var email by remember { mutableStateOf(previewEmail.ifBlank { app.api.lastEmail ?: "" }) }
+    var email by remember { mutableStateOf(previewEmail) }
     var password by remember { mutableStateOf(previewPassword) }
     var code by remember { mutableStateOf("") }
     val ctx = androidx.compose.ui.platform.LocalContext.current

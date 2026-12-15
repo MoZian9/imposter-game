@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.NoticesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:51:45" hostname="modal" time="0.031">
+  <properties/>
+  <testcase name="nothingIsAnnouncedWithoutANewerBuild" classname="com.mozian.imposter.NoticesTest" time="0.003"/>
+  <testcase name="thePayloadIsExactlyTheseWords" classname="com.mozian.imposter.NoticesTest" time="0.015"/>
+  <testcase name="theGiftWordsAreExactlyThese" classname="com.mozian.imposter.NoticesTest" time="0.0"/>
+  <testcase name="aGiftNeverTakesAnUpdateNoticeSlot" classname="com.mozian.imposter.NoticesTest" time="0.008"/>
+  <testcase name="aNewerBuildIsAnnouncedOnce" classname="com.mozian.imposter.NoticesTest" time="0.0"/>
+  <testcase name="theStoreKeyIsPerVersion" classname="com.mozian.imposter.NoticesTest" time="0.002"/>
+  <system-out><![CDATA[title codepoints: 1601 1610 1607 32 1578 1581 1583 1610 1579 32 1580 1583 1610 1583
+text codepoints:  1575 1583 1582 1604 32 1580 1585 1617 1576 1607 32 1608 1582 1583 32 1603 1608 1610 1606 1586 32 1605 1603 1575 1601 1571 1577
+text chars: 27
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.mozian.imposter.UpdateDownloadTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-15T10:52:23" hostname="modal" time="0.247">
+  <properties/>
+  <testcase name="refusesABadDigestAndDropsTheFile" classname="com.mozian.imposter.UpdateDownloadTest" time="0.14"/>
+  <testcase name="continuesAfterTheConnectionDropsMidTransfer" classname="com.mozian.imposter.UpdateDownloadTest" time="0.05"/>
+  <testcase name="resumesFromBytesAlreadyOnDisk" classname="com.mozian.imposter.UpdateDownloadTest" time="0.02"/>
+  <testcase name="freshDownloadWritesWholeFile" classname="com.mozian.imposter.UpdateDownloadTest" time="0.02"/>
+  <testcase name="restartsWhenServerIgnoresTheRange" classname="com.mozian.imposter.UpdateDownloadTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

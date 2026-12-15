@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF310272</color>
+    <color name="ic_launcher_background">#FF310272</color>
+    <string name="app_name">Imposter</string>
+    <string name="gcm_defaultSenderId" translatable="false">569754280790</string>
+    <string name="google_api_key" translatable="false">AIzaSyD0paVfFjSH7xnyUOKC1ekbaL6nYnT6_WE</string>
+    <string name="google_app_id" translatable="false">1:569754280790:android:d10b5584c80e8e3e62ecf7</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyD0paVfFjSH7xnyUOKC1ekbaL6nYnT6_WE</string>
+    <string name="google_storage_bucket" translatable="false">impostergamezian.firebasestorage.app</string>
+    <string name="project_id" translatable="false">impostergamezian</string>
+    <style name="Theme.Imposter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
